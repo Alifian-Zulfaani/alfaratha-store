@@ -8,6 +8,11 @@ import {
   StockLog,
   TransactionRecord,
 } from '../types';
+import {
+  buildVariantCostMap,
+  computeMutationCostImpact,
+  computeTransactionFinancials,
+} from './financeAnalytics';
 
 export interface InventoryExcelRow {
   product: NormalizedProduct;
@@ -304,6 +309,15 @@ export async function exportInventoryToExcel(
       { header: 'Stok', key: 'stock', minWidth: 10, align: 'right', numFmt: '#,##0', sumFormula: true, value: (r) => r.variant.stock },
       { header: 'Min. Stok', key: 'minStock', minWidth: 11, align: 'right', numFmt: '#,##0', value: (r) => r.variant.minStock },
       { header: 'Harga Modal', key: 'costPrice', minWidth: 15, align: 'right', numFmt: '"Rp "#,##0', value: (r) => r.variant.costPrice },
+      {
+        header: 'Total Nilai Modal',
+        key: 'costValue',
+        minWidth: 18,
+        align: 'right',
+        numFmt: '"Rp "#,##0',
+        sumFormula: true,
+        value: (r) => r.variant.stock * r.variant.costPrice,
+      },
       { header: 'Harga Jual', key: 'price', minWidth: 15, align: 'right', numFmt: '"Rp "#,##0', value: (r) => r.variant.price },
       {
         header: 'Potensi Nilai Jual',
@@ -323,12 +337,14 @@ export async function exportInventoryToExcel(
 
 export async function exportMutationsToExcel(
   logs: StockLog[],
-  storeName = 'Alfaratha Store'
+  storeName = 'Alfaratha Store',
+  products: NormalizedProduct[] = []
 ): Promise<void> {
   const Excel = await loadExcelJs();
   const workbook = new Excel.Workbook();
   workbook.creator = storeName;
   workbook.created = new Date();
+  const costMap = buildVariantCostMap(products);
 
   appendStyledTableSheet<StockLog>(workbook, {
     sheetName: 'Riwayat Mutasi Stok',
@@ -361,6 +377,15 @@ export async function exportMutationsToExcel(
       { header: 'Stok Sebelum', key: 'stockBefore', minWidth: 13, align: 'right', numFmt: '#,##0', value: (l) => l.stockBefore },
       { header: 'Stok Sesudah', key: 'stockAfter', minWidth: 13, align: 'right', numFmt: '#,##0', value: (l) => l.stockAfter },
       {
+        header: 'Dampak Nilai Modal',
+        key: 'costImpact',
+        minWidth: 18,
+        align: 'right',
+        numFmt: '"Rp "+#,##0;"Rp "-#,##0;"Rp "0',
+        sumFormula: true,
+        value: (l) => computeMutationCostImpact(l, costMap),
+      },
+      {
         header: 'Keterangan / Referensi',
         key: 'reason',
         minWidth: 24,
@@ -384,18 +409,23 @@ interface TransactionItemExcelRow {
   productName: string;
   variantLabel: string;
   unitPrice: number;
+  unitCost: number;
   quantity: number;
   lineTotal: number;
+  costTotal: number;
+  marginBeforeDiscount: number;
 }
 
 export async function exportTransactionsToExcel(
   transactions: TransactionRecord[],
-  storeName = 'Alfaratha Store'
+  storeName = 'Alfaratha Store',
+  products: NormalizedProduct[] = []
 ): Promise<void> {
   const Excel = await loadExcelJs();
   const workbook = new Excel.Workbook();
   workbook.creator = storeName;
   workbook.created = new Date();
+  const costMap = buildVariantCostMap(products);
 
   appendStyledTableSheet<TransactionRecord>(workbook, {
     sheetName: 'Rekap Transaksi',
@@ -434,6 +464,32 @@ export async function exportTransactionsToExcel(
       { header: 'Subtotal', key: 'subtotal', minWidth: 15, align: 'right', numFmt: '"Rp "#,##0', sumFormula: true, value: (t) => t.subtotal },
       { header: 'Diskon', key: 'discount', minWidth: 14, align: 'right', numFmt: '"Rp "#,##0', sumFormula: true, value: (t) => t.discount },
       { header: 'Total Bayar', key: 'total', minWidth: 16, align: 'right', numFmt: '"Rp "#,##0', sumFormula: true, value: (t) => t.total },
+      {
+        header: 'Modal (HPP)',
+        key: 'hpp',
+        minWidth: 16,
+        align: 'right',
+        numFmt: '"Rp "#,##0',
+        sumFormula: true,
+        value: (t) => computeTransactionFinancials(t, costMap).hpp,
+      },
+      {
+        header: 'Laba Kotor (Sdh Diskon)',
+        key: 'grossProfit',
+        minWidth: 20,
+        align: 'right',
+        numFmt: '"Rp "#,##0',
+        sumFormula: true,
+        value: (t) => computeTransactionFinancials(t, costMap).grossProfit,
+      },
+      {
+        header: 'Margin (%)',
+        key: 'marginPct',
+        minWidth: 12,
+        align: 'right',
+        numFmt: '0.0%',
+        value: (t) => computeTransactionFinancials(t, costMap).marginPct / 100,
+      },
       { header: 'Metode Bayar', key: 'paymentMethod', minWidth: 15, value: (t) => PAYMENT_LABELS[t.paymentMethod] },
       { header: 'Tunai Diterima', key: 'cashReceived', minWidth: 16, align: 'right', numFmt: '"Rp "#,##0', value: (t) => t.cashReceived },
       { header: 'Kembalian', key: 'changeAmount', minWidth: 15, align: 'right', numFmt: '"Rp "#,##0', value: (t) => t.changeAmount },
@@ -441,18 +497,26 @@ export async function exportTransactionsToExcel(
   });
 
   const detailRows: TransactionItemExcelRow[] = transactions.flatMap((trx) =>
-    trx.items.map((item) => ({
-      invoiceNumber: trx.invoiceNumber,
-      timestamp: trx.timestamp,
-      cashierName: trx.cashierName,
-      customerName: trx.customerName,
-      sku: item.sku,
-      productName: item.productName,
-      variantLabel: item.variantLabel,
-      unitPrice: item.unitPrice,
-      quantity: item.quantity,
-      lineTotal: item.lineTotal,
-    }))
+    trx.items.map((item) => {
+      const unitCost =
+        item.costPrice > 0 ? item.costPrice : costMap.get(item.variantId) ?? 0;
+      const costTotal = unitCost * item.quantity;
+      return {
+        invoiceNumber: trx.invoiceNumber,
+        timestamp: trx.timestamp,
+        cashierName: trx.cashierName,
+        customerName: trx.customerName,
+        sku: item.sku,
+        productName: item.productName,
+        variantLabel: item.variantLabel,
+        unitPrice: item.unitPrice,
+        unitCost,
+        quantity: item.quantity,
+        lineTotal: item.lineTotal,
+        costTotal,
+        marginBeforeDiscount: item.lineTotal - costTotal,
+      };
+    })
   );
 
   appendStyledTableSheet<TransactionItemExcelRow>(workbook, {
@@ -476,8 +540,19 @@ export async function exportTransactionsToExcel(
       { header: 'Nama Produk', key: 'productName', minWidth: 24, maxWidth: 38, value: (r) => r.productName },
       { header: 'Varian', key: 'variantLabel', minWidth: 18, maxWidth: 30, value: (r) => r.variantLabel },
       { header: 'Qty', key: 'quantity', minWidth: 9, align: 'right', numFmt: '#,##0', sumFormula: true, value: (r) => r.quantity },
-      { header: 'Harga Satuan', key: 'unitPrice', minWidth: 15, align: 'right', numFmt: '"Rp "#,##0', value: (r) => r.unitPrice },
-      { header: 'Total Baris', key: 'lineTotal', minWidth: 16, align: 'right', numFmt: '"Rp "#,##0', sumFormula: true, value: (r) => r.lineTotal },
+      { header: 'Harga Jual Bruto', key: 'unitPrice', minWidth: 16, align: 'right', numFmt: '"Rp "#,##0', value: (r) => r.unitPrice },
+      { header: 'Total Jual Bruto', key: 'lineTotal', minWidth: 16, align: 'right', numFmt: '"Rp "#,##0', sumFormula: true, value: (r) => r.lineTotal },
+      { header: 'Modal Satuan (HPP)', key: 'unitCost', minWidth: 17, align: 'right', numFmt: '"Rp "#,##0', value: (r) => r.unitCost },
+      { header: 'Total Modal (HPP)', key: 'costTotal', minWidth: 17, align: 'right', numFmt: '"Rp "#,##0', sumFormula: true, value: (r) => r.costTotal },
+      {
+        header: 'Margin Item Sblm Diskon',
+        key: 'marginBeforeDiscount',
+        minWidth: 22,
+        align: 'right',
+        numFmt: '"Rp "#,##0',
+        sumFormula: true,
+        value: (r) => r.marginBeforeDiscount,
+      },
       { header: 'Pelanggan', key: 'customerName', minWidth: 18, value: (r) => r.customerName },
       { header: 'Kasir', key: 'cashierName', minWidth: 15, value: (r) => r.cashierName },
     ],

@@ -55,6 +55,7 @@ interface DbTransactionItemRow {
   product_name: string;
   variant_label: string;
   unit_price: number;
+  cost_price?: number | null;
   quantity: number;
   line_total: number;
 }
@@ -147,6 +148,7 @@ function mapTransactionRow(row: DbTransactionRow): TransactionRecord {
     productName: item.product_name,
     variantLabel: item.variant_label,
     unitPrice: item.unit_price,
+    costPrice: item.cost_price ?? 0,
     quantity: item.quantity,
     lineTotal: item.line_total,
   }));

@@ -15,7 +15,7 @@ export const LoginPage: React.FC = () => {
 
   const fromPath =
     (location.state as { from?: { pathname?: string } } | null)?.from?.pathname ||
-    '/admin/pos';
+    '/admin/dashboard';
 
   useEffect(() => {
     if (!isAuthLoading && currentUser) {

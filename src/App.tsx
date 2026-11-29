@@ -11,6 +11,9 @@ const LoginPage = lazy(() =>
 const AdminLayout = lazy(() =>
   import('./components/layout/AdminLayout').then((m) => ({ default: m.AdminLayout }))
 );
+const DashboardPage = lazy(() =>
+  import('./pages/admin/DashboardPage').then((m) => ({ default: m.DashboardPage }))
+);
 const PosTerminalPage = lazy(() =>
   import('./pages/admin/PosTerminalPage').then((m) => ({ default: m.PosTerminalPage }))
 );
@@ -41,7 +44,17 @@ export const App: React.FC = () => {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
 
-          <Route path="/admin" element={<Navigate to="/admin/pos" replace />} />
+          <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+          <Route
+            path="/admin/dashboard"
+            element={
+              <ProtectedRoute>
+                <AdminLayout>
+                  <DashboardPage />
+                </AdminLayout>
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/admin/pos"
             element={

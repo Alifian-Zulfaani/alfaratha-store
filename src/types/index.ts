@@ -126,6 +126,7 @@ export interface TransactionItemSnapshot {
   productName: string;
   variantLabel: string;
   unitPrice: number;
+  costPrice: number;
   quantity: number;
   lineTotal: number;
 }

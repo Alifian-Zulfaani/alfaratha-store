@@ -216,7 +216,7 @@ export const InventoryPage: React.FC = () => {
     try {
       const storeName = siteContent.general.storeName;
       if (activeView === 'mutations') {
-        await exportMutationsToExcel(filteredMutationLogs, storeName);
+        await exportMutationsToExcel(filteredMutationLogs, storeName, products);
       } else {
         await exportInventoryToExcel(filteredRows, storeName);
       }

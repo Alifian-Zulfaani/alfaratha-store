@@ -4,6 +4,7 @@ import { useStore } from '../../context/StoreContext';
 import { PaymentMethod, TransactionRecord } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
 import { exportTransactionsToExcel } from '../../utils/excelExport';
+import { getLocalDateKey } from '../../utils/financeAnalytics';
 import { ReceiptModal } from '../../components/pos/ReceiptModal';
 import { TablePagination } from '../../components/ui/TablePagination';
 
@@ -15,7 +16,7 @@ const PAYMENT_LABEL: Record<PaymentMethod, string> = {
 };
 
 export const TransactionsPage: React.FC = () => {
-  const { transactions, siteContent } = useStore();
+  const { transactions, products, siteContent } = useStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [paymentFilter, setPaymentFilter] = useState<'all' | PaymentMethod>('all');
   const [pageSize, setPageSize] = useState<number>(10);
@@ -24,14 +25,14 @@ export const TransactionsPage: React.FC = () => {
   const [isExporting, setIsExporting] = useState(false);
 
   const stats = useMemo(() => {
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = getLocalDateKey(new Date());
     let totalRevenue = 0;
     let todayRevenue = 0;
     let todayCount = 0;
 
     for (const trx of transactions) {
       totalRevenue += trx.total;
-      if (trx.timestamp.slice(0, 10) === todayStr) {
+      if (getLocalDateKey(trx.timestamp) === todayStr) {
         todayRevenue += trx.total;
         todayCount++;
       }
@@ -96,7 +97,8 @@ export const TransactionsPage: React.FC = () => {
     try {
       await exportTransactionsToExcel(
         filteredTransactions,
-        siteContent.general.storeName
+        siteContent.general.storeName,
+        products
       );
     } catch (err) {
       console.error('Gagal mengekspor Excel transaksi:', err);

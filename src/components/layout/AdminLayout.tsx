@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import {
+  LayoutDashboard,
   ShoppingBag,
   Warehouse,
   ReceiptText,
@@ -70,6 +71,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   };
 
   const navItems = [
+    {
+      to: '/admin/dashboard',
+      label: 'Dashboard',
+      icon: LayoutDashboard,
+    },
     {
       to: '/admin/pos',
       label: 'Kasir (POS)',

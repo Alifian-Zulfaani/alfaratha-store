@@ -41,6 +41,11 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
     window.print();
   };
 
+  const discountPct =
+    transaction.discount > 0 && transaction.subtotal > 0
+      ? Math.round((transaction.discount / transaction.subtotal) * 100)
+      : 0;
+
   const buildWhatsAppReceiptUrl = () => {
     const itemsText = transaction.items
       .map(
@@ -57,20 +62,22 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
       `Tanggal: ${formattedDate}\n` +
       `Pelanggan: ${transaction.customerName}\n` +
       `Kasir: ${transaction.cashierName}\n` +
+      `Mode Harga: ${transaction.pricingMode === 'jamaah' ? 'Paket Jamaah' : 'Eceran / Retail'}\n` +
       `--------------------------------\n` +
       `${itemsText}\n` +
       `--------------------------------\n` +
       `Subtotal: ${formatIDR(transaction.subtotal)}\n` +
       (transaction.discount > 0
-        ? `Diskon Paket Jamaah: -${formatIDR(transaction.discount)}\n`
+        ? `Diskon Paket Jamaah${discountPct > 0 ? ` (${discountPct}%)` : ''}: -${formatIDR(transaction.discount)}\n`
         : '') +
-      `*TOTAL BAYAR: ${formatIDR(transaction.total)}*\n` +
-      `Metode: ${PAYMENT_LABEL[transaction.paymentMethod]}\n` +
+      `*TOTAL TAGIHAN: ${formatIDR(transaction.total)}*\n` +
+      `Metode: ${PAYMENT_LABEL[transaction.paymentMethod]} (LUNAS)\n` +
       (transaction.paymentMethod === 'cash'
         ? `Tunai Diterima: ${formatIDR(transaction.cashReceived)}\nKembalian: ${formatIDR(
             transaction.changeAmount
           )}\n`
-        : '') +
+        : `Nominal Dibayar: ${formatIDR(transaction.cashReceived)}\n`) +
+      (transaction.notes ? `Catatan: ${transaction.notes}\n` : '') +
       `\nJazakumullahu Khairan. Semoga berkah & menjadi oleh-oleh yang dinanti keluarga.`;
 
     return `https://wa.me/?text=${encodeURIComponent(msg)}`;
@@ -78,7 +85,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
 
   return (
     <div
-      className="fixed inset-0 !mt-0 m-0 z-50 flex items-center justify-center p-4 bg-[#18221E]/60 backdrop-blur-sm"
+      className="fixed inset-0 !mt-0 m-0 z-50 flex items-center justify-center p-4 bg-[#18221E]/60 backdrop-blur-sm print:static print:bg-white print:p-0 print:backdrop-blur-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby="receipt-modal-title"
@@ -86,7 +93,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white border border-[#E2E8E5] shadow-[0_8px_32px_rgba(24,34,30,0.16)] w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden">
+      <div className="bg-white border border-[#E2E8E5] shadow-[0_8px_32px_rgba(24,34,30,0.16)] w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden print:shadow-none print:border-0 print:max-h-none print:overflow-visible">
         {/* Modal Top Bar (hidden on print) */}
         <div className="px-5 py-3.5 bg-[#F1F5F3] border-b border-[#E2E8E5] flex items-center justify-between shrink-0 print:hidden">
           <div className="flex items-center gap-2 text-[#2C5246]">
@@ -106,7 +113,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
         </div>
 
         {/* Printable Receipt Body */}
-        <div className="p-4 sm:p-6 overflow-y-auto flex-1 font-sans text-xs text-[#18221E]">
+        <div
+          id="receipt-print-root"
+          className="p-4 sm:p-6 overflow-y-auto flex-1 font-sans text-xs text-[#18221E] print:overflow-visible print:p-2"
+        >
           <div className="text-center pb-4 border-b border-dashed border-[#C3C8C4]">
             <div className="w-9 h-9 bg-[#18221E] text-white font-headline font-bold text-base flex items-center justify-center mx-auto mb-2">
               {general.storeName.trim().charAt(0).toUpperCase() || 'A'}
@@ -175,7 +185,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
             </div>
             {transaction.discount > 0 && (
               <div className="flex justify-between text-[#3A6B5C] font-medium">
-                <span>Diskon Paket Jamaah</span>
+                <span>
+                  Diskon Paket Jamaah{discountPct > 0 ? ` (${discountPct}%)` : ''}
+                </span>
                 <span className="font-mono">-{formatIDR(transaction.discount)}</span>
               </div>
             )}
@@ -189,15 +201,28 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
                 {PAYMENT_LABEL[transaction.paymentMethod]}
               </span>
             </div>
-            <div className="flex justify-between text-[#52605A]">
-              <span>Diterima</span>
-              <span className="font-mono">{formatIDR(transaction.cashReceived)}</span>
-            </div>
-            {transaction.paymentMethod === 'cash' && (
-              <div className="flex justify-between font-semibold text-[#2C5246]">
-                <span>Kembalian</span>
-                <span className="font-mono">{formatIDR(transaction.changeAmount)}</span>
-              </div>
+            {transaction.paymentMethod === 'cash' ? (
+              <>
+                <div className="flex justify-between text-[#52605A]">
+                  <span>Tunai Diterima</span>
+                  <span className="font-mono">{formatIDR(transaction.cashReceived)}</span>
+                </div>
+                <div className="flex justify-between font-semibold text-[#2C5246]">
+                  <span>Kembalian</span>
+                  <span className="font-mono">{formatIDR(transaction.changeAmount)}</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex justify-between text-[#52605A]">
+                  <span>Nominal Dibayar ({PAYMENT_LABEL[transaction.paymentMethod]})</span>
+                  <span className="font-mono">{formatIDR(transaction.cashReceived)}</span>
+                </div>
+                <div className="flex justify-between font-semibold text-[#2C5246]">
+                  <span>Status Pembayaran</span>
+                  <span>LUNAS</span>
+                </div>
+              </>
             )}
           </div>
 
