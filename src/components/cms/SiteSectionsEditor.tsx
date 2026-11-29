@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Save, CheckCircle2, AlertCircle } from 'lucide-react';
 import { SiteContentBundle, SiteSectionKey } from '../../types';
 import { useStore } from '../../context/StoreContext';
+import { ImagePickerField } from '../ui/ImagePickerField';
 
 interface SaveBannerProps {
   savedMsg: string;
@@ -29,6 +30,7 @@ interface SectionFormCardProps {
   title: string;
   subtitle: string;
   saving: boolean;
+  submitDisabled?: boolean;
   onSubmit: (e: React.FormEvent) => void;
   children: React.ReactNode;
 }
@@ -37,6 +39,7 @@ const SectionFormCard: React.FC<SectionFormCardProps> = ({
   title,
   subtitle,
   saving,
+  submitDisabled = false,
   onSubmit,
   children,
 }) => (
@@ -51,7 +54,7 @@ const SectionFormCard: React.FC<SectionFormCardProps> = ({
       </div>
       <button
         type="submit"
-        disabled={saving}
+        disabled={saving || submitDisabled}
         className="h-9 px-4 bg-[#3A6B5C] hover:bg-[#2E5649] disabled:bg-[#7E8E87] disabled:cursor-not-allowed text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 w-full sm:w-auto"
       >
         <Save className="w-3.5 h-3.5" />
@@ -62,20 +65,13 @@ const SectionFormCard: React.FC<SectionFormCardProps> = ({
   </form>
 );
 
-const IMAGE_PRESETS = [
-  { label: 'Kurma Ajwa', url: '/images/ajwa.webp' },
-  { label: 'Kurma Sukari', url: '/images/sukkari.webp' },
-  { label: 'Kurma Medjool', url: '/images/medjool.webp' },
-  { label: 'Paket Madinah Box', url: '/images/gift-hampers.webp' },
-  { label: 'Paket Barokah', url: '/images/paket-barokah.webp' },
-];
-
 export const HeroAndStrengthsEditor: React.FC = () => {
   const { siteContent, saveSiteSection } = useStore();
   const [hero, setHero] = useState(siteContent.hero);
   const [metrics, setMetrics] = useState(siteContent.trustMetrics);
   const [bento, setBento] = useState(siteContent.bentoAdvantages);
   const [savingKey, setSavingKey] = useState<SiteSectionKey | null>(null);
+  const [isHeroImageUploading, setIsHeroImageUploading] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -92,7 +88,7 @@ export const HeroAndStrengthsEditor: React.FC = () => {
     label: string
   ) => {
     e.preventDefault();
-    if (savingKey) return;
+    if (savingKey || isHeroImageUploading) return;
     setErrorMsg('');
     setSavedMsg('');
     setSavingKey(key);
@@ -117,6 +113,7 @@ export const HeroAndStrengthsEditor: React.FC = () => {
         title="Bagian Hero & Kartu Sorotan Utama"
         subtitle="Teks pembuka di atas halaman depan beserta kartu produk sorotan di sisi kanan."
         saving={savingKey === 'hero'}
+        submitDisabled={isHeroImageUploading}
         onSubmit={(e) => void handleSave(e, 'hero', hero, 'Hero & Kartu Sorotan')}
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -230,7 +227,7 @@ export const HeroAndStrengthsEditor: React.FC = () => {
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#3A6B5C] mb-3">
               Kartu Showcase Hero (Sisi Kanan)
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[10.5px] font-semibold uppercase text-[#52605A] mb-1">
                   Badge Kiri
@@ -255,56 +252,54 @@ export const HeroAndStrengthsEditor: React.FC = () => {
                   className="w-full h-9 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs"
                 />
               </div>
-              <div>
-                <label className="block text-[10.5px] font-semibold uppercase text-[#52605A] mb-1">
-                  Gambar Kartu
-                </label>
-                <select
+
+              <div className="sm:col-span-2">
+                <ImagePickerField
+                  label="Foto Kartu Showcase Hero"
+                  folder="hero"
                   value={hero.showcaseImageUrl}
-                  onChange={(e) => setHero({ ...hero, showcaseImageUrl: e.target.value })}
-                  className="w-full h-9 px-2 bg-[#F8FAF9] border border-[#E2E8E5] text-xs"
-                >
-                  {IMAGE_PRESETS.map((p) => (
-                    <option key={p.url} value={p.url}>{p.label}</option>
-                  ))}
-                </select>
+                  onChange={(nextUrl) => setHero({ ...hero, showcaseImageUrl: nextUrl })}
+                  onUploadingChange={setIsHeroImageUploading}
+                />
               </div>
 
-              <div>
-                <label className="block text-[10.5px] font-semibold uppercase text-[#52605A] mb-1">
-                  Judul Produk Showcase
-                </label>
-                <input
-                  type="text"
-                  maxLength={45}
-                  value={hero.showcaseTitle}
-                  onChange={(e) => setHero({ ...hero, showcaseTitle: e.target.value })}
-                  className="w-full h-9 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs"
-                />
-              </div>
-              <div>
-                <label className="block text-[10.5px] font-semibold uppercase text-[#52605A] mb-1">
-                  Asal / Origin Pin
-                </label>
-                <input
-                  type="text"
-                  maxLength={35}
-                  value={hero.showcaseLocation}
-                  onChange={(e) => setHero({ ...hero, showcaseLocation: e.target.value })}
-                  className="w-full h-9 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs"
-                />
-              </div>
-              <div>
-                <label className="block text-[10.5px] font-semibold uppercase text-[#52605A] mb-1">
-                  Harga Mulai (Teks)
-                </label>
-                <input
-                  type="text"
-                  maxLength={25}
-                  value={hero.showcasePriceValue}
-                  onChange={(e) => setHero({ ...hero, showcasePriceValue: e.target.value })}
-                  className="w-full h-9 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs"
-                />
+              <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[10.5px] font-semibold uppercase text-[#52605A] mb-1">
+                    Judul Produk Showcase
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={45}
+                    value={hero.showcaseTitle}
+                    onChange={(e) => setHero({ ...hero, showcaseTitle: e.target.value })}
+                    className="w-full h-9 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10.5px] font-semibold uppercase text-[#52605A] mb-1">
+                    Asal / Origin Pin
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={35}
+                    value={hero.showcaseLocation}
+                    onChange={(e) => setHero({ ...hero, showcaseLocation: e.target.value })}
+                    className="w-full h-9 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10.5px] font-semibold uppercase text-[#52605A] mb-1">
+                    Harga Mulai (Teks)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={25}
+                    value={hero.showcasePriceValue}
+                    onChange={(e) => setHero({ ...hero, showcasePriceValue: e.target.value })}
+                    className="w-full h-9 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs"
+                  />
+                </div>
               </div>
             </div>
           </div>

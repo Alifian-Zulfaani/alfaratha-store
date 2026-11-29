@@ -7,25 +7,13 @@ import {
   StorageLocation,
 } from '../../types';
 import { useStore } from '../../context/StoreContext';
+import { ImagePickerField } from '../ui/ImagePickerField';
 
 interface ProductFormModalProps {
   isOpen: boolean;
   editTarget?: { product: NormalizedProduct; variant: NormalizedProductVariant } | null;
   onClose: () => void;
 }
-
-const IMAGE_PRESETS = [
-  { label: 'Kurma Ajwa', url: '/images/ajwa.webp' },
-  { label: 'Kurma Sukari', url: '/images/sukkari.webp' },
-  { label: 'Kurma Medjool', url: '/images/medjool.webp' },
-  { label: 'Kurma Khalas', url: '/images/khalas.webp' },
-  { label: 'Kismis Golden', url: '/images/kismis.webp' },
-  { label: 'Pistachio', url: '/images/pistachio.webp' },
-  { label: 'Cokelat Truffle', url: '/images/truffle.webp' },
-  { label: 'Gift Hampers', url: '/images/gift-hampers.webp' },
-  { label: 'Air Zamzam', url: '/images/zamzam.webp' },
-  { label: 'Madu Kashmir', url: '/images/madu-kashmir.webp' },
-];
 
 export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   isOpen,
@@ -50,10 +38,12 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [expiredDate, setExpiredDate] = useState('2027-08-31');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isImageUploading, setIsImageUploading] = useState(false);
 
   useEffect(() => {
     setError('');
     setIsSubmitting(false);
+    setIsImageUploading(false);
     if (editTarget) {
       setName(editTarget.product.name);
       setCategory(editTarget.product.category);
@@ -88,17 +78,17 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isSubmitting) onClose();
+      if (e.key === 'Escape' && !isSubmitting && !isImageUploading) onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, isSubmitting, onClose]);
+  }, [isOpen, isSubmitting, isImageUploading, onClose]);
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (isSubmitting || isImageUploading) return;
     setError('');
     setIsSubmitting(true);
 
@@ -344,21 +334,14 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               />
             </div>
 
-            <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
-                Gambar Produk Preset
-              </label>
-              <select
+            <div className="sm:col-span-2">
+              <ImagePickerField
+                label="Foto / Gambar Produk"
+                folder="products"
                 value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
-              >
-                {IMAGE_PRESETS.map((preset) => (
-                  <option key={preset.url} value={preset.url}>
-                    {preset.label}
-                  </option>
-                ))}
-              </select>
+                onChange={setImageUrl}
+                onUploadingChange={setIsImageUploading}
+              />
             </div>
 
             <div className="sm:col-span-2">
@@ -380,7 +363,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         <div className="px-4 sm:px-5 py-3.5 bg-[#F8FAF9] border-t border-[#E2E8E5] flex items-center justify-end gap-2 shrink-0">
           <button
             type="button"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isImageUploading}
             onClick={onClose}
             className="h-10 px-4 border border-[#E2E8E5] bg-white hover:bg-[#F1F5F3] disabled:opacity-50 text-xs font-semibold text-[#52605A] cursor-pointer transition-colors"
           >
@@ -388,11 +371,13 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
           </button>
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isImageUploading}
             form="product-form"
             className="h-10 px-4 sm:px-5 bg-[#3A6B5C] hover:bg-[#2E5649] disabled:bg-[#7E8E87] disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
           >
-            {isSubmitting
+            {isImageUploading
+              ? 'Mengunggah Foto...'
+              : isSubmitting
               ? 'Menyimpan...'
               : editTarget
               ? 'Simpan Perubahan'
