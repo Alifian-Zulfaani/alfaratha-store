@@ -16,6 +16,7 @@ import {
   LayoutTemplate,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
+import { useToast } from '../../context/ToastContext';
 import { ConfirmModal } from '../ui/ConfirmModal';
 
 interface AdminLayoutProps {
@@ -24,6 +25,7 @@ interface AdminLayoutProps {
 
 export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const { currentUser, logout, products } = useStore();
+  const { toast } = useToast();
   const navigate = useNavigate();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -67,6 +69,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     setLogoutConfirmOpen(false);
     setProfileMenuOpen(false);
     await logout();
+    toast.info('Sesi staff telah diakhiri dengan aman.', { title: 'Keluar Akun' });
     navigate('/login');
   };
 

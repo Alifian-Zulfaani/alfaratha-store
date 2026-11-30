@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Save, CheckCircle2, AlertCircle } from 'lucide-react';
 import { SiteContentBundle, SiteSectionKey } from '../../types';
 import { useStore } from '../../context/StoreContext';
+import { useToast } from '../../context/ToastContext';
 import { ImagePickerField } from '../ui/ImagePickerField';
 
 interface SaveBannerProps {
@@ -67,6 +68,7 @@ const SectionFormCard: React.FC<SectionFormCardProps> = ({
 
 export const HeroAndStrengthsEditor: React.FC = () => {
   const { siteContent, saveSiteSection } = useStore();
+  const { toast } = useToast();
   const [hero, setHero] = useState(siteContent.hero);
   const [metrics, setMetrics] = useState(siteContent.trustMetrics);
   const [bento, setBento] = useState(siteContent.bentoAdvantages);
@@ -95,10 +97,14 @@ export const HeroAndStrengthsEditor: React.FC = () => {
     try {
       const res = await saveSiteSection(key, data);
       if (!res.ok) {
-        setErrorMsg(res.error || 'Gagal menyimpan perubahan.');
+        const msg = res.error || 'Gagal menyimpan perubahan.';
+        setErrorMsg(msg);
+        toast.error(msg, { title: `Gagal Simpan ${label}` });
         return;
       }
-      setSavedMsg(`Bagian "${label}" berhasil diperbarui dan langsung aktif di Landing Page.`);
+      const successText = `Bagian "${label}" berhasil diperbarui dan langsung aktif di Landing Page.`;
+      setSavedMsg(successText);
+      toast.success(successText, { title: 'Konten Etalase Disimpan' });
     } finally {
       setSavingKey(null);
     }
@@ -487,6 +493,7 @@ export const HeroAndStrengthsEditor: React.FC = () => {
 
 export const StepsAndCtaEditor: React.FC = () => {
   const { siteContent, saveSiteSection } = useStore();
+  const { toast } = useToast();
   const [stepsData, setStepsData] = useState(siteContent.orderSteps);
   const [finalCta, setFinalCta] = useState(siteContent.finalCta);
   const [headers, setHeaders] = useState(siteContent.catalogHeaders);
@@ -514,10 +521,14 @@ export const StepsAndCtaEditor: React.FC = () => {
     try {
       const res = await saveSiteSection(key, data);
       if (!res.ok) {
-        setErrorMsg(res.error || 'Gagal menyimpan perubahan.');
+        const msg = res.error || 'Gagal menyimpan perubahan.';
+        setErrorMsg(msg);
+        toast.error(msg, { title: `Gagal Simpan ${label}` });
         return;
       }
-      setSavedMsg(`Bagian "${label}" berhasil disimpan ke Supabase.`);
+      const successText = `Bagian "${label}" berhasil disimpan ke Supabase.`;
+      setSavedMsg(successText);
+      toast.success(successText, { title: 'Konten Etalase Disimpan' });
     } finally {
       setSavingKey(null);
     }
@@ -755,6 +766,7 @@ export const StepsAndCtaEditor: React.FC = () => {
 
 export const GeneralContactEditor: React.FC = () => {
   const { siteContent, saveSiteSection } = useStore();
+  const { toast } = useToast();
   const [general, setGeneral] = useState(siteContent.general);
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
@@ -773,10 +785,14 @@ export const GeneralContactEditor: React.FC = () => {
     try {
       const res = await saveSiteSection('general', general);
       if (!res.ok) {
-        setErrorMsg(res.error || 'Gagal menyimpan profil toko.');
+        const msg = res.error || 'Gagal menyimpan profil toko.';
+        setErrorMsg(msg);
+        toast.error(msg, { title: 'Gagal Simpan Toko & Kontak' });
         return;
       }
-      setSavedMsg('Profil toko, nomor WhatsApp, jam buka & tautan peta berhasil diperbarui.');
+      const successText = 'Profil toko, nomor WhatsApp, jam buka & tautan peta berhasil diperbarui.';
+      setSavedMsg(successText);
+      toast.success(successText, { title: 'Toko & Kontak Disimpan' });
     } finally {
       setSaving(false);
     }

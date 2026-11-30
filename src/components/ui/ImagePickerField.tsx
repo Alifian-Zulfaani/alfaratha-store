@@ -12,6 +12,7 @@ import {
   STORE_IMAGE_PRESETS,
   uploadStoreImage,
 } from '../../services/storageApi';
+import { useToast } from '../../context/ToastContext';
 
 interface ImagePickerFieldProps {
   label: string;
@@ -33,6 +34,7 @@ export const ImagePickerField: React.FC<ImagePickerFieldProps> = ({
   const inputId = useId();
   const selectId = useId();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const { toast } = useToast();
 
   const [isUploading, setIsUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState('');
@@ -62,13 +64,20 @@ export const ImagePickerField: React.FC<ImagePickerFieldProps> = ({
     try {
       const res = await uploadStoreImage(file, folder);
       if (!res.ok || !res.publicUrl) {
-        setUploadError(res.error || 'Gagal mengunggah gambar ke Supabase Storage.');
+        const errMsg = res.error || 'Gagal mengunggah gambar ke Supabase Storage.';
+        setUploadError(errMsg);
+        toast.error(errMsg, { title: 'Upload Foto Gagal' });
         return;
       }
 
       onChange(res.publicUrl);
+      const sizeText = res.sizeKb ? `${res.sizeKb} KB` : 'WebP';
       setUploadStatus(
-        `Terunggah ke Supabase Storage (${res.sizeKb ? `${res.sizeKb} KB` : 'WebP'}). Jangan lupa simpan perubahan.`
+        `Terunggah ke Supabase Storage (${sizeText}). Jangan lupa simpan perubahan.`
+      );
+      toast.success(
+        `Foto berhasil diunggah ke Storage (${sizeText}). Klik simpan untuk menerapkan.`,
+        { title: 'Upload Foto Berhasil' }
       );
     } finally {
       setIsUploading(false);

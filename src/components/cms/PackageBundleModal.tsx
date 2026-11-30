@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X, AlertCircle } from 'lucide-react';
 import { CmsPackageBundle } from '../../types';
 import { useStore } from '../../context/StoreContext';
+import { useToast } from '../../context/ToastContext';
 
 interface PackageBundleModalProps {
   isOpen: boolean;
@@ -17,6 +18,7 @@ export const PackageBundleModal: React.FC<PackageBundleModalProps> = ({
   onClose,
 }) => {
   const { savePackageBundle } = useStore();
+  const { toast } = useToast();
 
   const [name, setName] = useState('');
   const [subtitle, setSubtitle] = useState('');
@@ -90,15 +92,21 @@ export const PackageBundleModal: React.FC<PackageBundleModalProps> = ({
       .filter(Boolean);
 
     if (items.length === 0) {
-      setError('Masukkan minimal 1 baris isi paket.');
+      const msg = 'Masukkan minimal 1 baris isi paket.';
+      setError(msg);
+      toast.warning(msg, { title: 'Isian Paket Kosong' });
       return;
     }
     if (items.length > 6) {
-      setError('Maksimal 6 item isian agar tinggi kartu etalase tetap seimbang.');
+      const msg = 'Maksimal 6 item isian agar tinggi kartu etalase tetap seimbang.';
+      setError(msg);
+      toast.warning(msg, { title: 'Batas Baris Isian' });
       return;
     }
     if (bonuses.length > 3) {
-      setError('Maksimal 3 poin bonus agar kartu tetap proporsional.');
+      const msg = 'Maksimal 3 poin bonus agar kartu tetap proporsional.';
+      setError(msg);
+      toast.warning(msg, { title: 'Batas Baris Bonus' });
       return;
     }
 
@@ -122,9 +130,15 @@ export const PackageBundleModal: React.FC<PackageBundleModalProps> = ({
       });
 
       if (!res.ok) {
-        setError(res.error || 'Gagal menyimpan paket oleh-oleh.');
+        const msg = res.error || 'Gagal menyimpan paket oleh-oleh.';
+        setError(msg);
+        toast.error(msg, { title: 'Gagal Simpan Paket' });
         return;
       }
+      toast.success(
+        `Paket "${name.trim()}" berhasil ${editTarget ? 'diperbarui' : 'ditambahkan'}.`,
+        { title: 'Paket Disimpan' }
+      );
       onClose();
     } finally {
       setIsSubmitting(false);

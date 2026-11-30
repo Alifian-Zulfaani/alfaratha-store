@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
+import { useToast } from '../../context/ToastContext';
 import { CartItem, PaymentMethod, PricingMode, ProductCategory, TransactionRecord } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
 import { ReceiptModal } from '../../components/pos/ReceiptModal';
@@ -52,6 +53,7 @@ const CATEGORY_LABELS: { key: ProductCategory; label: string }[] = [
 
 export const PosTerminalPage: React.FC = () => {
   const { products, completeCheckout } = useStore();
+  const { toast } = useToast();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const categoryTrackRef = useRef<HTMLDivElement>(null);
 
@@ -171,22 +173,30 @@ export const PosTerminalPage: React.FC = () => {
   const handleAddToCart = (item: FlattenedPosItem) => {
     setErrorMsg('');
     if (item.stock <= 0) {
-      setErrorMsg(`Stok "${item.name} (${item.variantLabel})" sedang habis.`);
+      const msg = `Stok "${item.name} (${item.variantLabel})" sedang habis.`;
+      setErrorMsg(msg);
+      toast.warning(msg, { title: 'Stok Habis' });
       return;
     }
 
+    const existing = cart.find(
+      (c) => c.productId === item.productId && c.variantId === item.variantId
+    );
+    if (existing && existing.quantity >= item.stock) {
+      const msg = `Maksimal stok tersedia untuk "${item.name} (${item.variantLabel})" hanya ${item.stock} unit.`;
+      setErrorMsg(msg);
+      toast.warning(msg, { title: 'Batas Stok Tercapai', replaceKey: 'pos-cart' });
+      return;
+    }
+
+    const nextQty = existing ? existing.quantity + 1 : 1;
     setCart((prev) => {
       const existingIdx = prev.findIndex(
         (c) => c.productId === item.productId && c.variantId === item.variantId
       );
       if (existingIdx >= 0) {
         const current = prev[existingIdx];
-        if (current.quantity >= item.stock) {
-          setErrorMsg(
-            `Maksimal stok tersedia untuk "${item.name} (${item.variantLabel})" hanya ${item.stock} unit.`
-          );
-          return prev;
-        }
+        if (current.quantity >= item.stock) return prev;
         const next = [...prev];
         next[existingIdx] = {
           ...current,
@@ -213,33 +223,74 @@ export const PosTerminalPage: React.FC = () => {
         },
       ];
     });
+
+    toast.success(
+      `${item.name} (${item.variantLabel}) • ${nextQty} unit di keranjang.`,
+      {
+        title: 'Ditambahkan ke Keranjang',
+        replaceKey: 'pos-cart',
+        durationMs: 2000,
+      }
+    );
   };
 
   const handleUpdateQty = (productId: string, variantId: string, delta: number) => {
     setErrorMsg('');
+    const target = cart.find(
+      (i) => i.productId === productId && i.variantId === variantId
+    );
+    if (!target) return;
+
+    const nextQty = target.quantity + delta;
+    if (nextQty > target.maxStock) {
+      const msg = `Stok "${target.productName} (${target.variantLabel})" tersisa ${target.maxStock} unit.`;
+      setErrorMsg(msg);
+      toast.warning(msg, { title: 'Batas Stok Tercapai', replaceKey: 'pos-cart' });
+      return;
+    }
+
     setCart((prev) =>
       prev
         .map((item) => {
           if (item.productId !== productId || item.variantId !== variantId) return item;
-          const nextQty = item.quantity + delta;
-          if (nextQty <= 0) return null;
-          if (nextQty > item.maxStock) {
-            setErrorMsg(
-              `Stok "${item.productName} (${item.variantLabel})" tersisa ${item.maxStock} unit.`
-            );
-            return item;
-          }
-          return { ...item, quantity: nextQty };
+          const updated = item.quantity + delta;
+          if (updated <= 0) return null;
+          if (updated > item.maxStock) return item;
+          return { ...item, quantity: updated };
         })
         .filter((i): i is CartItem => i !== null)
     );
+
+    if (nextQty <= 0) {
+      toast.info(`${target.productName} (${target.variantLabel}) dihapus dari keranjang.`, {
+        title: 'Item Dihapus',
+        replaceKey: 'pos-cart',
+        durationMs: 2000,
+      });
+    } else {
+      toast.info(`${target.productName} (${target.variantLabel}) menjadi ${nextQty} unit.`, {
+        title: 'Jumlah Diperbarui',
+        replaceKey: 'pos-cart',
+        durationMs: 1800,
+      });
+    }
   };
 
   const handleRemoveItem = (productId: string, variantId: string) => {
     setErrorMsg('');
+    const target = cart.find(
+      (i) => i.productId === productId && i.variantId === variantId
+    );
     setCart((prev) =>
       prev.filter((i) => !(i.productId === productId && i.variantId === variantId))
     );
+    if (target) {
+      toast.info(`${target.productName} (${target.variantLabel}) dihapus dari keranjang.`, {
+        title: 'Item Dihapus',
+        replaceKey: 'pos-cart',
+        durationMs: 2200,
+      });
+    }
   };
 
   const handleClearCart = () => {
@@ -247,13 +298,20 @@ export const PosTerminalPage: React.FC = () => {
     setCashReceivedInput('');
     setNotes('');
     setErrorMsg('');
+    toast.info('Daftar item di keranjang kasir telah dikosongkan.', {
+      title: 'Keranjang Kosong',
+      replaceKey: 'pos-cart',
+      durationMs: 2200,
+    });
   };
 
   const handleCheckout = async () => {
     if (isProcessingCheckout) return;
     setErrorMsg('');
     if (cart.length === 0) {
-      setErrorMsg('Tambahkan minimal 1 produk ke keranjang terlebih dahulu.');
+      const msg = 'Tambahkan minimal 1 produk ke keranjang terlebih dahulu.';
+      setErrorMsg(msg);
+      toast.warning(msg, { title: 'Keranjang Kosong' });
       return;
     }
 
@@ -269,7 +327,9 @@ export const PosTerminalPage: React.FC = () => {
       });
 
       if (!res.ok) {
-        setErrorMsg(res.error || 'Checkout gagal diproses.');
+        const msg = res.error || 'Checkout gagal diproses.';
+        setErrorMsg(msg);
+        toast.error(msg, { title: 'Transaksi Gagal' });
         return;
       }
 
@@ -279,6 +339,10 @@ export const PosTerminalPage: React.FC = () => {
         setCashReceivedInput('');
         setCustomerName('');
         setNotes('');
+        toast.success(
+          `Faktur ${res.transaction.invoiceNumber} (${formatIDR(res.transaction.total)}) berhasil diproses.`,
+          { title: 'Transaksi Selesai' }
+        );
       }
     } finally {
       setIsProcessingCheckout(false);

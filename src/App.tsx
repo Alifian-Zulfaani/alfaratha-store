@@ -1,8 +1,10 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { StoreProvider } from './context/StoreContext';
+import { ToastProvider } from './context/ToastContext';
 import { LandingPage } from './pages/LandingPage';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
+import { RouteErrorBoundary } from './components/ui/RouteErrorBoundary';
 
 // Lazy load internal Auth, POS & Inventory routes so public Landing Page bundle stays minimal
 const LoginPage = lazy(() =>
@@ -38,8 +40,10 @@ const RouteFallback: React.FC = () => (
 
 export const App: React.FC = () => {
   return (
-    <StoreProvider>
-      <Suspense fallback={<RouteFallback />}>
+    <ToastProvider>
+      <StoreProvider>
+        <RouteErrorBoundary>
+          <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -108,8 +112,10 @@ export const App: React.FC = () => {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </Suspense>
-    </StoreProvider>
+          </Suspense>
+        </RouteErrorBoundary>
+      </StoreProvider>
+    </ToastProvider>
   );
 };
 

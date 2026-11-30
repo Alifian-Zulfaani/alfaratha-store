@@ -16,6 +16,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
+import { useToast } from '../../context/ToastContext';
 import {
   NormalizedProduct,
   NormalizedProductVariant,
@@ -62,6 +63,7 @@ const DEFAULT_MUTATION_FILTERS: MutationFilterState = {
 
 export const InventoryPage: React.FC = () => {
   const { products, stockLogs, siteContent, deleteProduct, deleteProductVariant } = useStore();
+  const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeView: 'stock' | 'mutations' =
     searchParams.get('tab') === 'mutasi' ? 'mutations' : 'stock';
@@ -115,6 +117,11 @@ export const InventoryPage: React.FC = () => {
   const handleResetMutationFilters = () => {
     setMutationFilters(DEFAULT_MUTATION_FILTERS);
     setMutCurrentPage(1);
+    toast.info('Filter riwayat mutasi stok telah direset.', {
+      title: 'Filter Direset',
+      replaceKey: 'inv-filter',
+      durationMs: 2200,
+    });
   };
 
   const filteredMutationLogs = useMemo(
@@ -223,11 +230,21 @@ export const InventoryPage: React.FC = () => {
       const storeName = siteContent.general.storeName;
       if (activeView === 'mutations') {
         await exportMutationsToExcel(filteredMutationLogs, storeName, products);
+        toast.success('Laporan Excel riwayat mutasi stok (.xlsx) berhasil diunduh.', {
+          title: 'Export Excel Berhasil',
+        });
       } else {
         await exportInventoryToExcel(filteredRows, storeName);
+        toast.success('Laporan Excel daftar stok inventori (.xlsx) berhasil diunduh.', {
+          title: 'Export Excel Berhasil',
+        });
       }
     } catch (err) {
       console.error('Gagal mengekspor Excel inventori:', err);
+      toast.error(
+        err instanceof Error ? err.message : 'Gagal mengekspor laporan Excel inventori.',
+        { title: 'Export Gagal' }
+      );
     } finally {
       setIsExporting(false);
     }

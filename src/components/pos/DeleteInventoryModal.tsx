@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle, Layers, Trash2, X } from 'lucide-react';
 import { NormalizedProduct, NormalizedProductVariant } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
+import { useToast } from '../../context/ToastContext';
 
 interface DeleteInventoryModalProps {
   target: { product: NormalizedProduct; variant: NormalizedProductVariant } | null;
@@ -19,6 +20,7 @@ export const DeleteInventoryModal: React.FC<DeleteInventoryModalProps> = ({
   onDeleteVariant,
   onDeleteProduct,
 }) => {
+  const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState('');
 
@@ -41,16 +43,23 @@ export const DeleteInventoryModal: React.FC<DeleteInventoryModalProps> = ({
   const { product, variant } = target;
   const hasMultipleVariants = product.variants.length > 1;
 
-  const runAction = async (fn: () => Promise<{ ok: boolean; error?: string }>) => {
+  const runAction = async (
+    fn: () => Promise<{ ok: boolean; error?: string }>,
+    successTitle: string,
+    successMsg: string
+  ) => {
     if (isDeleting) return;
     setError('');
     setIsDeleting(true);
     try {
       const res = await fn();
       if (!res.ok) {
-        setError(res.error || 'Gagal menghapus data dari inventori.');
+        const msg = res.error || 'Gagal menghapus data dari inventori.';
+        setError(msg);
+        toast.error(msg, { title: 'Gagal Menghapus' });
         return;
       }
+      toast.success(successMsg, { title: successTitle });
       onClose();
     } finally {
       setIsDeleting(false);
@@ -116,7 +125,13 @@ export const DeleteInventoryModal: React.FC<DeleteInventoryModalProps> = ({
               <button
                 type="button"
                 disabled={isDeleting}
-                onClick={() => void runAction(() => onDeleteVariant(product.id, variant.id))}
+                onClick={() =>
+                  void runAction(
+                    () => onDeleteVariant(product.id, variant.id),
+                    'Varian Dihapus',
+                    `Varian "${variant.label}" (${variant.sku}) berhasil dihapus.`
+                  )
+                }
                 className="w-full p-3 text-left border border-[#E2E8E5] hover:border-[#BA1A1A] bg-white hover:bg-[#FFF5F5] disabled:opacity-50 transition-colors cursor-pointer space-y-0.5"
               >
                 <span className="block font-semibold text-[#BA1A1A] flex items-center gap-1.5">
@@ -131,7 +146,13 @@ export const DeleteInventoryModal: React.FC<DeleteInventoryModalProps> = ({
               <button
                 type="button"
                 disabled={isDeleting}
-                onClick={() => void runAction(() => onDeleteProduct(product.id))}
+                onClick={() =>
+                  void runAction(
+                    () => onDeleteProduct(product.id),
+                    'Produk Dihapus',
+                    `Produk "${product.name}" beserta seluruh variannya telah dihapus.`
+                  )
+                }
                 className="w-full p-3 text-left border border-[#BA1A1A]/40 bg-[#FFF5F5] hover:bg-[#BA1A1A] text-[#93000A] hover:text-white disabled:opacity-50 transition-colors cursor-pointer space-y-0.5 group"
               >
                 <span className="block font-semibold flex items-center gap-1.5">
@@ -167,7 +188,13 @@ export const DeleteInventoryModal: React.FC<DeleteInventoryModalProps> = ({
             <button
               type="button"
               disabled={isDeleting}
-              onClick={() => void runAction(() => onDeleteProduct(product.id))}
+              onClick={() =>
+                void runAction(
+                  () => onDeleteProduct(product.id),
+                  'Produk Dihapus',
+                  `Produk "${product.name}" berhasil dihapus dari inventori.`
+                )
+              }
               className="h-9 px-4 bg-[#BA1A1A] hover:bg-[#93000A] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors"
             >
               {isDeleting ? 'Menghapus...' : 'Ya, Hapus Produk'}

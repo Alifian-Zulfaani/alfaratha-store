@@ -4,6 +4,7 @@ import { TransactionRecord } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
 import { WhatsAppIcon } from '../ui/WhatsAppIcon';
 import { useStore } from '../../context/StoreContext';
+import { useToast } from '../../context/ToastContext';
 
 interface ReceiptModalProps {
   transaction: TransactionRecord | null;
@@ -19,6 +20,7 @@ const PAYMENT_LABEL: Record<TransactionRecord['paymentMethod'], string> = {
 
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose }) => {
   const { siteContent } = useStore();
+  const { toast } = useToast();
   const { general } = siteContent;
 
   useEffect(() => {
@@ -38,6 +40,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
   });
 
   const handlePrint = () => {
+    toast.info(`Menyiapkan pratinjau cetak struk ${transaction.invoiceNumber}...`, {
+      title: 'Cetak Struk',
+      durationMs: 2200,
+    });
     window.print();
   };
 

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, ArrowUpCircle, ArrowDownCircle, AlertCircle } from 'lucide-react';
 import { NormalizedProduct, NormalizedProductVariant, StockAdjustmentType } from '../../types';
 import { useStore } from '../../context/StoreContext';
+import { useToast } from '../../context/ToastContext';
 
 interface StockAdjustmentModalProps {
   target: { product: NormalizedProduct; variant: NormalizedProductVariant } | null;
@@ -10,6 +11,7 @@ interface StockAdjustmentModalProps {
 
 export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({ target, onClose }) => {
   const { adjustStock } = useStore();
+  const { toast } = useToast();
   const [direction, setDirection] = useState<'in' | 'out'>('in');
   const [adjType, setAdjType] = useState<Exclude<StockAdjustmentType, 'penjualan'>>('restock');
   const [qty, setQty] = useState<string>('10');
@@ -60,7 +62,9 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({ targ
     e.preventDefault();
     if (isSubmitting) return;
     if (numericQty <= 0) {
-      setError('Masukkan jumlah stok lebih dari 0.');
+      const msg = 'Masukkan jumlah stok lebih dari 0.';
+      setError(msg);
+      toast.warning(msg, { title: 'Jumlah Tidak Valid' });
       return;
     }
 
@@ -69,9 +73,15 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({ targ
     try {
       const res = await adjustStock(product.id, variant.id, delta, adjType, reason);
       if (!res.ok) {
-        setError(res.error || 'Gagal memperbarui stok.');
+        const msg = res.error || 'Gagal memperbarui stok.';
+        setError(msg);
+        toast.error(msg, { title: 'Gagal Sesuaikan Stok' });
         return;
       }
+      toast.success(
+        `Stok ${variant.sku} diperbarui (${variant.stock} → ${projectedStock} unit).`,
+        { title: 'Stok Diperbarui' }
+      );
       onClose();
     } finally {
       setIsSubmitting(false);

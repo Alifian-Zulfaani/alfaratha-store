@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X, AlertCircle } from 'lucide-react';
 import { CmsTestimonial } from '../../types';
 import { useStore } from '../../context/StoreContext';
+import { useToast } from '../../context/ToastContext';
 
 interface TestimonialModalProps {
   isOpen: boolean;
@@ -17,6 +18,7 @@ export const TestimonialModal: React.FC<TestimonialModalProps> = ({
   onClose,
 }) => {
   const { saveTestimonial } = useStore();
+  const { toast } = useToast();
 
   const [author, setAuthor] = useState('');
   const [role, setRole] = useState('');
@@ -84,9 +86,15 @@ export const TestimonialModal: React.FC<TestimonialModalProps> = ({
       });
 
       if (!res.ok) {
-        setError(res.error || 'Gagal menyimpan testimoni.');
+        const msg = res.error || 'Gagal menyimpan testimoni.';
+        setError(msg);
+        toast.error(msg, { title: 'Gagal Simpan Testimoni' });
         return;
       }
+      toast.success(
+        `Testimoni dari "${author.trim()}" berhasil ${editTarget ? 'diperbarui' : 'ditambahkan'}.`,
+        { title: 'Testimoni Disimpan' }
+      );
       onClose();
     } finally {
       setIsSubmitting(false);

@@ -12,11 +12,13 @@ import {
   Save,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
+import { useToast } from '../../context/ToastContext';
 import { formatIDR } from '../../utils/whatsapp';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
 
 export const ProfilePage: React.FC = () => {
   const { currentUser, updateProfile, logout, transactions } = useStore();
+  const { toast } = useToast();
   const navigate = useNavigate();
 
   const [name, setName] = useState(currentUser?.name || '');
@@ -53,10 +55,15 @@ export const ProfilePage: React.FC = () => {
     try {
       const res = await updateProfile({ name, branch });
       if (!res.ok) {
-        setSaveError(res.error || 'Gagal menyimpan profil.');
+        const msg = res.error || 'Gagal menyimpan profil.';
+        setSaveError(msg);
+        toast.error(msg, { title: 'Gagal Simpan Profil' });
         return;
       }
       setSavedNotice(true);
+      toast.success('Perubahan identitas staff berhasil disimpan.', {
+        title: 'Profil Diperbarui',
+      });
       setTimeout(() => setSavedNotice(false), 3000);
     } finally {
       setIsSaving(false);
@@ -66,6 +73,7 @@ export const ProfilePage: React.FC = () => {
   const handleConfirmLogout = async () => {
     setLogoutModalOpen(false);
     await logout();
+    toast.info('Sesi staff telah diakhiri dengan aman.', { title: 'Keluar Akun' });
     navigate('/login');
   };
 

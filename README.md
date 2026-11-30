@@ -117,8 +117,8 @@ alfaratha/
 │   │   ├── layout/      # Navbar, Footer, AdminLayout sidebar
 │   │   ├── pos/         # DashboardCharts, modal produk/varian, hapus, stok, mutasi & struk
 │   │   ├── sections/    # Section Landing Page (Hero, Katalog, Paket, FAQ, dll.)
-│   │   └── ui/          # ConfirmModal, ImagePickerField, TablePagination, FloatingActions
-│   ├── context/         # StoreContext (state global, auth, Supabase fetch & realtime)
+│   │   └── ui/          # ConfirmModal, ImagePickerField, RouteErrorBoundary, TablePagination, ToastViewport, FloatingActions
+│   ├── context/         # StoreContext (state, auth, Supabase realtime) & ToastContext (notifikasi kanan atas)
 │   ├── data/            # Fallback defaults (cmsDefaults.ts & data awal)
 │   ├── lib/             # Inisialisasi client Supabase (supabase.ts)
 │   ├── pages/           # LandingPage, LoginPage, & pages/admin/* (Dashboard, POS, Inventory, dll.)

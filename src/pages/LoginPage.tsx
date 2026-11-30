@@ -2,9 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Lock, Mail, ArrowRight, Sparkles, ArrowLeft, ShieldCheck, AlertCircle } from 'lucide-react';
 import { useStore, DEMO_CREDENTIALS } from '../context/StoreContext';
+import { useToast } from '../context/ToastContext';
 
 export const LoginPage: React.FC = () => {
   const { login, currentUser, isAuthLoading } = useStore();
+  const { toast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -27,6 +29,11 @@ export const LoginPage: React.FC = () => {
     setIdentifier(DEMO_CREDENTIALS.email);
     setPassword(DEMO_CREDENTIALS.password);
     setError('');
+    toast.info('Kredensial akun kasir demo telah diisi.', {
+      title: 'Akun Demo Siap',
+      replaceKey: 'auth-demo',
+      durationMs: 2400,
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -38,10 +45,15 @@ export const LoginPage: React.FC = () => {
     try {
       const result = await login(identifier, password);
       if (!result.ok) {
-        setError(result.error || 'Gagal masuk ke sistem.');
+        const msg = result.error || 'Gagal masuk ke sistem.';
+        setError(msg);
+        toast.error(msg, { title: 'Login Gagal' });
         return;
       }
 
+      toast.success('Sesi staff aktif. Mengarahkan ke workspace...', {
+        title: 'Login Berhasil',
+      });
       navigate(fromPath, { replace: true });
     } finally {
       setIsSubmitting(false);

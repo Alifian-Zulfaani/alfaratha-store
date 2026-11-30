@@ -7,6 +7,7 @@ import {
   StorageLocation,
 } from '../../types';
 import { useStore } from '../../context/StoreContext';
+import { useToast } from '../../context/ToastContext';
 import { ImagePickerField } from '../ui/ImagePickerField';
 import { formatIDR } from '../../utils/whatsapp';
 
@@ -41,6 +42,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   onClose,
 }) => {
   const { products, addProduct, addProductVariant, updateProductVariant } = useStore();
+  const { toast } = useToast();
 
   const sortedProducts = useMemo(
     () => [...products].sort((a, b) => a.name.localeCompare(b.name, 'id-ID')),
@@ -190,7 +192,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     const numericMin = Math.max(1, parseInt(minStock || '5', 10) || 5);
 
     if (isAddingVariant && !selectedParent) {
-      setError('Pilih produk induk terlebih dahulu.');
+      const msg = 'Pilih produk induk terlebih dahulu.';
+      setError(msg);
+      toast.warning(msg, { title: 'Produk Belum Dipilih' });
       return;
     }
 
@@ -240,8 +244,27 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
           });
 
       if (!res.ok) {
-        setError(res.error || 'Gagal menyimpan data produk.');
+        const msg = res.error || 'Gagal menyimpan data produk.';
+        setError(msg);
+        toast.error(msg, { title: 'Gagal Simpan Produk' });
         return;
+      }
+
+      if (editTarget) {
+        toast.success(
+          `Perubahan "${name.trim()}" (${sku.trim().toUpperCase()}) berhasil disimpan.`,
+          { title: 'Produk Diperbarui' }
+        );
+      } else if (isAddingVariant && selectedParent) {
+        toast.success(
+          `Varian "${variantLabel.trim()}" (${sku.trim().toUpperCase()}) ditambahkan ke ${selectedParent.name}.`,
+          { title: 'Varian Ditambahkan' }
+        );
+      } else {
+        toast.success(
+          `Produk baru "${name.trim()}" (${sku.trim().toUpperCase()}) berhasil ditambahkan.`,
+          { title: 'Produk Ditambahkan' }
+        );
       }
 
       onClose();

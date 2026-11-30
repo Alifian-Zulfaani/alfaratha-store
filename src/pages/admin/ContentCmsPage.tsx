@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../../context/StoreContext';
+import { useToast } from '../../context/ToastContext';
 import { CmsFaqItem, CmsPackageBundle, CmsTestimonial } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
@@ -37,6 +38,7 @@ type CmsTabKey =
   | 'general';
 
 export const ContentCmsPage: React.FC = () => {
+  const { toast } = useToast();
   const {
     packageBundles,
     testimonials,
@@ -110,14 +112,69 @@ export const ContentCmsPage: React.FC = () => {
 
   const handleConfirmDelete = async () => {
     if (!deleteDialog) return;
-    if (deleteDialog.kind === 'bundle') {
-      await deletePackageBundle(deleteDialog.id);
-    } else if (deleteDialog.kind === 'testimonial') {
-      await deleteTestimonial(deleteDialog.id);
+    const target = deleteDialog;
+    const res =
+      target.kind === 'bundle'
+        ? await deletePackageBundle(target.id)
+        : target.kind === 'testimonial'
+        ? await deleteTestimonial(target.id)
+        : await deleteFaq(target.id);
+
+    if (!res.ok) {
+      toast.error(res.error || `Gagal menghapus "${target.label}".`, {
+        title: 'Gagal Hapus Konten',
+      });
     } else {
-      await deleteFaq(deleteDialog.id);
+      toast.success(`"${target.label}" berhasil dihapus dari etalase.`, {
+        title: 'Konten Dihapus',
+      });
     }
     setDeleteDialog(null);
+  };
+
+  const handleToggleBundleActive = async (pkg: CmsPackageBundle) => {
+    const nextActive = !pkg.isActive;
+    const res = await savePackageBundle({ ...pkg, isActive: nextActive });
+    if (!res.ok) {
+      toast.error(res.error || 'Gagal memperbarui status paket.', {
+        title: 'Gagal Ubah Status',
+      });
+      return;
+    }
+    toast.success(
+      `${pkg.name} ${nextActive ? 'ditayangkan di etalase' : 'disimpan sebagai draft'}.`,
+      { title: 'Status Paket Diperbarui', replaceKey: `cms-pkg-${pkg.id}` }
+    );
+  };
+
+  const handleToggleTestimonialPublish = async (rev: CmsTestimonial) => {
+    const nextPub = !rev.isPublished;
+    const res = await saveTestimonial({ ...rev, isPublished: nextPub });
+    if (!res.ok) {
+      toast.error(res.error || 'Gagal memperbarui status testimoni.', {
+        title: 'Gagal Ubah Status',
+      });
+      return;
+    }
+    toast.success(
+      `Testimoni ${rev.author} ${nextPub ? 'ditayangkan di etalase' : 'dijadikan draft'}.`,
+      { title: 'Status Testimoni Diperbarui', replaceKey: `cms-testi-${rev.id}` }
+    );
+  };
+
+  const handleToggleFaqPublish = async (faq: CmsFaqItem) => {
+    const nextPub = !faq.isPublished;
+    const res = await saveFaq({ ...faq, isPublished: nextPub });
+    if (!res.ok) {
+      toast.error(res.error || 'Gagal memperbarui status FAQ.', {
+        title: 'Gagal Ubah Status',
+      });
+      return;
+    }
+    toast.success(
+      `FAQ ${nextPub ? 'ditayangkan di etalase' : 'dijadikan draft'}.`,
+      { title: 'Status FAQ Diperbarui', replaceKey: `cms-faq-${faq.id}` }
+    );
   };
 
   return (
@@ -264,7 +321,7 @@ export const ContentCmsPage: React.FC = () => {
                   <div className="pt-3 border-t border-[#E2E8E5] flex items-center justify-between gap-2">
                     <button
                       type="button"
-                      onClick={() => void savePackageBundle({ ...pkg, isActive: !pkg.isActive })}
+                      onClick={() => void handleToggleBundleActive(pkg)}
                       className="h-8 px-2.5 bg-[#F8FAF9] hover:bg-[#F1F5F3] border border-[#E2E8E5] text-[11px] font-semibold text-[#18221E] flex items-center gap-1 cursor-pointer"
                     >
                       {pkg.isActive ? <Eye className="w-3.5 h-3.5 text-[#3A6B5C]" /> : <EyeOff className="w-3.5 h-3.5 text-[#7E8E87]" />}
@@ -367,7 +424,7 @@ export const ContentCmsPage: React.FC = () => {
                   <div className="pt-3 border-t border-[#E2E8E5] flex items-center justify-between gap-2">
                     <button
                       type="button"
-                      onClick={() => void saveTestimonial({ ...rev, isPublished: !rev.isPublished })}
+                      onClick={() => void handleToggleTestimonialPublish(rev)}
                       className="h-8 px-2.5 bg-[#F8FAF9] hover:bg-[#F1F5F3] border border-[#E2E8E5] text-[11px] font-semibold text-[#18221E] flex items-center gap-1 cursor-pointer"
                     >
                       {rev.isPublished ? <Eye className="w-3.5 h-3.5 text-[#3A6B5C]" /> : <EyeOff className="w-3.5 h-3.5 text-[#7E8E87]" />}
@@ -465,7 +522,7 @@ export const ContentCmsPage: React.FC = () => {
                     <div className="flex items-center gap-1.5 shrink-0 pt-2 sm:pt-0">
                       <button
                         type="button"
-                        onClick={() => void saveFaq({ ...faq, isPublished: !faq.isPublished })}
+                        onClick={() => void handleToggleFaqPublish(faq)}
                         className="h-8 px-2.5 bg-[#F8FAF9] hover:bg-[#F1F5F3] border border-[#E2E8E5] text-[11px] font-semibold text-[#18221E] flex items-center gap-1 cursor-pointer"
                       >
                         {faq.isPublished ? <Eye className="w-3.5 h-3.5 text-[#3A6B5C]" /> : <EyeOff className="w-3.5 h-3.5 text-[#7E8E87]" />}

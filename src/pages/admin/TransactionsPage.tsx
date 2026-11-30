@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { ReceiptText, Search, FileSpreadsheet, Eye, Banknote, TrendingUp, Calendar, X } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
+import { useToast } from '../../context/ToastContext';
 import { PaymentMethod, TransactionRecord } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
 import { exportTransactionsToExcel } from '../../utils/excelExport';
@@ -17,6 +18,7 @@ const PAYMENT_LABEL: Record<PaymentMethod, string> = {
 
 export const TransactionsPage: React.FC = () => {
   const { transactions, products, siteContent } = useStore();
+  const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState('');
   const [paymentFilter, setPaymentFilter] = useState<'all' | PaymentMethod>('all');
   const [pageSize, setPageSize] = useState<number>(10);
@@ -100,8 +102,15 @@ export const TransactionsPage: React.FC = () => {
         siteContent.general.storeName,
         products
       );
+      toast.success('Laporan Excel penjualan (.xlsx) berhasil diunduh.', {
+        title: 'Export Excel Berhasil',
+      });
     } catch (err) {
       console.error('Gagal mengekspor Excel transaksi:', err);
+      toast.error(
+        err instanceof Error ? err.message : 'Gagal mengekspor Excel transaksi.',
+        { title: 'Export Gagal' }
+      );
     } finally {
       setIsExporting(false);
     }

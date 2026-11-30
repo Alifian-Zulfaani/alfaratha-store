@@ -30,6 +30,9 @@ function inlineCssPlugin(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), inlineCssPlugin()],
+  optimizeDeps: {
+    include: ['framer-motion', 'recharts', 'exceljs'],
+  },
   build: {
     target: 'es2020',
     cssCodeSplit: false,

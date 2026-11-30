@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X, AlertCircle } from 'lucide-react';
 import { CmsFaqItem } from '../../types';
 import { useStore } from '../../context/StoreContext';
+import { useToast } from '../../context/ToastContext';
 
 interface FaqModalProps {
   isOpen: boolean;
@@ -17,6 +18,7 @@ export const FaqModal: React.FC<FaqModalProps> = ({
   onClose,
 }) => {
   const { saveFaq } = useStore();
+  const { toast } = useToast();
 
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
@@ -72,9 +74,15 @@ export const FaqModal: React.FC<FaqModalProps> = ({
       });
 
       if (!res.ok) {
-        setError(res.error || 'Gagal menyimpan FAQ.');
+        const msg = res.error || 'Gagal menyimpan FAQ.';
+        setError(msg);
+        toast.error(msg, { title: 'Gagal Simpan FAQ' });
         return;
       }
+      toast.success(
+        `Pertanyaan FAQ berhasil ${editTarget ? 'diperbarui' : 'ditambahkan'}.`,
+        { title: 'FAQ Disimpan' }
+      );
       onClose();
     } finally {
       setIsSubmitting(false);
