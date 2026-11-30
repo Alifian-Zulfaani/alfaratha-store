@@ -193,6 +193,18 @@ export interface NewProductInput {
   expiredDate: string;
 }
 
+export interface NewVariantInput {
+  productId: string;
+  variantLabel: string;
+  sku: string;
+  price: number;
+  costPrice: number;
+  stock: number;
+  minStock: number;
+  storageLocation: StorageLocation;
+  expiredDate: string;
+}
+
 // ==========================================
 // LANDING PAGE CMS TYPES
 // ==========================================

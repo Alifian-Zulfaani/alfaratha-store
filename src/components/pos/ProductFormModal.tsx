@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Layers, PackagePlus, X, Info } from 'lucide-react';
 import {
   NormalizedProduct,
   NormalizedProductVariant,
@@ -8,19 +8,49 @@ import {
 } from '../../types';
 import { useStore } from '../../context/StoreContext';
 import { ImagePickerField } from '../ui/ImagePickerField';
+import { formatIDR } from '../../utils/whatsapp';
+
+export type ProductFormCreateMode = 'new-product' | 'add-variant';
 
 interface ProductFormModalProps {
   isOpen: boolean;
   editTarget?: { product: NormalizedProduct; variant: NormalizedProductVariant } | null;
+  presetParentProduct?: NormalizedProduct | null;
+  initialMode?: ProductFormCreateMode;
   onClose: () => void;
+}
+
+function suggestNextSku(parent: NormalizedProduct | undefined): string {
+  const rand = String(Math.floor(100 + Math.random() * 899));
+  const firstSku = parent?.variants[0]?.sku || '';
+  const parts = firstSku.split('-').filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0]}-${parts[1]}-${rand}`;
+  }
+  if (parts.length === 1 && parts[0]) {
+    return `${parts[0].slice(0, 6)}-${rand}`;
+  }
+  return `SKU-VAR-${rand}`;
 }
 
 export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   isOpen,
   editTarget,
+  presetParentProduct,
+  initialMode = 'new-product',
   onClose,
 }) => {
-  const { addProduct, updateProductVariant } = useStore();
+  const { products, addProduct, addProductVariant, updateProductVariant } = useStore();
+
+  const sortedProducts = useMemo(
+    () => [...products].sort((a, b) => a.name.localeCompare(b.name, 'id-ID')),
+    [products]
+  );
+  const sortedProductsRef = useRef(sortedProducts);
+  sortedProductsRef.current = sortedProducts;
+
+  const [createMode, setCreateMode] = useState<ProductFormCreateMode>('new-product');
+  const [selectedParentId, setSelectedParentId] = useState('');
 
   const [name, setName] = useState('');
   const [category, setCategory] = useState<Exclude<ProductCategory, 'all'>>('kurma');
@@ -40,10 +70,28 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isImageUploading, setIsImageUploading] = useState(false);
 
+  const selectedParent = useMemo(
+    () => sortedProducts.find((p) => p.id === selectedParentId) || sortedProducts[0],
+    [sortedProducts, selectedParentId]
+  );
+
+  const applyDefaultsFromParent = (parent: NormalizedProduct | undefined) => {
+    const refVariant = parent?.variants[0];
+    setVariantLabel('');
+    setSku(suggestNextSku(parent));
+    setPrice(String(refVariant?.price ?? 85000));
+    setCostPrice(String(refVariant?.costPrice ?? 60000));
+    setStock('20');
+    setMinStock(String(refVariant?.minStock ?? 5));
+    setStorageLocation(refVariant?.storageLocation ?? 'Ruang Pendingin');
+    setExpiredDate(refVariant?.expiredDate ?? '2027-08-31');
+  };
+
   useEffect(() => {
     setError('');
     setIsSubmitting(false);
     setIsImageUploading(false);
+
     if (editTarget) {
       setName(editTarget.product.name);
       setCategory(editTarget.product.category);
@@ -58,22 +106,37 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setMinStock(String(editTarget.variant.minStock));
       setStorageLocation(editTarget.variant.storageLocation);
       setExpiredDate(editTarget.variant.expiredDate);
-    } else if (isOpen) {
-      setName('');
-      setCategory('kurma');
-      setOrigin('Madinah Al-Munawwarah');
-      setDescription('');
-      setImageUrl('/images/ajwa.webp');
-      setVariantLabel('Kemasan 500 gr');
-      setSku(`KRM-NEW-${String(Math.floor(100 + Math.random() * 899))}`);
-      setPrice('85000');
-      setCostPrice('60000');
-      setStock('25');
-      setMinStock('5');
-      setStorageLocation('Ruang Pendingin');
-      setExpiredDate('2027-08-31');
+      return;
     }
-  }, [editTarget, isOpen]);
+
+    if (isOpen) {
+      const nextMode: ProductFormCreateMode = presetParentProduct
+        ? 'add-variant'
+        : initialMode;
+      setCreateMode(nextMode);
+
+      const targetParent = presetParentProduct || sortedProductsRef.current[0];
+      setSelectedParentId(targetParent?.id || '');
+
+      if (nextMode === 'add-variant') {
+        applyDefaultsFromParent(targetParent);
+      } else {
+        setName('');
+        setCategory('kurma');
+        setOrigin('Madinah Al-Munawwarah');
+        setDescription('');
+        setImageUrl('/images/ajwa.webp');
+        setVariantLabel('Kemasan 500 gr');
+        setSku(`KRM-NEW-${String(Math.floor(100 + Math.random() * 899))}`);
+        setPrice('85000');
+        setCostPrice('60000');
+        setStock('25');
+        setMinStock('5');
+        setStorageLocation('Ruang Pendingin');
+        setExpiredDate('2027-08-31');
+      }
+    }
+  }, [editTarget, isOpen, presetParentProduct, initialMode]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -86,17 +149,52 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
   if (!isOpen) return null;
 
+  const isAddingVariant = !editTarget && createMode === 'add-variant';
+
+  const handleSwitchCreateMode = (mode: ProductFormCreateMode) => {
+    setError('');
+    setCreateMode(mode);
+    if (mode === 'add-variant') {
+      const targetParent =
+        sortedProducts.find((p) => p.id === selectedParentId) || sortedProducts[0];
+      if (targetParent) {
+        setSelectedParentId(targetParent.id);
+        applyDefaultsFromParent(targetParent);
+      }
+    } else {
+      setVariantLabel('Kemasan 500 gr');
+      setSku(`KRM-NEW-${String(Math.floor(100 + Math.random() * 899))}`);
+      setPrice('85000');
+      setCostPrice('60000');
+      setStock('25');
+      setMinStock('5');
+      setStorageLocation('Ruang Pendingin');
+      setExpiredDate('2027-08-31');
+    }
+  };
+
+  const handleParentChange = (nextParentId: string) => {
+    setSelectedParentId(nextParentId);
+    const parent = sortedProducts.find((p) => p.id === nextParentId);
+    applyDefaultsFromParent(parent);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting || isImageUploading) return;
     setError('');
-    setIsSubmitting(true);
 
     const numericPrice = Math.max(0, parseInt(price || '0', 10) || 0);
     const numericCost = Math.max(0, parseInt(costPrice || '0', 10) || 0);
     const numericStock = Math.max(0, parseInt(stock || '0', 10) || 0);
-    const numericMin = Math.max(0, parseInt(minStock || '5', 10) || 5);
+    const numericMin = Math.max(1, parseInt(minStock || '5', 10) || 5);
 
+    if (isAddingVariant && !selectedParent) {
+      setError('Pilih produk induk terlebih dahulu.');
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
       const res = editTarget
         ? await updateProductVariant(editTarget.product.id, editTarget.variant.id, {
@@ -109,6 +207,18 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             sku,
             price: numericPrice,
             costPrice: numericCost,
+            minStock: numericMin,
+            storageLocation,
+            expiredDate,
+          })
+        : isAddingVariant && selectedParent
+        ? await addProductVariant({
+            productId: selectedParent.id,
+            variantLabel,
+            sku,
+            price: numericPrice,
+            costPrice: numericCost,
+            stock: numericStock,
             minStock: numericMin,
             storageLocation,
             expiredDate,
@@ -140,6 +250,12 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     }
   };
 
+  const modalTitle = editTarget
+    ? 'Edit Produk & Spesifikasi SKU'
+    : isAddingVariant
+    ? 'Tambah Varian Kemasan Baru'
+    : 'Tambah Produk Baru ke Inventori';
+
   return (
     <div
       className="fixed inset-0 !mt-0 m-0 z-50 flex items-center justify-center p-4 bg-[#18221E]/60 backdrop-blur-sm"
@@ -147,17 +263,18 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       aria-modal="true"
       aria-labelledby="product-form-title"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && !isSubmitting && !isImageUploading) onClose();
       }}
     >
       <div className="bg-white border border-[#E2E8E5] shadow-[0_8px_32px_rgba(24,34,30,0.16)] w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
         {/* Fixed Header */}
         <div className="px-4 sm:px-5 py-3.5 bg-[#F1F5F3] border-b border-[#E2E8E5] flex items-center justify-between gap-2 shrink-0">
           <h2 id="product-form-title" className="font-headline text-sm sm:text-base font-semibold text-[#18221E] truncate">
-            {editTarget ? 'Edit Produk & Spesifikasi SKU' : 'Tambah Produk Baru ke Inventori'}
+            {modalTitle}
           </h2>
           <button
             type="button"
+            disabled={isSubmitting || isImageUploading}
             onClick={onClose}
             aria-label="Tutup form produk"
             className="w-8 h-8 flex items-center justify-center bg-white border border-[#E2E8E5] text-[#52605A] hover:text-[#18221E] cursor-pointer shrink-0"
@@ -168,195 +285,322 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
         {/* Scrollable Form Body */}
         <form id="product-form" onSubmit={handleSubmit} className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4 text-xs">
+          {/* Create Mode Switcher (New Product vs Add Variant to Existing Product) */}
+          {!editTarget && (
+            <div className="grid grid-cols-2 bg-[#F1F5F3] border border-[#E2E8E5] p-1 gap-1">
+              <button
+                type="button"
+                onClick={() => handleSwitchCreateMode('new-product')}
+                className={`py-2 px-2.5 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                  createMode === 'new-product'
+                    ? 'bg-[#18221E] text-white'
+                    : 'text-[#52605A] hover:text-[#18221E]'
+                }`}
+              >
+                <PackagePlus className="w-3.5 h-3.5 shrink-0" />
+                <span>Produk Induk Baru</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSwitchCreateMode('add-variant')}
+                className={`py-2 px-2.5 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                  createMode === 'add-variant'
+                    ? 'bg-[#3A6B5C] text-white'
+                    : 'text-[#52605A] hover:text-[#18221E]'
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5 shrink-0" />
+                <span>Tambah Varian ke Produk</span>
+              </button>
+            </div>
+          )}
+
           {error && (
             <div role="alert" className="p-3 bg-[#FFF5F5] border border-[#BA1A1A]/30 text-[#93000A] text-xs">
               {error}
             </div>
           )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2">
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
-                Nama Produk
-              </label>
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Misal: Kurma Ajwa Royal Grade A"
-                className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
-              />
-            </div>
 
-            <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
-                Kategori
-              </label>
-              <select
-                value={category}
-                onChange={(e) =>
-                  setCategory(e.target.value as Exclude<ProductCategory, 'all'>)
-                }
-                className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
-              >
-                <option value="kurma">Kurma Premium</option>
-                <option value="kismis-kacang">Kacang &amp; Kismis</option>
-                <option value="cokelat-gift">Cokelat &amp; Suvenir</option>
-                <option value="zamzam-herbal">Air Zamzam &amp; Herbal</option>
-                <option value="paket">Paket Oleh-Oleh</option>
-              </select>
+          {editTarget && editTarget.product.variants.length > 1 && (
+            <div className="p-3 bg-[#F1F5F3] border border-[#E2E8E5] text-[#52605A] flex items-start gap-2">
+              <Info className="w-4 h-4 text-[#3A6B5C] shrink-0 mt-0.5" />
+              <span>
+                Produk ini memiliki <strong className="text-[#18221E]">{editTarget.product.variants.length} varian</strong>. Perubahan informasi produk induk (nama, kategori, asal, foto, deskripsi) berlaku untuk semua variannya.
+              </span>
             </div>
+          )}
 
-            <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
-                Asal / Origin
-              </label>
-              <input
-                type="text"
-                required
-                value={origin}
-                onChange={(e) => setOrigin(e.target.value)}
-                className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
-              />
-            </div>
+          {/* Mode: Add Variant -> Parent Product Picker & Existing Variants Preview */}
+          {isAddingVariant ? (
+            sortedProducts.length === 0 ? (
+              <div className="p-4 bg-[#FFF5F5] border border-[#BA1A1A]/30 text-[#93000A]">
+                Belum ada produk induk di inventori. Gunakan tab &ldquo;Produk Induk Baru&rdquo; terlebih dahulu.
+              </div>
+            ) : (
+              <div className="space-y-3 p-3.5 bg-[#F8FAF9] border border-[#E2E8E5]">
+                <div>
+                  <label
+                    htmlFor="parent-product-select"
+                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+                  >
+                    Pilih Produk Induk
+                  </label>
+                  <select
+                    id="parent-product-select"
+                    value={selectedParent?.id || ''}
+                    onChange={(e) => handleParentChange(e.target.value)}
+                    className="w-full h-10 px-3 bg-white border border-[#E2E8E5] text-sm font-medium text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
+                  >
+                    {sortedProducts.map((prod) => (
+                      <option key={prod.id} value={prod.id}>
+                        {prod.name} ({prod.variants.length} varian)
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-            <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
-                Varian Kemasan
-              </label>
-              <input
-                type="text"
-                required
-                value={variantLabel}
-                onChange={(e) => setVariantLabel(e.target.value)}
-                placeholder="250g, 500g, 1kg, 1 Dus, Galon 5L"
-                className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
-              />
-            </div>
+                {selectedParent && (
+                  <div className="pt-2 border-t border-[#E2E8E5] space-y-2">
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={selectedParent.imageUrl}
+                        alt={selectedParent.name}
+                        className="w-11 h-11 object-cover border border-[#E2E8E5] bg-[#F1F5F3] shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="font-semibold text-[#18221E] truncate">
+                          {selectedParent.name}
+                        </p>
+                        <p className="text-[11px] text-[#52605A] truncate">
+                          Asal: {selectedParent.origin}
+                        </p>
+                      </div>
+                    </div>
 
-            <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
-                Kode SKU
-              </label>
-              <input
-                type="text"
-                required
-                value={sku}
-                onChange={(e) => setSku(e.target.value)}
-                className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm font-mono text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
-                Harga Modal (IDR)
-              </label>
-              <input
-                type="number"
-                min={0}
-                required
-                value={costPrice}
-                onChange={(e) => setCostPrice(e.target.value)}
-                className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm font-mono text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
-                Harga Jual Retail (IDR)
-              </label>
-              <input
-                type="number"
-                min={0}
-                required
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm font-mono text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
-                Lokasi Penyimpanan
-              </label>
-              <select
-                value={storageLocation}
-                onChange={(e) => setStorageLocation(e.target.value as StorageLocation)}
-                className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
-              >
-                <option value="Ruang Pendingin">Ruang Pendingin</option>
-                <option value="Gudang Kering">Gudang Kering</option>
-                <option value="Gudang Palet">Gudang Palet</option>
-                <option value="Etalase Toko">Etalase Toko</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
-                Tanggal Kadaluarsa (Exp. Date)
-              </label>
-              <input
-                type="date"
-                required
-                value={expiredDate}
-                onChange={(e) => setExpiredDate(e.target.value)}
-                className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
-              />
-            </div>
-
-            {!editTarget && (
-              <div>
+                    <div>
+                      <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#52605A] mb-1.5">
+                        Varian SKU yang Sudah Terdaftar ({selectedParent.variants.length}):
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {selectedParent.variants.map((v) => (
+                          <span
+                            key={v.id}
+                            className="inline-flex items-center gap-1 px-2 py-1 bg-white border border-[#E2E8E5] text-[10.5px] text-[#18221E]"
+                          >
+                            <span className="font-mono font-semibold text-[#3A6B5C]">{v.sku}</span>
+                            <span>•</span>
+                            <span>{v.label}</span>
+                            <span className="text-[#52605A]">({formatIDR(v.price)})</span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )
+          ) : (
+            /* Parent Product Fields (for New Product or Edit Mode) */
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="sm:col-span-2">
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
-                  Stok Awal (Unit)
+                  Nama Produk
                 </label>
                 <input
-                  type="number"
-                  min={0}
+                  type="text"
                   required
-                  value={stock}
-                  onChange={(e) => setStock(e.target.value)}
-                  className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm font-mono text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Misal: Kurma Ajwa Royal Grade A"
+                  className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
                 />
               </div>
-            )}
 
-            <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
-                Ambang Peringatan Stok (Min. Stok)
-              </label>
-              <input
-                type="number"
-                min={1}
-                required
-                value={minStock}
-                onChange={(e) => setMinStock(e.target.value)}
-                className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm font-mono text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
-              />
-            </div>
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                  Kategori
+                </label>
+                <select
+                  value={category}
+                  onChange={(e) =>
+                    setCategory(e.target.value as Exclude<ProductCategory, 'all'>)
+                  }
+                  className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
+                >
+                  <option value="kurma">Kurma Premium</option>
+                  <option value="kismis-kacang">Kacang &amp; Kismis</option>
+                  <option value="cokelat-gift">Cokelat &amp; Suvenir</option>
+                  <option value="zamzam-herbal">Air Zamzam &amp; Herbal</option>
+                  <option value="paket">Paket Oleh-Oleh</option>
+                </select>
+              </div>
 
-            <div className="sm:col-span-2">
-              <ImagePickerField
-                label="Foto / Gambar Produk"
-                folder="products"
-                value={imageUrl}
-                onChange={setImageUrl}
-                onUploadingChange={setIsImageUploading}
-              />
-            </div>
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                  Asal / Origin
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={origin}
+                  onChange={(e) => setOrigin(e.target.value)}
+                  className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
+                />
+              </div>
 
-            <div className="sm:col-span-2">
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
-                Deskripsi Singkat Produk
-              </label>
-              <textarea
-                rows={2}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Deskripsi tekstur, rasa, dan keunggulan produk..."
-                className="w-full p-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
-              />
+              <div className="sm:col-span-2">
+                <ImagePickerField
+                  label="Foto / Gambar Produk"
+                  folder="products"
+                  value={imageUrl}
+                  onChange={setImageUrl}
+                  onUploadingChange={setIsImageUploading}
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                  Deskripsi Singkat Produk
+                </label>
+                <textarea
+                  rows={2}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Deskripsi tekstur, rasa, dan keunggulan produk..."
+                  className="w-full p-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
+                />
+              </div>
             </div>
-          </div>
+          )}
+
+          {/* Variant & SKU Specific Fields */}
+          {(!isAddingVariant || sortedProducts.length > 0) && (
+            <div className="pt-3 border-t border-[#E2E8E5] space-y-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#3A6B5C]">
+                {editTarget
+                  ? 'Spesifikasi Varian & SKU Ini'
+                  : isAddingVariant
+                  ? 'Detail Varian Kemasan Baru'
+                  : 'Spesifikasi Varian Kemasan Awal'}
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                    Varian Kemasan
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={variantLabel}
+                    onChange={(e) => setVariantLabel(e.target.value)}
+                    placeholder="250g, 500g, 1kg, 1 Dus, Galon 5L"
+                    className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                    Kode SKU
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={sku}
+                    onChange={(e) => setSku(e.target.value)}
+                    className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm font-mono text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                    Harga Modal (IDR)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    required
+                    value={costPrice}
+                    onChange={(e) => setCostPrice(e.target.value)}
+                    className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm font-mono text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                    Harga Jual Retail (IDR)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    required
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                    className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm font-mono text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                    Lokasi Penyimpanan
+                  </label>
+                  <select
+                    value={storageLocation}
+                    onChange={(e) => setStorageLocation(e.target.value as StorageLocation)}
+                    className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
+                  >
+                    <option value="Ruang Pendingin">Ruang Pendingin</option>
+                    <option value="Gudang Kering">Gudang Kering</option>
+                    <option value="Gudang Palet">Gudang Palet</option>
+                    <option value="Etalase Toko">Etalase Toko</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                    Tanggal Kadaluarsa (Exp. Date)
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={expiredDate}
+                    onChange={(e) => setExpiredDate(e.target.value)}
+                    className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
+                  />
+                </div>
+
+                {!editTarget && (
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                      Stok Awal (Unit)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      required
+                      value={stock}
+                      onChange={(e) => setStock(e.target.value)}
+                      className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm font-mono text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                    Ambang Peringatan Stok (Min. Stok)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={minStock}
+                    onChange={(e) => setMinStock(e.target.value)}
+                    className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm font-mono text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
         </form>
 
         {/* Fixed Modal Footer */}
@@ -371,7 +615,11 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
           </button>
           <button
             type="submit"
-            disabled={isSubmitting || isImageUploading}
+            disabled={
+              isSubmitting ||
+              isImageUploading ||
+              (isAddingVariant && sortedProducts.length === 0)
+            }
             form="product-form"
             className="h-10 px-4 sm:px-5 bg-[#3A6B5C] hover:bg-[#2E5649] disabled:bg-[#7E8E87] disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
           >
@@ -381,6 +629,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               ? 'Menyimpan...'
               : editTarget
               ? 'Simpan Perubahan'
+              : isAddingVariant
+              ? 'Simpan Varian Baru'
               : 'Simpan Produk Baru'}
           </button>
         </div>

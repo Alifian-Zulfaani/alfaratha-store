@@ -19,7 +19,9 @@ export const ProductCatalog: React.FC = () => {
     { key: 'zamzam-herbal', label: 'Air Zamzam & Herbal' },
   ];
 
-  const retailProducts = products.filter((item) => item.category !== 'paket');
+  const retailProducts = products.filter(
+    (item) => item.category !== 'paket' && item.variants.length > 0
+  );
 
   const filteredProducts = retailProducts.filter((item) => {
     if (activeCategory === 'all') return true;

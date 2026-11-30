@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase';
 import {
   CartItem,
   NewProductInput,
+  NewVariantInput,
   NormalizedProduct,
   NormalizedProductVariant,
   PaymentMethod,
@@ -207,46 +208,93 @@ export function resolveStaffEmail(identifier: string): string {
   return normalized.includes('@') ? normalized : `${normalized}@alfaratha.store`;
 }
 
-export async function fetchProductsFromDb(): Promise<NormalizedProduct[]> {
-  const { data, error } = await supabase
-    .from('products')
-    .select('*, product_variants(*)')
-    .order('sort_order', { ascending: true })
-    .order('created_at', { ascending: false });
+const SUPABASE_PAGE_SIZE = 1000;
+const MAX_FETCH_PAGES = 100;
 
-  if (error) {
-    throw new Error(error.message);
+async function fetchAllBatched<Row extends { id: string }>(
+  fetchPage: (
+    from: number,
+    to: number
+  ) => Promise<{ data: Row[] | null; error: { message: string } | null }>
+): Promise<Row[]> {
+  const collected: Row[] = [];
+  const seenIds = new Set<string>();
+
+  for (let page = 0; page < MAX_FETCH_PAGES; page++) {
+    const from = page * SUPABASE_PAGE_SIZE;
+    const to = from + SUPABASE_PAGE_SIZE - 1;
+    const { data, error } = await fetchPage(from, to);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const rows = data || [];
+    for (const row of rows) {
+      if (!seenIds.has(row.id)) {
+        seenIds.add(row.id);
+        collected.push(row);
+      }
+    }
+
+    if (rows.length < SUPABASE_PAGE_SIZE) {
+      break;
+    }
   }
 
-  return ((data || []) as DbProductRow[]).map(mapProductRow);
+  return collected;
+}
+
+export async function fetchProductsFromDb(): Promise<NormalizedProduct[]> {
+  const rows = await fetchAllBatched<DbProductRow>(async (from, to) => {
+    const { data, error } = await supabase
+      .from('products')
+      .select('*, product_variants(*)')
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, to);
+    return {
+      data: (data as DbProductRow[] | null) ?? null,
+      error,
+    };
+  });
+
+  return rows.map(mapProductRow);
 }
 
 export async function fetchTransactionsFromDb(): Promise<TransactionRecord[]> {
-  const { data, error } = await supabase
-    .from('transactions')
-    .select('*, transaction_items(*)')
-    .order('created_at', { ascending: false })
-    .limit(500);
+  const rows = await fetchAllBatched<DbTransactionRow>(async (from, to) => {
+    const { data, error } = await supabase
+      .from('transactions')
+      .select('*, transaction_items(*)')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(from, to);
+    return {
+      data: (data as DbTransactionRow[] | null) ?? null,
+      error,
+    };
+  });
 
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  return ((data || []) as DbTransactionRow[]).map(mapTransactionRow);
+  return rows.map(mapTransactionRow);
 }
 
 export async function fetchStockLogsFromDb(): Promise<StockLog[]> {
-  const { data, error } = await supabase
-    .from('stock_logs')
-    .select('*')
-    .order('created_at', { ascending: false })
-    .limit(500);
+  const rows = await fetchAllBatched<DbStockLogRow>(async (from, to) => {
+    const { data, error } = await supabase
+      .from('stock_logs')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(from, to);
+    return {
+      data: (data as DbStockLogRow[] | null) ?? null,
+      error,
+    };
+  });
 
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  return ((data || []) as DbStockLogRow[]).map(mapStockLogRow);
+  return rows.map(mapStockLogRow);
 }
 
 export async function fetchStaffProfileById(userId: string): Promise<StaffUser | null> {
@@ -348,6 +396,22 @@ export async function adjustVariantStockInDb(
   return { ok: true };
 }
 
+function isMissingRpcError(err: { code?: string; message?: string } | null): boolean {
+  if (!err) return false;
+  return (
+    err.code === 'PGRST202' ||
+    err.code === '42883' ||
+    (err.message || '').toLowerCase().includes('could not find the function')
+  );
+}
+
+function mapSkuConstraintError(message: string, sku: string, suffix = ''): string {
+  if (message.toLowerCase().includes('product_variants_sku_key')) {
+    return `Kode SKU "${sku.trim().toUpperCase()}" sudah digunakan${suffix}.`;
+  }
+  return message;
+}
+
 export async function createProductInDb(
   input: NewProductInput
 ): Promise<{ ok: boolean; error?: string }> {
@@ -378,10 +442,7 @@ export async function createProductInDb(
   });
 
   if (error) {
-    if (error.message.toLowerCase().includes('product_variants_sku_key')) {
-      return { ok: false, error: `Kode SKU "${input.sku.toUpperCase()}" sudah digunakan.` };
-    }
-    return { ok: false, error: error.message };
+    return { ok: false, error: mapSkuConstraintError(error.message, input.sku) };
   }
 
   return { ok: true };
@@ -439,11 +500,159 @@ export async function updateProductVariantInDb(
     .eq('product_id', productId);
 
   if (varErr) {
-    if (varErr.message.toLowerCase().includes('product_variants_sku_key')) {
-      return { ok: false, error: `Kode SKU "${updates.sku.toUpperCase()}" sudah digunakan varian lain.` };
-    }
-    return { ok: false, error: varErr.message };
+    return {
+      ok: false,
+      error: mapSkuConstraintError(varErr.message, updates.sku, ' varian lain'),
+    };
   }
+
+  return { ok: true };
+}
+
+export async function addProductVariantInDb(
+  input: NewVariantInput
+): Promise<{ ok: boolean; error?: string }> {
+  const cleanSku = input.sku.trim().toUpperCase();
+  const cleanLabel = input.variantLabel.trim();
+  const expiredDate = input.expiredDate || '2027-08-31';
+  const cleanStock = Math.max(0, input.stock);
+
+  const labelSlug = cleanLabel
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
+    .slice(0, 24);
+  const variantId = `${input.productId}-${labelSlug || 'var'}-${Date.now().toString().slice(-4)}`;
+
+  const { error } = await supabase.rpc('add_product_variant', {
+    p_product_id: input.productId,
+    p_variant_id: variantId,
+    p_sku: cleanSku,
+    p_variant_label: cleanLabel,
+    p_price: input.price,
+    p_cost_price: input.costPrice,
+    p_stock: cleanStock,
+    p_min_stock: input.minStock,
+    p_storage_location: input.storageLocation,
+    p_expired_date: expiredDate,
+  });
+
+  if (!error) {
+    return { ok: true };
+  }
+
+  if (!isMissingRpcError(error)) {
+    return { ok: false, error: mapSkuConstraintError(error.message, cleanSku) };
+  }
+
+  // Fallback when migration 20261130000001 has not been executed in SQL Editor yet
+  const { data: existingVariants, error: listErr } = await supabase
+    .from('product_variants')
+    .select('sort_order')
+    .eq('product_id', input.productId);
+
+  if (listErr) {
+    return { ok: false, error: listErr.message };
+  }
+
+  const maxSort = (existingVariants || []).reduce(
+    (max, row) => Math.max(max, Number((row as { sort_order?: number }).sort_order ?? 0)),
+    -1
+  );
+
+  const { error: insertErr } = await supabase.from('product_variants').insert({
+    id: variantId,
+    product_id: input.productId,
+    sku: cleanSku,
+    label: cleanLabel,
+    price: Math.max(0, input.price),
+    cost_price: Math.max(0, input.costPrice),
+    stock: cleanStock,
+    min_stock: Math.max(1, input.minStock),
+    storage_location: input.storageLocation,
+    expired_date: expiredDate,
+    sort_order: maxSort + 1,
+  });
+
+  if (insertErr) {
+    return { ok: false, error: mapSkuConstraintError(insertErr.message, cleanSku) };
+  }
+
+  if (cleanStock > 0) {
+    const [{ data: authData }, { data: prodRow }] = await Promise.all([
+      supabase.auth.getUser(),
+      supabase.from('products').select('name').eq('id', input.productId).maybeSingle(),
+    ]);
+    const userId = authData.user?.id;
+    const profile = userId ? await fetchStaffProfileById(userId) : null;
+    await supabase.from('stock_logs').insert({
+      product_id: input.productId,
+      variant_id: variantId,
+      sku: cleanSku,
+      product_name: (prodRow as { name?: string } | null)?.name || input.productId,
+      variant_label: cleanLabel,
+      type: 'restock',
+      delta: cleanStock,
+      stock_before: 0,
+      stock_after: cleanStock,
+      reason: 'Penambahan Varian SKU Baru',
+      staff_id: profile?.id ?? null,
+      staff_name: profile?.name || 'Staff Alfaratha',
+    });
+  }
+
+  return { ok: true };
+}
+
+export async function deleteProductVariantInDb(
+  productId: string,
+  variantId: string
+): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await supabase.rpc('delete_product_variant', {
+    p_product_id: productId,
+    p_variant_id: variantId,
+  });
+
+  if (!error) {
+    return { ok: true };
+  }
+
+  if (!isMissingRpcError(error)) {
+    return { ok: false, error: error.message };
+  }
+
+  // Fallback when migration 20261130000001 has not been executed in SQL Editor yet
+  const { data: siblingRows, error: countErr } = await supabase
+    .from('product_variants')
+    .select('id')
+    .eq('product_id', productId);
+
+  if (countErr) {
+    return { ok: false, error: countErr.message };
+  }
+
+  if ((siblingRows || []).length <= 1) {
+    return {
+      ok: false,
+      error:
+        'Produk minimal harus memiliki 1 varian aktif. Gunakan Hapus Produk untuk menghapus seluruh produk.',
+    };
+  }
+
+  const { error: delErr } = await supabase
+    .from('product_variants')
+    .delete()
+    .eq('id', variantId)
+    .eq('product_id', productId);
+
+  if (delErr) {
+    return { ok: false, error: delErr.message };
+  }
+
+  await supabase
+    .from('products')
+    .update({ default_variant_index: 0, updated_at: new Date().toISOString() })
+    .eq('id', productId);
 
   return { ok: true };
 }

@@ -20,6 +20,7 @@ import {
   PricingMode,
   PaymentMethod,
   NewProductInput,
+  NewVariantInput,
   CmsPackageBundle,
   CmsTestimonial,
   CmsFaqItem,
@@ -35,9 +36,11 @@ import {
 } from '../data/cmsDefaults';
 import { supabase } from '../lib/supabase';
 import {
+  addProductVariantInDb,
   adjustVariantStockInDb,
   createProductInDb,
   deleteProductInDb,
+  deleteProductVariantInDb,
   fetchProductsFromDb,
   fetchStaffProfileById,
   fetchStockLogsFromDb,
@@ -185,6 +188,7 @@ interface StoreContextValue {
     reason: string
   ) => Promise<ActionResult>;
   addProduct: (input: NewProductInput) => Promise<ActionResult>;
+  addProductVariant: (input: NewVariantInput) => Promise<ActionResult>;
   updateProductVariant: (
     productId: string,
     variantId: string,
@@ -203,6 +207,7 @@ interface StoreContextValue {
       expiredDate: string;
     }
   ) => Promise<ActionResult>;
+  deleteProductVariant: (productId: string, variantId: string) => Promise<ActionResult>;
   deleteProduct: (productId: string) => Promise<ActionResult>;
   savePackageBundle: (
     input: Omit<CmsPackageBundle, 'id'> & { id?: string }
@@ -538,6 +543,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [refreshProducts, refreshAdminRecords]
   );
 
+  const addProductVariant = useCallback(
+    async (input: NewVariantInput): Promise<ActionResult> => {
+      const res = await addProductVariantInDb(input);
+      if (!res.ok) {
+        return res;
+      }
+      await Promise.all([refreshProducts(), refreshAdminRecords()]);
+      return { ok: true };
+    },
+    [refreshProducts, refreshAdminRecords]
+  );
+
   const updateProductVariant = useCallback(
     async (
       productId: string,
@@ -558,6 +575,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
     ): Promise<ActionResult> => {
       const res = await updateProductVariantInDb(productId, variantId, updates);
+      if (!res.ok) {
+        return res;
+      }
+      await refreshProducts();
+      return { ok: true };
+    },
+    [refreshProducts]
+  );
+
+  const deleteProductVariant = useCallback(
+    async (productId: string, variantId: string): Promise<ActionResult> => {
+      const res = await deleteProductVariantInDb(productId, variantId);
       if (!res.ok) {
         return res;
       }
@@ -666,7 +695,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         completeCheckout,
         adjustStock,
         addProduct,
+        addProductVariant,
         updateProductVariant,
+        deleteProductVariant,
         deleteProduct,
         savePackageBundle,
         deletePackageBundle,

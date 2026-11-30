@@ -13,6 +13,7 @@ import {
   Pencil,
   Trash2,
   X,
+  Layers,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import {
@@ -27,13 +28,16 @@ import {
   exportMutationsToExcel,
 } from '../../utils/excelExport';
 import { StockAdjustmentModal } from '../../components/pos/StockAdjustmentModal';
-import { ProductFormModal } from '../../components/pos/ProductFormModal';
+import {
+  ProductFormCreateMode,
+  ProductFormModal,
+} from '../../components/pos/ProductFormModal';
+import { DeleteInventoryModal } from '../../components/pos/DeleteInventoryModal';
 import {
   StockMutationsView,
   MutationFilterState,
   filterStockLogs,
 } from '../../components/pos/StockMutationsView';
-import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { TablePagination } from '../../components/ui/TablePagination';
 
 interface InventoryRow {
@@ -57,7 +61,7 @@ const DEFAULT_MUTATION_FILTERS: MutationFilterState = {
 };
 
 export const InventoryPage: React.FC = () => {
-  const { products, stockLogs, siteContent, deleteProduct } = useStore();
+  const { products, stockLogs, siteContent, deleteProduct, deleteProductVariant } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeView: 'stock' | 'mutations' =
     searchParams.get('tab') === 'mutasi' ? 'mutations' : 'stock';
@@ -78,8 +82,10 @@ export const InventoryPage: React.FC = () => {
 
   const [adjustTarget, setAdjustTarget] = useState<InventoryRow | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [formInitialMode, setFormInitialMode] = useState<ProductFormCreateMode>('new-product');
+  const [presetParentProduct, setPresetParentProduct] = useState<NormalizedProduct | null>(null);
   const [editTarget, setEditTarget] = useState<InventoryRow | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<NormalizedProduct | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<InventoryRow | null>(null);
 
   const switchView = (view: 'stock' | 'mutations') => {
     const nextParams = new URLSearchParams(searchParams);
@@ -257,8 +263,25 @@ export const InventoryPage: React.FC = () => {
 
           <button
             type="button"
+            disabled={products.length === 0}
             onClick={() => {
               setEditTarget(null);
+              setPresetParentProduct(null);
+              setFormInitialMode('add-variant');
+              setFormOpen(true);
+            }}
+            className="h-10 px-3 sm:px-4 bg-white hover:bg-[#F1F5F3] disabled:opacity-50 disabled:cursor-not-allowed border border-[#3A6B5C]/40 text-[#2C5246] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Layers className="w-4 h-4 shrink-0" />
+            <span>Tambah Varian</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setEditTarget(null);
+              setPresetParentProduct(null);
+              setFormInitialMode('new-product');
               setFormOpen(true);
             }}
             className="h-10 px-4 bg-[#3A6B5C] hover:bg-[#2E5649] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
@@ -496,7 +519,7 @@ export const InventoryPage: React.FC = () => {
                 <th className="py-3 px-3 text-right min-w-[110px]">Harga Modal</th>
                 <th className="py-3 px-3 text-right min-w-[110px]">Harga Jual</th>
                 <th className="py-3 px-4 min-w-[175px]">Ketersediaan Stok</th>
-                <th className="py-3 px-4 text-center min-w-[170px]">Aksi</th>
+                <th className="py-3 px-4 text-center min-w-[210px]">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8E5] text-xs text-[#18221E]">
@@ -528,9 +551,16 @@ export const InventoryPage: React.FC = () => {
                             className="w-10 h-10 object-cover border border-[#E2E8E5] shrink-0 bg-[#F1F5F3]"
                           />
                           <div className="min-w-0">
-                            <p className="font-semibold text-[#18221E] truncate max-w-[210px]">
-                              {product.name}
-                            </p>
+                            <div className="flex items-center gap-1.5">
+                              <p className="font-semibold text-[#18221E] truncate max-w-[185px]">
+                                {product.name}
+                              </p>
+                              {product.variants.length > 1 && (
+                                <span className="px-1.5 py-0.5 bg-[#E6EFEA] text-[#2C5246] text-[9.5px] font-semibold shrink-0">
+                                  {product.variants.length} Varian
+                                </span>
+                              )}
+                            </div>
                             <p className="text-[11px] text-[#52605A] font-mono">
                               <span className="text-[#3A6B5C] font-semibold">
                                 {variant.sku}
@@ -620,6 +650,21 @@ export const InventoryPage: React.FC = () => {
 
                           <button
                             type="button"
+                            onClick={() => {
+                              setEditTarget(null);
+                              setPresetParentProduct(product);
+                              setFormInitialMode('add-variant');
+                              setFormOpen(true);
+                            }}
+                            title={`Tambah varian baru untuk ${product.name}`}
+                            aria-label={`Tambah varian baru untuk ${product.name}`}
+                            className="w-8 h-8 flex items-center justify-center bg-[#F1F5F3] hover:bg-[#3A6B5C] hover:text-white border border-[#E2E8E5] text-[#2C5246] transition-colors cursor-pointer"
+                          >
+                            <Layers className="w-3.5 h-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
                             onClick={() => handleOpenSkuMutations(variant.sku)}
                             title={`Lihat riwayat mutasi ${variant.sku}`}
                             aria-label={`Lihat riwayat mutasi ${product.name} ${variant.label}`}
@@ -631,6 +676,7 @@ export const InventoryPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => {
+                              setPresetParentProduct(null);
                               setEditTarget({ product, variant });
                               setFormOpen(true);
                             }}
@@ -643,9 +689,9 @@ export const InventoryPage: React.FC = () => {
 
                           <button
                             type="button"
-                            onClick={() => setDeleteTarget(product)}
-                            title="Hapus Produk"
-                            aria-label={`Hapus ${product.name}`}
+                            onClick={() => setDeleteTarget({ product, variant })}
+                            title={`Hapus ${product.variants.length > 1 ? 'Varian atau Produk' : 'Produk'}`}
+                            aria-label={`Hapus ${product.name} ${variant.label}`}
                             className="w-8 h-8 flex items-center justify-center bg-[#F1F5F3] hover:bg-[#BA1A1A] hover:text-white border border-[#E2E8E5] text-[#52605A] transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -701,27 +747,20 @@ export const InventoryPage: React.FC = () => {
       <ProductFormModal
         isOpen={formOpen}
         editTarget={editTarget}
+        presetParentProduct={presetParentProduct}
+        initialMode={formInitialMode}
         onClose={() => {
           setFormOpen(false);
           setEditTarget(null);
+          setPresetParentProduct(null);
         }}
       />
 
-      <ConfirmModal
-        isOpen={!!deleteTarget}
-        variant="danger"
-        icon="delete"
-        title="Konfirmasi Hapus Produk"
-        message={`Hapus produk "${deleteTarget?.name || ''}" dari inventori?`}
-        description="Seluruh varian kemasan di dalam produk ini juga akan ikut dihapus dari halaman Kasir POS dan Katalog Toko. Tindakan ini tidak dapat dibatalkan."
-        confirmLabel="Ya, Hapus Produk"
-        onCancel={() => setDeleteTarget(null)}
-        onConfirm={async () => {
-          if (deleteTarget) {
-            await deleteProduct(deleteTarget.id);
-            setDeleteTarget(null);
-          }
-        }}
+      <DeleteInventoryModal
+        target={deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onDeleteVariant={deleteProductVariant}
+        onDeleteProduct={deleteProduct}
       />
     </div>
   );
