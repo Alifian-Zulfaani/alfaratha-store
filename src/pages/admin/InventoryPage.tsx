@@ -512,14 +512,14 @@ export const InventoryPage: React.FC = () => {
           <table className="w-full text-left border-collapse">
             <thead className="sticky top-0 z-10 bg-[#F1F5F3] shadow-[inset_0_-1px_0_#E2E8E5]">
               <tr className="text-[10.5px] font-semibold uppercase tracking-wider text-[#52605A]">
-                <th className="py-3 px-4 min-w-[250px]">Item &amp; Varian Spesifikasi</th>
-                <th className="py-3 px-3 min-w-[130px]">Kategori</th>
-                <th className="py-3 px-3 min-w-[140px]">Lokasi Gudang</th>
-                <th className="py-3 px-3 min-w-[100px]">Expired</th>
-                <th className="py-3 px-3 text-right min-w-[110px]">Harga Modal</th>
-                <th className="py-3 px-3 text-right min-w-[110px]">Harga Jual</th>
-                <th className="py-3 px-4 min-w-[175px]">Ketersediaan Stok</th>
-                <th className="py-3 px-4 text-center min-w-[210px]">Aksi</th>
+                <th className="py-3 px-3 min-w-[205px]">Item &amp; Varian Spesifikasi</th>
+                <th className="py-3 px-2 min-w-[105px]">Kategori</th>
+                <th className="py-3 px-2 min-w-[110px]">Lokasi Gudang</th>
+                <th className="py-3 px-2 min-w-[82px]">Expired</th>
+                <th className="py-3 px-2 text-right min-w-[88px]">Harga Modal</th>
+                <th className="py-3 px-2 text-right min-w-[88px]">Harga Jual</th>
+                <th className="py-3 px-2.5 min-w-[125px]">Ketersediaan Stok</th>
+                <th className="py-3 px-2 text-center min-w-[186px]">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8E5] text-xs text-[#18221E]">
@@ -543,16 +543,19 @@ export const InventoryPage: React.FC = () => {
                       key={`${product.id}-${variant.id}`}
                       className="hover:bg-[#F8FAF9] transition-colors"
                     >
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-3">
+                      <td className="py-3 px-3">
+                        <div className="flex items-center gap-2.5">
                           <img
                             src={product.imageUrl}
                             alt={product.name}
                             className="w-10 h-10 object-cover border border-[#E2E8E5] shrink-0 bg-[#F1F5F3]"
                           />
-                          <div className="min-w-0">
+                          <div className="min-w-0 max-w-[175px]">
                             <div className="flex items-center gap-1.5">
-                              <p className="font-semibold text-[#18221E] truncate max-w-[185px]">
+                              <p
+                                title={product.name}
+                                className="font-semibold text-[#18221E] truncate"
+                              >
                                 {product.name}
                               </p>
                               {product.variants.length > 1 && (
@@ -561,7 +564,10 @@ export const InventoryPage: React.FC = () => {
                                 </span>
                               )}
                             </div>
-                            <p className="text-[11px] text-[#52605A] font-mono">
+                            <p
+                              title={`${variant.sku} • ${variant.label}`}
+                              className="text-[11px] text-[#52605A] font-mono truncate"
+                            >
                               <span className="text-[#3A6B5C] font-semibold">
                                 {variant.sku}
                               </span>{' '}
@@ -571,15 +577,15 @@ export const InventoryPage: React.FC = () => {
                         </div>
                       </td>
 
-                      <td className="py-3 px-3">
-                        <span className="inline-block whitespace-nowrap px-2 py-0.5 bg-[#F1F5F3] border border-[#E2E8E5] text-[10px] font-semibold uppercase tracking-wider text-[#52605A]">
+                      <td className="py-3 px-2">
+                        <span className="inline-block whitespace-nowrap px-1.5 py-0.5 bg-[#F1F5F3] border border-[#E2E8E5] text-[10px] font-semibold uppercase tracking-wider text-[#52605A]">
                           {CATEGORY_NAME[product.category]}
                         </span>
                       </td>
 
-                      <td className="py-3 px-3">
+                      <td className="py-3 px-2">
                         <span
-                          className={`inline-flex whitespace-nowrap items-center gap-1 px-2 py-0.5 text-[11px] font-medium ${
+                          className={`inline-flex whitespace-nowrap items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium ${
                             variant.storageLocation === 'Ruang Pendingin'
                               ? 'bg-[#E6EFEA] text-[#2C5246]'
                               : 'bg-[#F1F5F3] text-[#52605A]'
@@ -589,19 +595,19 @@ export const InventoryPage: React.FC = () => {
                         </span>
                       </td>
 
-                      <td className="py-3 px-3 font-mono text-[11px] text-[#52605A]">
+                      <td className="py-3 px-2 font-mono text-[11px] text-[#52605A] whitespace-nowrap">
                         {variant.expiredDate}
                       </td>
 
-                      <td className="py-3 px-3 text-right font-mono text-[#52605A]">
+                      <td className="py-3 px-2 text-right font-mono text-[#52605A] whitespace-nowrap">
                         {formatIDR(variant.costPrice)}
                       </td>
 
-                      <td className="py-3 px-3 text-right font-mono font-semibold text-[#18221E]">
+                      <td className="py-3 px-2 text-right font-mono font-semibold text-[#18221E] whitespace-nowrap">
                         {formatIDR(variant.price)}
                       </td>
 
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-2">
                         <div className="flex flex-col gap-1">
                           <div className="flex items-center justify-between text-[11px]">
                             <span className="font-bold font-mono">{variant.stock} unit</span>
@@ -635,14 +641,14 @@ export const InventoryPage: React.FC = () => {
                         </div>
                       </td>
 
-                      <td className="py-3 px-4">
-                        <div className="flex items-center justify-center gap-1.5">
+                      <td className="py-3 px-2">
+                        <div className="flex items-center justify-center gap-1">
                           <button
                             type="button"
                             onClick={() => setAdjustTarget({ product, variant })}
                             title="Sesuaikan Stok Masuk/Keluar"
                             aria-label={`Sesuaikan stok ${product.name} ${variant.label}`}
-                            className="h-8 px-2.5 bg-[#F1F5F3] hover:bg-[#3A6B5C] hover:text-white border border-[#E2E8E5] text-[#18221E] text-[10.5px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                            className="h-8 px-2 bg-[#F1F5F3] hover:bg-[#3A6B5C] hover:text-white border border-[#E2E8E5] text-[#18221E] text-[10.5px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
                           >
                             <RefreshCw className="w-3 h-3" />
                             <span>Stok</span>
@@ -658,7 +664,7 @@ export const InventoryPage: React.FC = () => {
                             }}
                             title={`Tambah varian baru untuk ${product.name}`}
                             aria-label={`Tambah varian baru untuk ${product.name}`}
-                            className="w-8 h-8 flex items-center justify-center bg-[#F1F5F3] hover:bg-[#3A6B5C] hover:text-white border border-[#E2E8E5] text-[#2C5246] transition-colors cursor-pointer"
+                            className="w-7 h-8 flex items-center justify-center bg-[#F1F5F3] hover:bg-[#3A6B5C] hover:text-white border border-[#E2E8E5] text-[#2C5246] transition-colors cursor-pointer"
                           >
                             <Layers className="w-3.5 h-3.5" />
                           </button>
@@ -668,7 +674,7 @@ export const InventoryPage: React.FC = () => {
                             onClick={() => handleOpenSkuMutations(variant.sku)}
                             title={`Lihat riwayat mutasi ${variant.sku}`}
                             aria-label={`Lihat riwayat mutasi ${product.name} ${variant.label}`}
-                            className="w-8 h-8 flex items-center justify-center bg-[#F1F5F3] hover:bg-[#3A6B5C] hover:text-white border border-[#E2E8E5] text-[#3A6B5C] transition-colors cursor-pointer"
+                            className="w-7 h-8 flex items-center justify-center bg-[#F1F5F3] hover:bg-[#3A6B5C] hover:text-white border border-[#E2E8E5] text-[#3A6B5C] transition-colors cursor-pointer"
                           >
                             <History className="w-3.5 h-3.5" />
                           </button>
@@ -682,7 +688,7 @@ export const InventoryPage: React.FC = () => {
                             }}
                             title="Edit Spesifikasi Produk"
                             aria-label={`Edit ${product.name}`}
-                            className="w-8 h-8 flex items-center justify-center bg-[#F1F5F3] hover:bg-[#18221E] hover:text-white border border-[#E2E8E5] text-[#52605A] transition-colors cursor-pointer"
+                            className="w-7 h-8 flex items-center justify-center bg-[#F1F5F3] hover:bg-[#18221E] hover:text-white border border-[#E2E8E5] text-[#52605A] transition-colors cursor-pointer"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
@@ -692,7 +698,7 @@ export const InventoryPage: React.FC = () => {
                             onClick={() => setDeleteTarget({ product, variant })}
                             title={`Hapus ${product.variants.length > 1 ? 'Varian atau Produk' : 'Produk'}`}
                             aria-label={`Hapus ${product.name} ${variant.label}`}
-                            className="w-8 h-8 flex items-center justify-center bg-[#F1F5F3] hover:bg-[#BA1A1A] hover:text-white border border-[#E2E8E5] text-[#52605A] transition-colors cursor-pointer"
+                            className="w-7 h-8 flex items-center justify-center bg-[#F1F5F3] hover:bg-[#BA1A1A] hover:text-white border border-[#E2E8E5] text-[#52605A] transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

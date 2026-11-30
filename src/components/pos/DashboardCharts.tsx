@@ -123,7 +123,7 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
   return (
     <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
       {/* Left: Daily Revenue, HPP & Profit Trend */}
-      <div className="lg:col-span-7 bg-white border border-[#E2E8E5] p-4 sm:p-5 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.03)] flex flex-col justify-between min-w-0">
+      <div className="lg:col-span-7 bg-white border border-[#E2E8E5] p-4 sm:p-5 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.03)] flex flex-col justify-between min-w-0 overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E2E8E5] mb-4">
           <div>
             <h2 className="font-headline text-base font-semibold text-[#18221E]">
@@ -149,7 +149,7 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
           </div>
         </div>
 
-        <div className="w-full min-w-0 h-[270px] sm:h-[300px]">
+        <div className="w-full min-w-0 h-[270px] sm:h-[300px] overflow-hidden">
           {dailyTrend.length === 0 ? (
             <div className="h-full flex items-center justify-center bg-[#F8FAF9] border border-dashed border-[#E2E8E5] text-xs text-[#52605A]">
               Belum ada aktivitas transaksi atau mutasi kerugian pada periode ini.
@@ -158,7 +158,7 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <ComposedChart
                 data={dailyTrend}
-                margin={{ top: 10, right: 8, left: -8, bottom: 4 }}
+                margin={{ top: 12, right: 24, left: -6, bottom: 4 }}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#E2E8E5" vertical={false} />
                 <XAxis
@@ -166,6 +166,7 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
                   tick={{ fontSize: 10.5, fill: '#52605A' }}
                   axisLine={{ stroke: '#E2E8E5' }}
                   tickLine={false}
+                  padding={{ left: 10, right: 16 }}
                   interval="preserveStartEnd"
                 />
                 <YAxis

@@ -59,7 +59,7 @@ export const ProductCatalog: React.FC = () => {
           </div>
 
           {/* Clean Filter Track */}
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-1 -mx-4 px-4 sm:mx-0 sm:px-0 max-w-full">
+          <div className="flex items-center gap-1.5 overflow-x-auto md:overflow-visible md:flex-wrap md:justify-end scrollbar-none py-1 -mx-4 px-4 sm:mx-0 sm:px-0 max-w-full">
             {categories.map((cat) => {
               const isActive = activeCategory === cat.key;
               return (
@@ -68,7 +68,7 @@ export const ProductCatalog: React.FC = () => {
                   type="button"
                   onClick={() => setActiveCategory(cat.key)}
                   aria-label={`Filter kategori ${cat.label}`}
-                  className={`px-3 sm:px-3.5 py-1.5 text-label-caps uppercase tracking-wider transition-colors cursor-pointer shrink-0 whitespace-nowrap min-h-[34px] ${
+                  className={`px-2.5 lg:px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-wide transition-colors cursor-pointer shrink-0 whitespace-nowrap min-h-[34px] ${
                     isActive
                       ? 'bg-[#18221E] text-white font-semibold border border-[#18221E]'
                       : 'bg-[#F1F5F3] text-[#52605A] hover:text-[#18221E] border border-[#E2E8E5]'
