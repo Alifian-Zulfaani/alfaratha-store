@@ -187,12 +187,17 @@ export const PackageBundleModal: React.FC<PackageBundleModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <div className="flex justify-between mb-1">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
+                <label
+                  htmlFor="pkg-name"
+                  className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]"
+                >
                   Nama Paket
                 </label>
                 <span className="text-[10px] text-[#7E8E87]">{name.length}/40</span>
               </div>
               <input
+                id="pkg-name"
+                name="packageName"
                 type="text"
                 required
                 maxLength={40}
@@ -205,12 +210,17 @@ export const PackageBundleModal: React.FC<PackageBundleModalProps> = ({
 
             <div>
               <div className="flex justify-between mb-1">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
+                <label
+                  htmlFor="pkg-subtitle"
+                  className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]"
+                >
                   Label Singkat (Atas Judul)
                 </label>
                 <span className="text-[10px] text-[#7E8E87]">{subtitle.length}/65</span>
               </div>
               <input
+                id="pkg-subtitle"
+                name="packageSubtitle"
                 type="text"
                 required
                 maxLength={65}
@@ -223,12 +233,17 @@ export const PackageBundleModal: React.FC<PackageBundleModalProps> = ({
 
             <div className="sm:col-span-2">
               <div className="flex justify-between mb-1">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
+                <label
+                  htmlFor="pkg-box-desc"
+                  className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]"
+                >
                   Deskripsi Kemasan Dus (Maks 2 Baris)
                 </label>
                 <span className="text-[10px] text-[#7E8E87]">{boxDescription.length}/120</span>
               </div>
               <input
+                id="pkg-box-desc"
+                name="boxDescription"
                 type="text"
                 required
                 maxLength={120}
@@ -240,10 +255,15 @@ export const PackageBundleModal: React.FC<PackageBundleModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+              <label
+                htmlFor="pkg-single-price"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+              >
                 Harga Satuan / Eceran (IDR)
               </label>
               <input
+                id="pkg-single-price"
+                name="singlePrice"
                 type="number"
                 min={0}
                 required
@@ -254,10 +274,15 @@ export const PackageBundleModal: React.FC<PackageBundleModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+              <label
+                htmlFor="pkg-bulk-price"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+              >
                 Harga Paket Jamaah / Grosir (IDR)
               </label>
               <input
+                id="pkg-bulk-price"
+                name="bulkPrice"
                 type="number"
                 min={0}
                 required
@@ -268,10 +293,15 @@ export const PackageBundleModal: React.FC<PackageBundleModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+              <label
+                htmlFor="pkg-min-bulk"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+              >
                 Minimal Grosir (Dus)
               </label>
               <input
+                id="pkg-min-bulk"
+                name="minBulkUnits"
                 type="number"
                 min={1}
                 required
@@ -282,10 +312,15 @@ export const PackageBundleModal: React.FC<PackageBundleModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+              <label
+                htmlFor="pkg-sort-order"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+              >
                 Urutan Tampil (Kiri → Kanan)
               </label>
               <input
+                id="pkg-sort-order"
+                name="sortOrder"
                 type="number"
                 min={0}
                 required
@@ -296,10 +331,15 @@ export const PackageBundleModal: React.FC<PackageBundleModalProps> = ({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+              <label
+                htmlFor="pkg-items-text"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+              >
                 Isian Dus (1 Item per Baris • Maks 6 Baris)
               </label>
               <textarea
+                id="pkg-items-text"
+                name="itemsText"
                 rows={4}
                 required
                 value={itemsText}
@@ -310,10 +350,15 @@ export const PackageBundleModal: React.FC<PackageBundleModalProps> = ({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+              <label
+                htmlFor="pkg-bonuses-text"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+              >
                 Bonus &amp; Keunggulan (1 Poin per Baris • Maks 3 Baris)
               </label>
               <textarea
+                id="pkg-bonuses-text"
+                name="bonusesText"
                 rows={3}
                 value={bonusesText}
                 onChange={(e) => setBonusesText(e.target.value)}
@@ -323,8 +368,13 @@ export const PackageBundleModal: React.FC<PackageBundleModalProps> = ({
             </div>
 
             <div className="sm:col-span-2 flex flex-wrap gap-4 pt-1">
-              <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-[#18221E]">
+              <label
+                htmlFor="pkg-is-popular"
+                className="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-[#18221E]"
+              >
                 <input
+                  id="pkg-is-popular"
+                  name="isPopular"
                   type="checkbox"
                   checked={isPopular}
                   onChange={(e) => setIsPopular(e.target.checked)}
@@ -333,8 +383,13 @@ export const PackageBundleModal: React.FC<PackageBundleModalProps> = ({
                 <span>Tandai sebagai &ldquo;Pilihan Favorit Jamaah&rdquo; (maks 1 paket)</span>
               </label>
 
-              <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-[#18221E]">
+              <label
+                htmlFor="pkg-is-active"
+                className="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-[#18221E]"
+              >
                 <input
+                  id="pkg-is-active"
+                  name="isActive"
                   type="checkbox"
                   checked={isActive}
                   onChange={(e) => setIsActive(e.target.checked)}

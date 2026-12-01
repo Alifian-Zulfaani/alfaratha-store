@@ -211,7 +211,7 @@ export const DashboardPage: React.FC = () => {
       {/* Row 3: Top Products & Warehouse Action Center */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Top 5 Products Table */}
-        <div className="lg:col-span-7 bg-white border border-[#E2E8E5] shadow-[0_4px_20px_-2px_rgba(24,34,30,0.03)] flex flex-col">
+        <div className="lg:col-span-7 min-w-0 bg-white border border-[#E2E8E5] shadow-[0_4px_20px_-2px_rgba(24,34,30,0.03)] flex flex-col">
           <div className="px-4 sm:px-5 py-3.5 bg-[#F1F5F3] border-b border-[#E2E8E5] flex items-center justify-between gap-2">
             <div>
               <h2 className="font-headline text-base font-semibold text-[#18221E]">
@@ -234,10 +234,15 @@ export const DashboardPage: React.FC = () => {
             <table className="w-full text-left border-collapse">
               <thead className="bg-[#F8FAF9] border-b border-[#E2E8E5]">
                 <tr className="text-[10.5px] font-semibold uppercase tracking-wider text-[#52605A]">
-                  <th className="py-2.5 px-4 min-w-[200px]">Produk &amp; SKU</th>
-                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Terjual</th>
-                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Jual Bruto</th>
-                  <th className="py-2.5 px-4 text-right whitespace-nowrap">Est. Laba Item</th>
+                  <th className="py-2.5 px-2.5 sm:px-4">Produk &amp; SKU</th>
+                  <th className="py-2.5 px-2 sm:px-3 text-right whitespace-nowrap">Terjual</th>
+                  <th className="hidden sm:table-cell py-2.5 px-3 text-right whitespace-nowrap">
+                    Jual Bruto
+                  </th>
+                  <th className="py-2.5 px-2.5 sm:px-4 text-right whitespace-nowrap">
+                    <span className="sm:hidden">Est. Laba</span>
+                    <span className="hidden sm:inline">Est. Laba Item</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8E5] text-xs text-[#18221E]">
@@ -250,22 +255,25 @@ export const DashboardPage: React.FC = () => {
                 ) : (
                   analytics.topProducts.map((item) => (
                     <tr key={item.sku} className="hover:bg-[#F8FAF9] transition-colors">
-                      <td className="py-3 px-4">
-                        <p className="font-semibold text-[#18221E] truncate max-w-[240px]">
+                      <td className="py-3 px-2.5 sm:px-4">
+                        <p className="font-semibold text-[#18221E] truncate max-w-[130px] sm:max-w-[240px]">
                           {item.productName}
                         </p>
                         <p className="text-[11px] text-[#52605A] font-mono">
                           <span className="text-[#3A6B5C] font-semibold">{item.sku}</span> •{' '}
                           {item.variantLabel}
                         </p>
+                        <p className="sm:hidden text-[10.5px] text-[#52605A] font-mono mt-0.5">
+                          Bruto: {formatIDR(item.revenueBruto)}
+                        </p>
                       </td>
-                      <td className="py-3 px-3 text-right font-mono font-semibold whitespace-nowrap">
+                      <td className="py-3 px-2 sm:px-3 text-right font-mono font-semibold whitespace-nowrap">
                         {item.unitsSold} unit
                       </td>
-                      <td className="py-3 px-3 text-right font-mono text-[#52605A] whitespace-nowrap">
+                      <td className="hidden sm:table-cell py-3 px-3 text-right font-mono text-[#52605A] whitespace-nowrap">
                         {formatIDR(item.revenueBruto)}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-[#3A6B5C] whitespace-nowrap">
+                      <td className="py-3 px-2.5 sm:px-4 text-right font-mono font-bold text-[#3A6B5C] whitespace-nowrap">
                         {formatIDR(item.estMarginBeforeDiscount)}
                       </td>
                     </tr>

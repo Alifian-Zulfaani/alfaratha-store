@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Lock, Mail, ArrowRight, Sparkles, ArrowLeft, ShieldCheck, AlertCircle } from 'lucide-react';
 import { useStore, DEMO_CREDENTIALS } from '../context/StoreContext';
 import { useToast } from '../context/ToastContext';
+import { BrandLogo } from '../components/ui/BrandLogo';
 
 export const LoginPage: React.FC = () => {
   const { login, currentUser, isAuthLoading } = useStore();
@@ -84,9 +85,7 @@ export const LoginPage: React.FC = () => {
           {/* Brand Header */}
           <div className="flex flex-col items-start mb-6 pb-5 border-b border-[#E2E8E5]">
             <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 bg-[#18221E] text-white flex items-center justify-center font-headline text-lg font-bold">
-                A
-              </div>
+              <BrandLogo alt="Logo Alfaratha Store" size="lg" surface="light" />
               <div>
                 <h1 className="font-headline text-xl text-[#18221E] font-semibold leading-tight">
                   Portal Staff Alfaratha

@@ -446,10 +446,13 @@ export const InventoryPage: React.FC = () => {
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-[#7E8E87] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
+              id="inv-search"
+              name="inventorySearch"
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari nama produk, SKU, atau kemasan..."
+              aria-label="Cari produk, SKU, atau kemasan"
               className="w-full h-10 pl-9 pr-9 bg-[#F8FAF9] border border-[#E2E8E5] focus:border-[#3A6B5C] focus:bg-white text-sm text-[#18221E] focus:outline-none"
             />
             {searchQuery && (
@@ -466,6 +469,8 @@ export const InventoryPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex items-center gap-2">
             <select
+              id="inv-category-filter"
+              name="categoryFilter"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value as ProductCategory)}
               aria-label="Filter kategori"
@@ -480,6 +485,8 @@ export const InventoryPage: React.FC = () => {
             </select>
 
             <select
+              id="inv-location-filter"
+              name="locationFilter"
               value={locationFilter}
               onChange={(e) =>
                 setLocationFilter(e.target.value as 'all' | StorageLocation)

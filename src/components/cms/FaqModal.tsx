@@ -130,12 +130,17 @@ export const FaqModal: React.FC<FaqModalProps> = ({
 
           <div>
             <div className="flex justify-between mb-1">
-              <label className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
+              <label
+                htmlFor="faq-question"
+                className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]"
+              >
                 Pertanyaan
               </label>
               <span className="text-[10px] text-[#7E8E87]">{question.length}/120</span>
             </div>
             <input
+              id="faq-question"
+              name="question"
               type="text"
               required
               maxLength={120}
@@ -148,12 +153,17 @@ export const FaqModal: React.FC<FaqModalProps> = ({
 
           <div>
             <div className="flex justify-between mb-1">
-              <label className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
+              <label
+                htmlFor="faq-answer"
+                className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]"
+              >
                 Jawaban Lengkap
               </label>
               <span className="text-[10px] text-[#7E8E87]">{answer.length}/450</span>
             </div>
             <textarea
+              id="faq-answer"
+              name="answer"
               rows={5}
               required
               maxLength={450}
@@ -166,10 +176,15 @@ export const FaqModal: React.FC<FaqModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+              <label
+                htmlFor="faq-badge"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+              >
                 Tag Kategori (Opsional)
               </label>
               <input
+                id="faq-badge"
+                name="badge"
                 type="text"
                 maxLength={30}
                 value={badge}
@@ -180,10 +195,15 @@ export const FaqModal: React.FC<FaqModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+              <label
+                htmlFor="faq-sort-order"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+              >
                 Urutan Tampil
               </label>
               <input
+                id="faq-sort-order"
+                name="sortOrder"
                 type="number"
                 min={0}
                 required
@@ -194,8 +214,13 @@ export const FaqModal: React.FC<FaqModalProps> = ({
             </div>
           </div>
 
-          <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-[#18221E]">
+          <label
+            htmlFor="faq-is-published"
+            className="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-[#18221E]"
+          >
             <input
+              id="faq-is-published"
+              name="isPublished"
               type="checkbox"
               checked={isPublished}
               onChange={(e) => setIsPublished(e.target.checked)}

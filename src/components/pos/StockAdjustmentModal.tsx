@@ -158,10 +158,15 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({ targ
 
           {/* Adjustment Type */}
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+            <label
+              htmlFor="adj-type"
+              className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+            >
               Jenis Mutasi
             </label>
             <select
+              id="adj-type"
+              name="adjustmentType"
               value={adjType}
               onChange={(e) =>
                 setAdjType(e.target.value as Exclude<StockAdjustmentType, 'penjualan'>)
@@ -195,6 +200,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({ targ
               </label>
               <input
                 id="adj-qty"
+                name="adjustmentQty"
                 type="number"
                 min={1}
                 value={qty}
@@ -230,6 +236,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({ targ
             </label>
             <input
               id="adj-reason"
+              name="adjustmentReason"
               type="text"
               required
               value={reason}

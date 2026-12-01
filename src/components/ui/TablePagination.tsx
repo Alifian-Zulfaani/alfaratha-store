@@ -58,6 +58,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
           </label>
           <select
             id={pageSizeSelectId}
+            name="pageSize"
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
             className="h-7 px-2 bg-white border border-[#E2E8E5] text-xs font-medium text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"

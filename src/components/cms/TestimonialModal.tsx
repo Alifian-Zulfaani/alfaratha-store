@@ -143,12 +143,17 @@ export const TestimonialModal: React.FC<TestimonialModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <div className="flex justify-between mb-1">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
+                <label
+                  htmlFor="testi-author"
+                  className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]"
+                >
                   Nama Jamaah / Pelanggan
                 </label>
                 <span className="text-[10px] text-[#7E8E87]">{author.length}/45</span>
               </div>
               <input
+                id="testi-author"
+                name="author"
                 type="text"
                 required
                 maxLength={45}
@@ -161,12 +166,17 @@ export const TestimonialModal: React.FC<TestimonialModalProps> = ({
 
             <div>
               <div className="flex justify-between mb-1">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
+                <label
+                  htmlFor="testi-role"
+                  className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]"
+                >
                   Peran / Keterangan
                 </label>
                 <span className="text-[10px] text-[#7E8E87]">{role.length}/50</span>
               </div>
               <input
+                id="testi-role"
+                name="role"
                 type="text"
                 required
                 maxLength={50}
@@ -179,12 +189,17 @@ export const TestimonialModal: React.FC<TestimonialModalProps> = ({
 
             <div>
               <div className="flex justify-between mb-1">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
+                <label
+                  htmlFor="testi-city"
+                  className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]"
+                >
                   Kota Asal
                 </label>
                 <span className="text-[10px] text-[#7E8E87]">{city.length}/35</span>
               </div>
               <input
+                id="testi-city"
+                name="city"
                 type="text"
                 required
                 maxLength={35}
@@ -196,10 +211,15 @@ export const TestimonialModal: React.FC<TestimonialModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+              <label
+                htmlFor="testi-rating"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+              >
                 Rating Bintang
               </label>
               <select
+                id="testi-rating"
+                name="rating"
                 value={rating}
                 onChange={(e) => setRating(e.target.value)}
                 className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
@@ -211,10 +231,15 @@ export const TestimonialModal: React.FC<TestimonialModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+              <label
+                htmlFor="testi-sort-order"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+              >
                 Urutan Tampil
               </label>
               <input
+                id="testi-sort-order"
+                name="sortOrder"
                 type="number"
                 min={0}
                 required
@@ -226,12 +251,17 @@ export const TestimonialModal: React.FC<TestimonialModalProps> = ({
 
             <div className="sm:col-span-2">
               <div className="flex justify-between mb-1">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
+                <label
+                  htmlFor="testi-content"
+                  className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]"
+                >
                   Kutipan Ulasan Jamaah
                 </label>
                 <span className="text-[10px] text-[#7E8E87]">{content.length}/290</span>
               </div>
               <textarea
+                id="testi-content"
+                name="content"
                 rows={4}
                 required
                 maxLength={290}
@@ -243,10 +273,15 @@ export const TestimonialModal: React.FC<TestimonialModalProps> = ({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+              <label
+                htmlFor="testi-purchased-product"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+              >
                 Catatan Produk yang Dibeli (Internal CMS)
               </label>
               <input
+                id="testi-purchased-product"
+                name="purchasedProduct"
                 type="text"
                 maxLength={80}
                 value={purchasedProduct}
@@ -257,8 +292,13 @@ export const TestimonialModal: React.FC<TestimonialModalProps> = ({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-[#18221E]">
+              <label
+                htmlFor="testi-is-published"
+                className="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-[#18221E]"
+              >
                 <input
+                  id="testi-is-published"
+                  name="isPublished"
                   type="checkbox"
                   checked={isPublished}
                   onChange={(e) => setIsPublished(e.target.checked)}

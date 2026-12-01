@@ -18,8 +18,11 @@ function inlineCssPlugin(): Plugin {
         }
       }
       if (css) {
-        // Remove stylesheet link tags and inject inline style
-        const cleanedHtml = html.replace(/<link[^>]+rel=["']stylesheet["'][^>]*>\s*/gi, '');
+        // Inline only local Vite CSS bundle links; preserve external font stylesheets
+        const cleanedHtml = html.replace(
+          /<link[^>]+rel=["']stylesheet["'][^>]*href=["']\/assets\/[^"']+\.css["'][^>]*>\s*/gi,
+          ''
+        );
         return cleanedHtml.replace('</head>', `<style>${css}</style></head>`);
       }
       return html;

@@ -2,13 +2,13 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck, MapPin, Lock } from 'lucide-react';
 import { WhatsAppIcon } from '../ui/WhatsAppIcon';
+import { BrandLogo } from '../ui/BrandLogo';
 import { generateWhatsAppUrl } from '../../utils/whatsapp';
 import { useStore } from '../../context/StoreContext';
 
 export const Footer: React.FC = () => {
   const { siteContent } = useStore();
   const { general } = siteContent;
-  const brandInitial = general.storeName.trim().charAt(0).toUpperCase() || 'A';
 
   const scrollTo = (href: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
@@ -24,10 +24,8 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 pb-10 border-b border-white/10">
           {/* Col 1: Brand & Origin Guarantee */}
           <div className="md:col-span-1 flex flex-col gap-3">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 bg-white text-[#18221E] flex items-center justify-center font-headline text-sm font-bold">
-                {brandInitial}
-              </div>
+            <div className="flex items-center gap-2.5">
+              <BrandLogo alt={`Logo ${general.storeName}`} size="sm" surface="dark" />
               <span className="font-headline text-lg tracking-tight text-white font-semibold">
                 {general.storeName}
               </span>
@@ -125,7 +123,7 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Bottom strip */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#DAE5DE]">
+        <div className="pt-6 pb-20 lg:pb-16 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#DAE5DE]">
           <div>{general.copyrightText}</div>
           <div className="flex items-center gap-6 text-label-code">
             <a

@@ -204,10 +204,13 @@ export const TransactionsPage: React.FC = () => {
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-[#7E8E87] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
+            id="trx-search"
+            name="trxSearch"
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari nomor faktur (TRX-...), nama pelanggan, atau kasir..."
+            aria-label="Cari transaksi berdasarkan faktur, pelanggan, atau kasir"
             className="w-full h-10 pl-9 pr-9 bg-[#F8FAF9] border border-[#E2E8E5] focus:border-[#3A6B5C] focus:bg-white text-sm text-[#18221E] focus:outline-none"
           />
           {searchQuery && (
@@ -223,6 +226,8 @@ export const TransactionsPage: React.FC = () => {
         </div>
 
         <select
+          id="trx-payment-filter"
+          name="paymentFilter"
           value={paymentFilter}
           onChange={(e) => setPaymentFilter(e.target.value as 'all' | PaymentMethod)}
           aria-label="Filter metode pembayaran"

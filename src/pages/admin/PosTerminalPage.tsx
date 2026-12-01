@@ -435,6 +435,8 @@ export const PosTerminalPage: React.FC = () => {
               <Search className="w-4 h-4 text-[#7E8E87] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 ref={searchInputRef}
+                id="pos-search"
+                name="posSearch"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -664,6 +666,8 @@ export const PosTerminalPage: React.FC = () => {
             <div className="flex items-center gap-2 bg-white border border-[#E2E8E5] px-3 py-1.5">
               <UserCheck className="w-4 h-4 text-[#3A6B5C] shrink-0" />
               <input
+                id="pos-customer-name"
+                name="customerName"
                 type="text"
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
@@ -838,6 +842,7 @@ export const PosTerminalPage: React.FC = () => {
                   </label>
                   <input
                     id="cash-received"
+                    name="cashReceived"
                     type="number"
                     min={0}
                     value={cashReceivedInput}
@@ -878,10 +883,13 @@ export const PosTerminalPage: React.FC = () => {
 
             {/* Notes (compact) */}
             <input
+              id="pos-order-notes"
+              name="orderNotes"
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Catatan pesanan (opsional)..."
+              aria-label="Catatan pesanan"
               className="w-full h-8 px-2.5 bg-white border border-[#E2E8E5] text-xs text-[#18221E] placeholder:text-[#7E8E87] focus:outline-none focus:border-[#3A6B5C]"
             />
 

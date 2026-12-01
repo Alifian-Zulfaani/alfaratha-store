@@ -224,12 +224,17 @@ export const ProfilePage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1.5">
+                  <label
+                    htmlFor="profile-email"
+                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1.5"
+                  >
                     Email Akun
                   </label>
                   <div className="relative">
                     <Mail className="w-4 h-4 text-[#7E8E87] absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
+                      id="profile-email"
+                      name="email"
                       type="text"
                       disabled
                       value={currentUser?.email || ''}
@@ -239,12 +244,17 @@ export const ProfilePage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1.5">
+                  <label
+                    htmlFor="profile-role"
+                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1.5"
+                  >
                     Peran / Akses
                   </label>
                   <div className="relative">
                     <Briefcase className="w-4 h-4 text-[#7E8E87] absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
+                      id="profile-role"
+                      name="role"
                       type="text"
                       disabled
                       value={currentUser?.role || ''}

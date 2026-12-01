@@ -197,6 +197,8 @@ export const ImagePickerField: React.FC<ImagePickerFieldProps> = ({
 
           {showCustomUrl && (
             <input
+              id={`${inputId}-custom-url`}
+              name="customImageUrl"
               type="text"
               value={value}
               onChange={(e) => {

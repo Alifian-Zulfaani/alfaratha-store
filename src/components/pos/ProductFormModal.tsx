@@ -426,10 +426,15 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             /* Parent Product Fields (for New Product or Edit Mode) */
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                <label
+                  htmlFor="prod-name"
+                  className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+                >
                   Nama Produk
                 </label>
                 <input
+                  id="prod-name"
+                  name="productName"
                   type="text"
                   required
                   value={name}
@@ -440,10 +445,15 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                <label
+                  htmlFor="prod-category"
+                  className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+                >
                   Kategori
                 </label>
                 <select
+                  id="prod-category"
+                  name="productCategory"
                   value={category}
                   onChange={(e) =>
                     setCategory(e.target.value as Exclude<ProductCategory, 'all'>)
@@ -459,10 +469,15 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                <label
+                  htmlFor="prod-origin"
+                  className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+                >
                   Asal / Origin
                 </label>
                 <input
+                  id="prod-origin"
+                  name="productOrigin"
                   type="text"
                   required
                   value={origin}
@@ -482,10 +497,15 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                <label
+                  htmlFor="prod-desc"
+                  className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+                >
                   Deskripsi Singkat Produk
                 </label>
                 <textarea
+                  id="prod-desc"
+                  name="productDescription"
                   rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
@@ -509,10 +529,15 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                  <label
+                    htmlFor="prod-variant-label"
+                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+                  >
                     Varian Kemasan
                   </label>
                   <input
+                    id="prod-variant-label"
+                    name="variantLabel"
                     type="text"
                     required
                     value={variantLabel}
@@ -523,10 +548,15 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                  <label
+                    htmlFor="prod-sku"
+                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+                  >
                     Kode SKU
                   </label>
                   <input
+                    id="prod-sku"
+                    name="sku"
                     type="text"
                     required
                     value={sku}
@@ -536,10 +566,15 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                  <label
+                    htmlFor="prod-cost-price"
+                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+                  >
                     Harga Modal (IDR)
                   </label>
                   <input
+                    id="prod-cost-price"
+                    name="costPrice"
                     type="number"
                     min={0}
                     required
@@ -550,10 +585,15 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                  <label
+                    htmlFor="prod-sell-price"
+                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+                  >
                     Harga Jual Retail (IDR)
                   </label>
                   <input
+                    id="prod-sell-price"
+                    name="price"
                     type="number"
                     min={0}
                     required
@@ -564,10 +604,15 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                  <label
+                    htmlFor="prod-storage-location"
+                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+                  >
                     Lokasi Penyimpanan
                   </label>
                   <select
+                    id="prod-storage-location"
+                    name="storageLocation"
                     value={storageLocation}
                     onChange={(e) => setStorageLocation(e.target.value as StorageLocation)}
                     className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
@@ -580,10 +625,15 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                  <label
+                    htmlFor="prod-expired-date"
+                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+                  >
                     Tanggal Kadaluarsa (Exp. Date)
                   </label>
                   <input
+                    id="prod-expired-date"
+                    name="expiredDate"
                     type="date"
                     required
                     value={expiredDate}
@@ -594,10 +644,15 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
                 {!editTarget && (
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                    <label
+                      htmlFor="prod-initial-stock"
+                      className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+                    >
                       Stok Awal (Unit)
                     </label>
                     <input
+                      id="prod-initial-stock"
+                      name="stock"
                       type="number"
                       min={0}
                       required
@@ -609,10 +664,15 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 )}
 
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+                  <label
+                    htmlFor="prod-min-stock"
+                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+                  >
                     Ambang Peringatan Stok (Min. Stok)
                   </label>
                   <input
+                    id="prod-min-stock"
+                    name="minStock"
                     type="number"
                     min={1}
                     required

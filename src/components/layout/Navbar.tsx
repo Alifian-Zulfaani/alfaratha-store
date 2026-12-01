@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { WhatsAppIcon } from '../ui/WhatsAppIcon';
+import { BrandLogo } from '../ui/BrandLogo';
 import { generateWhatsAppUrl } from '../../utils/whatsapp';
 import { useStore } from '../../context/StoreContext';
 
@@ -36,9 +37,7 @@ export const Navbar: React.FC = () => {
           className="flex items-center gap-2.5 sm:gap-3 shrink-0 focus:outline-none"
           aria-label="Alfaratha Store Beranda"
         >
-          <div className="w-8 h-8 lg:w-9 lg:h-9 bg-[#18221E] flex items-center justify-center text-white font-headline text-base lg:text-lg font-semibold tracking-wider rounded-none">
-            A
-          </div>
+          <BrandLogo alt={`Logo ${siteContent.general.storeName}`} size="md" surface="light" />
           <span className="font-headline text-[17px] lg:text-xl text-[#18221E] tracking-tight font-semibold">
             {siteContent.general.storeName}
           </span>

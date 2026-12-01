@@ -18,6 +18,7 @@ import {
 import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
 import { ConfirmModal } from '../ui/ConfirmModal';
+import { BrandLogo } from '../ui/BrandLogo';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -118,9 +119,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
             collapsed ? 'justify-center px-2' : 'px-5 gap-3'
           }`}
         >
-          <div className="w-9 h-9 bg-[#3A6B5C] flex items-center justify-center text-white font-headline font-bold text-lg shrink-0">
-            A
-          </div>
+          <BrandLogo alt="Logo Alfaratha Store" size="sm" surface="dark" className="w-9 h-9" />
           {!collapsed && (
             <div className="flex flex-col min-w-0">
               <span className="font-headline text-base font-semibold tracking-tight text-white leading-none truncate">

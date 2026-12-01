@@ -311,6 +311,8 @@ export const StockMutationsView: React.FC<StockMutationsViewProps> = ({
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-[#7E8E87] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
+              id="mut-search"
+              name="mutationSearch"
               type="text"
               value={filters.searchQuery}
               onChange={(e) => onFiltersChange({ searchQuery: e.target.value })}
@@ -332,6 +334,8 @@ export const StockMutationsView: React.FC<StockMutationsViewProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex items-center gap-2">
             <select
+              id="mut-staff-filter"
+              name="staffFilter"
               value={filters.staffFilter}
               onChange={(e) => onFiltersChange({ staffFilter: e.target.value })}
               aria-label="Filter petugas staff"
@@ -346,6 +350,8 @@ export const StockMutationsView: React.FC<StockMutationsViewProps> = ({
             </select>
 
             <select
+              id="mut-period-filter"
+              name="periodFilter"
               value={filters.periodFilter}
               onChange={(e) =>
                 onFiltersChange({ periodFilter: e.target.value as MutationPeriodFilter })
