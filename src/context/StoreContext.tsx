@@ -109,17 +109,9 @@ function generateSku(productId: string, variantId: string, index: number): strin
 }
 
 function inferStorageLocation(
-  category: Exclude<ProductCategory, 'all'>,
-  variantId: string
+  _category: Exclude<ProductCategory, 'all'>,
+  _variantId: string
 ): StorageLocation {
-  if (variantId.includes('zamzam-galon')) return 'Gudang Palet';
-  if (variantId.includes('botol') || variantId.includes('himsalt') || variantId.includes('sekat')) {
-    return 'Etalase Toko';
-  }
-  if (category === 'kurma' || variantId.includes('truffle') || variantId.includes('kerikil')) {
-    return 'Ruang Pendingin';
-  }
-  if (category === 'kismis-kacang') return 'Gudang Kering';
   return 'Etalase Toko';
 }
 
@@ -197,6 +189,7 @@ interface StoreContextValue {
       category: Exclude<ProductCategory, 'all'>;
       origin: string;
       description: string;
+      badgeText?: string;
       imageUrl: string;
       variantLabel: string;
       sku: string;
@@ -564,6 +557,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         category: Exclude<ProductCategory, 'all'>;
         origin: string;
         description: string;
+        badgeText?: string;
         imageUrl: string;
         variantLabel: string;
         sku: string;

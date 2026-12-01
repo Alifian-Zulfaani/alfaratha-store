@@ -115,7 +115,7 @@ export const ProductCatalog: React.FC = () => {
                 <div className="p-2 sm:p-2.5 border-b border-[#E2E8E5] flex items-center justify-between text-[#52605A] text-label-code bg-white shrink-0">
                   <span className="flex items-center gap-1 text-[#3A6B5C] font-semibold text-[10.5px]">
                     <Star className="w-3 h-3 fill-[#3A6B5C]" />
-                    {product.badgeText ? product.badgeText.toUpperCase() : 'MUTU TERJAMIN'}
+                    {product.badgeText ? product.badgeText.toUpperCase() : 'PILIHAN TOKO'}
                   </span>
                   {isOutOfStock ? (
                     <span className="border border-[#BA1A1A]/30 px-1.5 py-0.5 bg-[#FFF5F5] text-[#93000A] font-semibold text-[9.5px] uppercase">
@@ -163,8 +163,12 @@ export const ProductCatalog: React.FC = () => {
                           ({product.reviewsCount})
                         </span>
                       </div>
-                      <span className="text-label-code text-[#3A6B5C] font-semibold text-[10.5px]">
-                        Grade Super
+                      <span
+                        className={`text-label-code font-semibold text-[10.5px] ${
+                          isOutOfStock ? 'text-[#93000A]' : 'text-[#3A6B5C]'
+                        }`}
+                      >
+                        {isOutOfStock ? 'Stok Kosong' : 'Siap Kirim'}
                       </span>
                     </div>
 

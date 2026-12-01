@@ -118,7 +118,7 @@ export const Navbar: React.FC = () => {
             </a>
             <div className="flex items-center justify-between text-label-code text-[#52605A] px-2 pt-1">
               <span>Stok Segar &amp; Higienis</span>
-              <span className="text-[#3A6B5C] font-semibold">100% Impor Resmi</span>
+              <span className="text-[#3A6B5C] font-semibold">Kualitas Pilihan &amp; Rapi</span>
             </div>
           </div>
         </div>

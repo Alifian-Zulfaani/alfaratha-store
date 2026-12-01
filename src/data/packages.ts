@@ -11,13 +11,13 @@ export const PACKAGE_BUNDLES_DATA: PackageBundle[] = [
     bulkPrice: 25000, // Diskon 22% untuk min 20 dus
     minBulkUnits: 20,
     items: [
-      'Kurma Khalas Premium (± 60 gram)',
+      'Kurma Khalas Pilihan (± 60 gram)',
       'Kismis Kuning Manis (± 30 gram)',
       'Kacang Arab Panggang Gurih (± 30 gram)',
-      'Air Zamzam Murni Botol Segel (80 ml)',
+      'Air Zamzam Botol Segel (80 ml)',
     ],
     bonuses: [
-      'Box jinjing tebal anti penyok',
+      'Box jinjing rapi dan kokoh',
       'Plastik pembungkus higienis kedap udara',
     ],
     targetAudience: 'Sangat cocok untuk pembagian suvenir pengajian tasyakuran kepulangan & tetangga perumahan.',
@@ -33,15 +33,15 @@ export const PACKAGE_BUNDLES_DATA: PackageBundle[] = [
     minBulkUnits: 20,
     items: [
       'Kurma Sukkari Al-Qassim / Ajwa Madinah (± 70 gram)',
-      'Kismis Golden Jumbo Pilihan (± 35 gram)',
-      'Kacang Pistachio Fandoghi (± 30 gram)',
-      'Cokelat Kerikil Khas Makkah (± 35 gram)',
-      'Air Zamzam Murni Botol Segel (80 ml)',
+      'Kismis Golden Pilihan (± 35 gram)',
+      'Kacang Pistachio (± 30 gram)',
+      'Cokelat Kerikil (± 35 gram)',
+      'Air Zamzam Botol Segel (80 ml)',
     ],
     bonuses: [
       'GRATIS Custom Kartu Ucapan Nama Jamaah Haji/Umroh',
-      'Pita satin eksklusif & tag "Haji Mabrur"',
-      'Garansi kemasan ganti baru jika rusak di ekspedisi',
+      'Pita satin & tag "Haji/Umroh Mabrur"',
+      'Dikemas rapi berlapis pelindung',
     ],
     targetAudience: 'Pilihan utama keluarga jamaah untuk kerabat dekat, rekan kerja, dan tamu kehormatan.',
   },
@@ -55,12 +55,12 @@ export const PACKAGE_BUNDLES_DATA: PackageBundle[] = [
     bulkPrice: 132000, // Diskon 20%
     minBulkUnits: 20,
     items: [
-      'Kurma Ajwa Aliyah Madinah VIP Grade A (± 150 gram)',
-      'Kacang Almond Panggang & Pistachio Jumbo (± 100 gram)',
-      'Madu Asli Habbats / Yaman Khas Arab (100 ml)',
-      'Air Zamzam Murni Botol Eksklusif (150 ml)',
-      'Sajadah Travel Turkey Premium & Pouch',
-      'Tasbih Kayu Kokka Asli 33 Butir',
+      'Kurma Ajwa Aliyah Madinah Pilihan (± 150 gram)',
+      'Kacang Almond Panggang & Pistachio (± 100 gram)',
+      'Madu Pilihan Kemasan Rapi (100 ml)',
+      'Air Zamzam Botol Segel (150 ml)',
+      'Sajadah Travel & Pouch',
+      'Tasbih 33 Butir',
     ],
     bonuses: [
       'Hardbox mewah dengan pita beludru emas',

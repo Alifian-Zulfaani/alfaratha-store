@@ -38,7 +38,6 @@ interface FlattenedPosItem {
   costPrice: number;
   stock: number;
   minStock: number;
-  storageLocation: string;
   badgeText?: string;
 }
 
@@ -95,7 +94,6 @@ export const PosTerminalPage: React.FC = () => {
           costPrice: v.costPrice,
           stock: v.stock,
           minStock: v.minStock,
-          storageLocation: v.storageLocation,
           badgeText: p.badgeText,
         });
       }

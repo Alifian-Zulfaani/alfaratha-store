@@ -135,7 +135,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
               {general.storeName}
             </h3>
             <p className="text-[11px] text-[#52605A]">
-              Pusat Kurma Premium &amp; Oleh-Oleh Haji Umroh
+              Kurma Pilihan &amp; Oleh-Oleh Haji Umroh
             </p>
             <p className="text-[10px] text-[#52605A] mt-0.5">
               {general.storeName} • WA: {general.whatsappDisplay}
@@ -245,7 +245,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
 
           <div className="pt-4 text-center text-[10.5px] text-[#52605A] space-y-0.5">
             <p className="font-semibold text-[#18221E]">Jazakumullahu Khairan Katsiran</p>
-            <p>Garansi 100% Asli Madinah &amp; Makkah • Simpan di suhu sejuk</p>
+            <p>Terima kasih telah berbelanja • Simpan di tempat sejuk &amp; tertutup</p>
           </div>
         </div>
 

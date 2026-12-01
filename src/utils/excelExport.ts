@@ -305,7 +305,6 @@ export async function exportInventoryToExcel(
       { header: 'Nama Produk', key: 'name', minWidth: 24, maxWidth: 38, value: (r) => r.product.name },
       { header: 'Varian Kemasan', key: 'variant', minWidth: 18, maxWidth: 32, value: (r) => r.variant.label },
       { header: 'Kategori', key: 'category', minWidth: 18, value: (r) => CATEGORY_LABELS[r.product.category] },
-      { header: 'Lokasi Simpan', key: 'location', minWidth: 16, value: (r) => r.variant.storageLocation },
       { header: 'Stok', key: 'stock', minWidth: 10, align: 'right', numFmt: '#,##0', sumFormula: true, value: (r) => r.variant.stock },
       { header: 'Min. Stok', key: 'minStock', minWidth: 11, align: 'right', numFmt: '#,##0', value: (r) => r.variant.minStock },
       { header: 'Harga Modal', key: 'costPrice', minWidth: 15, align: 'right', numFmt: '"Rp "#,##0', value: (r) => r.variant.costPrice },

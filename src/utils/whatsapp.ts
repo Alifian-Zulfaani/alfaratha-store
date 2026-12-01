@@ -30,7 +30,7 @@ export function generateWhatsAppUrl(params?: WhatsAppOrderParams): string {
   if (params?.customMessage) {
     text = params.customMessage;
   } else if (params?.packageTier) {
-    const typeStr = params.isBulk ? 'Paket Jamaah (Min. 20 Dus / Grosir)' : 'Paket Satuan (Eceran)';
+    const typeStr = params.isBulk ? 'Paket Jamaah (Min. 20 Dus)' : 'Paket Satuan (Eceran)';
     const priceStr = params.price ? ` (${formatIDR(params.price)}/dus)` : '';
     text = `Halo Alfaratha Store, saya tertarik berkonsultasi & memesan:\n\n` +
       `📦 *${params.packageTier}*\n` +
@@ -44,7 +44,7 @@ export function generateWhatsAppUrl(params?: WhatsAppOrderParams): string {
       `🛒 *${params.productName}*${variantStr}${priceStr}\n` +
       `\nApakah stok ini ready dan bisa langsung dikirim? Terima kasih!`;
   } else {
-    text = `Halo Alfaratha Store, saya ingin konsultasi mengenai kurma premium & paket oleh-oleh haji/umroh. Mohon info pricelist dan rekomendasinya. Terima kasih!`;
+    text = `Halo Alfaratha Store, saya ingin berkonsultasi mengenai kurma pilihan & paket oleh-oleh haji/umroh. Mohon info katalog harga dan rekomendasinya. Terima kasih!`;
   }
 
   const encodedText = encodeURIComponent(text);

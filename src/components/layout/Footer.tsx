@@ -90,11 +90,11 @@ export const Footer: React.FC = () => {
               href={general.googleMapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Petunjuk arah lokasi gudang Alfaratha Kurma di Google Maps"
+              aria-label="Petunjuk arah lokasi toko Alfaratha Kurma di Google Maps"
               className="text-label-code text-[#E6C093] hover:text-white transition-colors flex items-center gap-1.5 mt-1 font-semibold"
             >
               <MapPin className="w-3.5 h-3.5" />
-              <span>Lokasi Gudang di Google Maps ↗</span>
+              <span>Lokasi Toko di Google Maps ↗</span>
             </a>
           </div>
 
@@ -131,21 +131,21 @@ export const Footer: React.FC = () => {
               href="#standar-mutu"
               onClick={scrollTo('#standar-mutu')}
             >
-              Kebijakan Mutu
+              Standar Mutu
             </a>
             <a
               className="hover:text-white transition-colors py-1"
-              href="#standar-mutu"
-              onClick={scrollTo('#standar-mutu')}
+              href="#paket-haji"
+              onClick={scrollTo('#paket-haji')}
             >
-              Garansi Kepulangan
+              Paket Oleh-Oleh
             </a>
             <a
               className="hover:text-white transition-colors py-1"
               href="#alur-pemesanan"
               onClick={scrollTo('#alur-pemesanan')}
             >
-              Pengiriman Dingin
+              Alur Pengiriman
             </a>
             <Link
               to="/login"

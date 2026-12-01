@@ -428,7 +428,7 @@ export async function createProductInDb(
     p_category: input.category,
     p_origin: input.origin,
     p_description: input.description,
-    p_badge_text: input.badgeText || 'Produk Baru',
+    p_badge_text: input.badgeText?.trim() || 'Pilihan Toko',
     p_image_url: input.imageUrl,
     p_variant_id: variantId,
     p_sku: input.sku,
@@ -456,6 +456,7 @@ export async function updateProductVariantInDb(
     category: Exclude<ProductCategory, 'all'>;
     origin: string;
     description: string;
+    badgeText?: string;
     imageUrl: string;
     variantLabel: string;
     sku: string;
@@ -475,6 +476,7 @@ export async function updateProductVariantInDb(
       category: updates.category,
       origin: updates.origin.trim(),
       description: updates.description.trim(),
+      badge_text: updates.badgeText?.trim() || 'Pilihan Toko',
       image_url: updates.imageUrl.trim() || '/images/ajwa.webp',
       updated_at: now,
     })

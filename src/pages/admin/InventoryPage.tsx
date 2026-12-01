@@ -21,7 +21,6 @@ import {
   NormalizedProduct,
   NormalizedProductVariant,
   ProductCategory,
-  StorageLocation,
 } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
 import {
@@ -71,7 +70,6 @@ export const InventoryPage: React.FC = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<ProductCategory>('all');
-  const [locationFilter, setLocationFilter] = useState<'all' | StorageLocation>('all');
   const [statusTab, setStatusTab] = useState<'all' | 'aman' | 'menipis' | 'habis'>('all');
 
   const [pageSize, setPageSize] = useState<number>(10);
@@ -175,7 +173,6 @@ export const InventoryPage: React.FC = () => {
     const q = searchQuery.trim().toLowerCase();
     return allRows.filter(({ product, variant }) => {
       if (categoryFilter !== 'all' && product.category !== categoryFilter) return false;
-      if (locationFilter !== 'all' && variant.storageLocation !== locationFilter) return false;
 
       if (statusTab === 'habis' && variant.stock > 0) return false;
       if (
@@ -197,12 +194,12 @@ export const InventoryPage: React.FC = () => {
 
       return true;
     });
-  }, [allRows, categoryFilter, locationFilter, statusTab, searchQuery]);
+  }, [allRows, categoryFilter, statusTab, searchQuery]);
 
   // Reset to page 1 when filters or pageSize change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, categoryFilter, locationFilter, statusTab, pageSize]);
+  }, [searchQuery, categoryFilter, statusTab, pageSize]);
 
   const totalPages = useMemo(() => {
     if (pageSize <= 0) return 1;
@@ -263,7 +260,7 @@ export const InventoryPage: React.FC = () => {
             Stok &amp; Inventori Produk
           </h1>
           <p className="text-xs sm:text-sm text-[#52605A] mt-0.5">
-            Pantau jumlah stok, tanggal kadaluarsa, lokasi penyimpanan, dan mutasi barang.
+            Pantau jumlah stok, tanggal kadaluarsa, harga modal, dan mutasi barang.
           </p>
         </div>
 
@@ -483,23 +480,6 @@ export const InventoryPage: React.FC = () => {
               <option value="zamzam-herbal">Air Zamzam &amp; Herbal</option>
               <option value="paket">Paket Oleh-Oleh</option>
             </select>
-
-            <select
-              id="inv-location-filter"
-              name="locationFilter"
-              value={locationFilter}
-              onChange={(e) =>
-                setLocationFilter(e.target.value as 'all' | StorageLocation)
-              }
-              aria-label="Filter lokasi gudang"
-              className="w-full lg:w-auto h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs font-medium text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
-            >
-              <option value="all">Semua Lokasi Simpan</option>
-              <option value="Ruang Pendingin">Ruang Pendingin</option>
-              <option value="Gudang Kering">Gudang Kering</option>
-              <option value="Gudang Palet">Gudang Palet</option>
-              <option value="Etalase Toko">Etalase Toko</option>
-            </select>
           </div>
         </div>
 
@@ -538,7 +518,6 @@ export const InventoryPage: React.FC = () => {
               <tr className="text-[10.5px] font-semibold uppercase tracking-wider text-[#52605A]">
                 <th className="py-3 px-3 min-w-[205px]">Item &amp; Varian Spesifikasi</th>
                 <th className="py-3 px-2 min-w-[105px]">Kategori</th>
-                <th className="py-3 px-2 min-w-[110px]">Lokasi Gudang</th>
                 <th className="py-3 px-2 min-w-[82px]">Expired</th>
                 <th className="py-3 px-2 text-right min-w-[88px]">Harga Modal</th>
                 <th className="py-3 px-2 text-right min-w-[88px]">Harga Jual</th>
@@ -549,7 +528,7 @@ export const InventoryPage: React.FC = () => {
             <tbody className="divide-y divide-[#E2E8E5] text-xs text-[#18221E]">
               {paginatedRows.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-[#52605A]">
+                  <td colSpan={7} className="py-10 text-center text-[#52605A]">
                     Tidak ada item inventori yang sesuai filter.
                   </td>
                 </tr>
@@ -607,18 +586,6 @@ export const InventoryPage: React.FC = () => {
                       <td className="py-3 px-2">
                         <span className="inline-block whitespace-nowrap px-1.5 py-0.5 bg-[#F1F5F3] border border-[#E2E8E5] text-[10px] font-semibold uppercase tracking-wider text-[#52605A]">
                           {CATEGORY_NAME[product.category]}
-                        </span>
-                      </td>
-
-                      <td className="py-3 px-2">
-                        <span
-                          className={`inline-flex whitespace-nowrap items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium ${
-                            variant.storageLocation === 'Ruang Pendingin'
-                              ? 'bg-[#E6EFEA] text-[#2C5246]'
-                              : 'bg-[#F1F5F3] text-[#52605A]'
-                          }`}
-                        >
-                          {variant.storageLocation}
                         </span>
                       </td>
 

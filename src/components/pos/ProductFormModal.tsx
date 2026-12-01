@@ -58,6 +58,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [category, setCategory] = useState<Exclude<ProductCategory, 'all'>>('kurma');
   const [origin, setOrigin] = useState('Madinah Al-Munawwarah');
   const [description, setDescription] = useState('');
+  const [badgeText, setBadgeText] = useState('Pilihan Toko');
   const [imageUrl, setImageUrl] = useState('/images/ajwa.webp');
   const [variantLabel, setVariantLabel] = useState('Kemasan 500 gr');
   const [sku, setSku] = useState('');
@@ -66,7 +67,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [stock, setStock] = useState('25');
   const [minStock, setMinStock] = useState('5');
   const [storageLocation, setStorageLocation] =
-    useState<StorageLocation>('Ruang Pendingin');
+    useState<StorageLocation>('Etalase Toko');
   const [expiredDate, setExpiredDate] = useState('2027-08-31');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -85,7 +86,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     setCostPrice(String(refVariant?.costPrice ?? 60000));
     setStock('20');
     setMinStock(String(refVariant?.minStock ?? 5));
-    setStorageLocation(refVariant?.storageLocation ?? 'Ruang Pendingin');
+    setStorageLocation(refVariant?.storageLocation ?? 'Etalase Toko');
     setExpiredDate(refVariant?.expiredDate ?? '2027-08-31');
   };
 
@@ -99,6 +100,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setCategory(editTarget.product.category);
       setOrigin(editTarget.product.origin);
       setDescription(editTarget.product.description);
+      setBadgeText(editTarget.product.badgeText || '');
       setImageUrl(editTarget.product.imageUrl);
       setVariantLabel(editTarget.variant.label);
       setSku(editTarget.variant.sku);
@@ -106,7 +108,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setCostPrice(String(editTarget.variant.costPrice));
       setStock(String(editTarget.variant.stock));
       setMinStock(String(editTarget.variant.minStock));
-      setStorageLocation(editTarget.variant.storageLocation);
+      setStorageLocation(editTarget.variant.storageLocation || 'Etalase Toko');
       setExpiredDate(editTarget.variant.expiredDate);
       return;
     }
@@ -127,6 +129,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         setCategory('kurma');
         setOrigin('Madinah Al-Munawwarah');
         setDescription('');
+        setBadgeText('Pilihan Toko');
         setImageUrl('/images/ajwa.webp');
         setVariantLabel('Kemasan 500 gr');
         setSku(`KRM-NEW-${String(Math.floor(100 + Math.random() * 899))}`);
@@ -134,7 +137,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         setCostPrice('60000');
         setStock('25');
         setMinStock('5');
-        setStorageLocation('Ruang Pendingin');
+        setStorageLocation('Etalase Toko');
         setExpiredDate('2027-08-31');
       }
     }
@@ -170,7 +173,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setCostPrice('60000');
       setStock('25');
       setMinStock('5');
-      setStorageLocation('Ruang Pendingin');
+      setStorageLocation('Etalase Toko');
       setExpiredDate('2027-08-31');
     }
   };
@@ -206,6 +209,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             category,
             origin,
             description,
+            badgeText,
             imageUrl,
             variantLabel,
             sku,
@@ -232,6 +236,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             category,
             origin,
             description,
+            badgeText,
             imageUrl,
             variantLabel,
             sku,
@@ -490,6 +495,25 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               </div>
 
               <div className="sm:col-span-2">
+                <label
+                  htmlFor="prod-badge-text"
+                  className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+                >
+                  Badge Kartu Etalase (Opsional)
+                </label>
+                <input
+                  id="prod-badge-text"
+                  name="badgeText"
+                  type="text"
+                  maxLength={28}
+                  value={badgeText}
+                  onChange={(e) => setBadgeText(e.target.value)}
+                  placeholder="Pilihan Toko, Best Seller, Favorit Jamaah, Tekstur Madu"
+                  className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
                 <ImagePickerField
                   label="Foto / Gambar Produk"
                   folder="products"
@@ -604,27 +628,6 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                     onChange={(e) => setPrice(e.target.value)}
                     className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm font-mono text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
                   />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="prod-storage-location"
-                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
-                  >
-                    Lokasi Penyimpanan
-                  </label>
-                  <select
-                    id="prod-storage-location"
-                    name="storageLocation"
-                    value={storageLocation}
-                    onChange={(e) => setStorageLocation(e.target.value as StorageLocation)}
-                    className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
-                  >
-                    <option value="Ruang Pendingin">Ruang Pendingin</option>
-                    <option value="Gudang Kering">Gudang Kering</option>
-                    <option value="Gudang Palet">Gudang Palet</option>
-                    <option value="Etalase Toko">Etalase Toko</option>
-                  </select>
                 </div>
 
                 <div>

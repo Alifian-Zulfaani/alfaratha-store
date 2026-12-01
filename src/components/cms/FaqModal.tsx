@@ -146,7 +146,7 @@ export const FaqModal: React.FC<FaqModalProps> = ({
               maxLength={120}
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Apakah Air Zamzam dan Kurma Ajwa dijamin asli?"
+              placeholder="Bagaimana cara penyimpanan kurma agar tetap awet dan empuk?"
               className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
             />
           </div>
@@ -189,7 +189,7 @@ export const FaqModal: React.FC<FaqModalProps> = ({
                 maxLength={30}
                 value={badge}
                 onChange={(e) => setBadge(e.target.value)}
-                placeholder="Garansi Keaslian"
+                placeholder="Info Produk & Kemasan"
                 className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
               />
             </div>

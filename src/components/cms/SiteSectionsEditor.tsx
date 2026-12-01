@@ -306,6 +306,42 @@ export const HeroAndStrengthsEditor: React.FC = () => {
                     className="w-full h-9 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs"
                   />
                 </div>
+                <div>
+                  <label className="block text-[10.5px] font-semibold uppercase text-[#52605A] mb-1">
+                    Rating Showcase
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={10}
+                    value={hero.showcaseRating}
+                    onChange={(e) => setHero({ ...hero, showcaseRating: e.target.value })}
+                    className="w-full h-9 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10.5px] font-semibold uppercase text-[#52605A] mb-1">
+                    Label Jumlah Ulasan
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={15}
+                    value={hero.showcaseReviewCount}
+                    onChange={(e) => setHero({ ...hero, showcaseReviewCount: e.target.value })}
+                    className="w-full h-9 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs"
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="block text-[10.5px] font-semibold uppercase text-[#52605A] mb-1">
+                    Deskripsi Kartu Showcase Hero
+                  </label>
+                  <textarea
+                    rows={2}
+                    maxLength={180}
+                    value={hero.showcaseDescription}
+                    onChange={(e) => setHero({ ...hero, showcaseDescription: e.target.value })}
+                    className="w-full p-2.5 bg-[#F8FAF9] border border-[#E2E8E5] text-xs"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -675,6 +711,42 @@ export const StepsAndCtaEditor: React.FC = () => {
               className="w-full h-9 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs"
             />
           </div>
+          <div className="sm:col-span-2">
+            <label className="block text-[10.5px] font-semibold uppercase text-[#52605A] mb-1">
+              Deskripsi Kartu Peta Toko
+            </label>
+            <input
+              type="text"
+              maxLength={140}
+              value={finalCta.mapCardDesc}
+              onChange={(e) => setFinalCta({ ...finalCta, mapCardDesc: e.target.value })}
+              className="w-full h-9 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs"
+            />
+          </div>
+          <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {([0, 1, 2] as const).map((idx) => (
+              <div key={idx}>
+                <label className="block text-[10.5px] font-semibold uppercase text-[#52605A] mb-1">
+                  Poin Jaminan #{idx + 1}
+                </label>
+                <input
+                  type="text"
+                  maxLength={35}
+                  value={finalCta.guarantees[idx] || ''}
+                  onChange={(e) => {
+                    const next: [string, string, string] = [
+                      finalCta.guarantees[0] || '',
+                      finalCta.guarantees[1] || '',
+                      finalCta.guarantees[2] || '',
+                    ];
+                    next[idx] = e.target.value;
+                    setFinalCta({ ...finalCta, guarantees: next });
+                  }}
+                  className="w-full h-9 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs"
+                />
+              </div>
+            ))}
+          </div>
         </div>
       </SectionFormCard>
 
@@ -758,6 +830,42 @@ export const StepsAndCtaEditor: React.FC = () => {
               className="w-full h-9 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs"
             />
           </div>
+          <div className="sm:col-span-2">
+            <label className="block text-[10.5px] font-semibold uppercase text-[#52605A] mb-1">
+              Subjudul Grosir / Partai Besar
+            </label>
+            <input
+              type="text"
+              maxLength={140}
+              value={headers.wholesaleSubtitle}
+              onChange={(e) => setHeaders({ ...headers, wholesaleSubtitle: e.target.value })}
+              className="w-full h-9 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs"
+            />
+          </div>
+          <div>
+            <label className="block text-[10.5px] font-semibold uppercase text-[#52605A] mb-1">
+              Subjudul Section Testimoni
+            </label>
+            <input
+              type="text"
+              maxLength={120}
+              value={headers.testimonialSubtitle}
+              onChange={(e) => setHeaders({ ...headers, testimonialSubtitle: e.target.value })}
+              className="w-full h-9 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs"
+            />
+          </div>
+          <div>
+            <label className="block text-[10.5px] font-semibold uppercase text-[#52605A] mb-1">
+              Subjudul Section FAQ
+            </label>
+            <input
+              type="text"
+              maxLength={120}
+              value={headers.faqSubtitle}
+              onChange={(e) => setHeaders({ ...headers, faqSubtitle: e.target.value })}
+              className="w-full h-9 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs"
+            />
+          </div>
         </div>
       </SectionFormCard>
     </div>
@@ -825,7 +933,7 @@ export const GeneralContactEditor: React.FC = () => {
 
           <div>
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
-              Email Resmi Toko
+              Email Toko
             </label>
             <input
               type="email"
@@ -927,7 +1035,7 @@ export const GeneralContactEditor: React.FC = () => {
 
           <div>
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
-              Badge Garansi Footer
+              Badge Kepercayaan Footer
             </label>
             <input
               type="text"
@@ -947,6 +1055,19 @@ export const GeneralContactEditor: React.FC = () => {
               maxLength={80}
               value={general.copyrightText}
               onChange={(e) => setGeneral({ ...general, copyrightText: e.target.value })}
+              className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1">
+              Catatan Penyimpanan Footer
+            </label>
+            <input
+              type="text"
+              maxLength={140}
+              value={general.footerStorageNote}
+              onChange={(e) => setGeneral({ ...general, footerStorageNote: e.target.value })}
               className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm"
             />
           </div>

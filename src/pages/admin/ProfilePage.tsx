@@ -208,7 +208,7 @@ export const ProfilePage: React.FC = () => {
                     htmlFor="profile-branch"
                     className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1.5"
                   >
-                    Nama Outlet / Cabang
+                    Nama Toko
                   </label>
                   <div className="relative">
                     <Building2 className="w-4 h-4 text-[#7E8E87] absolute left-3 top-1/2 -translate-y-1/2" />

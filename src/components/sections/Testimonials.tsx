@@ -43,7 +43,7 @@ export const Testimonials: React.FC = () => {
                 </div>
                 <span className="text-label-code text-[#3A6B5C] flex items-center gap-1 font-semibold">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  Verified Order
+                  Ulasan Pelanggan
                 </span>
               </div>
 

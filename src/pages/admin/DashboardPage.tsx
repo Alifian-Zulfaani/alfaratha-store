@@ -285,14 +285,14 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Warehouse Health, Stock Alerts & Shrinkage */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="lg:col-span-5 min-w-0 space-y-4">
           {/* Asset Valuation Strip */}
           <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.03)]">
             <div className="flex items-center justify-between pb-2.5 border-b border-[#E2E8E5] mb-3">
               <div className="flex items-center gap-2">
                 <Package className="w-4 h-4 text-[#3A6B5C]" />
                 <h2 className="font-headline text-sm font-semibold text-[#18221E]">
-                  Kesehatan Aset Gudang Saat Ini
+                  Ringkasan Nilai Stok Saat Ini
                 </h2>
               </div>
               <span className="text-[11px] font-mono text-[#52605A]">

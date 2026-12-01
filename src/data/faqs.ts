@@ -3,32 +3,32 @@ import { FAQItem } from '../types';
 export const FAQS_DATA: FAQItem[] = [
   {
     id: 'faq-1',
-    question: 'Apakah Air Zamzam dan Kurma Ajwa di Alfaratha Store dijamin asli?',
-    badge: 'Garansi Keaslian',
-    answer: 'Ya, 100% dijamin asli. Kurma Ajwa kami diimpor langsung dari Madinah Al-Munawwarah dengan sertifikat karantina resmi. Untuk Air Zamzam, kami menyediakan galon 5 liter berbarcode resmi King Abdullah Zamzam Project (Bandara Jeddah) yang bisa Anda cek keaslian mineralnya melalui alat uji TDS air mineral.',
+    question: 'Bagaimana kualitas Air Zamzam dan Kurma Ajwa di Alfaratha Store?',
+    badge: 'Informasi Produk',
+    answer: 'Kami memilih kurma dan oleh-oleh khas Timur Tengah dari pemasok terpercaya dengan stok yang rutin diperbarui dan disimpan di tempat sejuk. Air Zamzam dikemas rapi dan tertutup rapat sehingga praktis dan aman untuk dibagikan.',
   },
   {
     id: 'faq-2',
     question: 'Berapa minimal pemesanan untuk paket dus oleh-oleh haji & umroh?',
     badge: 'Fleksibel',
-    answer: 'Untuk Paket Satuan (Eceran), tidak ada batas minimum pemesanan—Anda bisa memesan mulai dari 1 dus untuk mencicipi kualitasnya terlebih dahulu. Untuk mendapatkan Harga Khusus Jamaah (Hemat hingga 20%), minimal pemesanan adalah 20 dus dengan bebas mix varian paket.',
+    answer: 'Untuk Paket Satuan (Eceran), Anda bisa memesan mulai dari 1 dus. Untuk mendapatkan Harga Paket Jamaah (lebih hemat), minimal pemesanan adalah 20 dus dan boleh campur varian paket sesuai kebutuhan.',
   },
   {
     id: 'faq-3',
     question: 'Apakah bisa request kartu ucapan dengan nama jamaah di dalam paket dus?',
     badge: 'Gratis Desain',
-    answer: 'Tentu bisa! Untuk pemesanan Paket Madinah dan Paket Sultan (atau minimal 20 dus pada Paket Barokah), kami memberikan fasilitas GRATIS cetak kartu ucapan eksklusif berisikan nama jamaah, foto (opsional), serta doa selamat datang & haji/umroh mabrur.',
+    answer: 'Bisa! Untuk pemesanan Paket Madinah, Paket Sultan, atau minimal 20 dus pada Paket Barokah, kami membantu mencetak kartu ucapan bertuliskan nama jamaah serta doa selamat datang & haji/umroh mabrur.',
   },
   {
     id: 'faq-4',
-    question: 'Bagaimana sistem pengiriman agar kurma tidak rusak atau meleleh di perjalanan?',
-    badge: 'Pengemasan Aman',
-    answer: 'Semua kurma kami disimpan di ruang sejuk sebelum pengiriman. Untuk pengiriman luar kota, kami menggunakan packing kardus tebal khusus, bubble wrap berlapis, serta opsi ice-gel untuk kurma basah (Sukkari Rutob). Kami juga memberikan garansi ganti baru jika barang tiba dalam kondisi rusak.',
+    question: 'Bagaimana pengemasan saat pengiriman agar kurma dan dus tetap aman?',
+    badge: 'Pengemasan Rapi',
+    answer: 'Semua kurma disimpan di tempat sejuk sebelum dikemas. Untuk pengiriman luar kota, kami membungkusnya dengan kardus tebal dan bubble wrap agar dus tidak mudah penyok selama perjalanan.',
   },
   {
     id: 'faq-5',
-    question: 'Apakah melayani pembelian grosir untuk reseller atau persiapan takjil Ramadhan?',
-    badge: 'Grosir & Reseller',
-    answer: 'Ya, kami melayani suplai grosir kartonan (box 5kg, 10kg, hingga tonase) untuk reseller, yayasan masjid, pondok pesantren, dan event Ramadhan dengan harga distributor resmi. Silakan hubungi admin WhatsApp kami untuk mendapatkan katalog pricelist grosir terlengkap.',
+    question: 'Apakah bisa memesan paket atau stok kurma dalam jumlah banyak untuk acara?',
+    badge: 'Pesanan Banyak',
+    answer: 'Ya, kami melayani pemesanan jumlah banyak untuk acara pengajian, tasyakuran, takjil Ramadhan, maupun kebutuhan keluarga besar. Silakan hubungi admin WhatsApp kami untuk diskusi stok dan penawaran harga terbaik.',
   },
 ];

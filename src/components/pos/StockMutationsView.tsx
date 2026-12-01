@@ -227,7 +227,7 @@ export const StockMutationsView: React.FC<StockMutationsViewProps> = ({
             <p className="text-[11px] text-[#52605A] mt-1">
               {hasActiveFilter
                 ? 'Jumlah mutasi sesuai filter aktif'
-                : 'Audit otomatis transaksi POS & penyesuaian gudang'}
+                : 'Audit otomatis transaksi POS & penyesuaian stok'}
             </p>
           </div>
         </div>
@@ -295,7 +295,7 @@ export const StockMutationsView: React.FC<StockMutationsViewProps> = ({
                 {kpis.todayCount}
               </span>
               <span className="text-xs text-[#52605A] font-medium">
-                {kpis.todayPosCount} POS • {kpis.todayWarehouseCount} Gudang
+                {kpis.todayPosCount} POS • {kpis.todayWarehouseCount} Penyesuaian
               </span>
             </div>
             <p className="text-[11px] text-[#52605A] mt-1">

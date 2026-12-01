@@ -75,7 +75,7 @@ export const LoginPage: React.FC = () => {
 
         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#E6EFEA] text-[#2C5246] text-[11px] font-semibold">
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span>Internal POS &amp; Gudang</span>
+          <span>Internal POS &amp; Inventori</span>
         </div>
       </div>
 
@@ -192,7 +192,7 @@ export const LoginPage: React.FC = () => {
 
       {/* Bottom Legal */}
       <footer className="text-center text-xs text-[#52605A] pb-2">
-        © {new Date().getFullYear()} Alfaratha Store • Pusat Kurma &amp; Oleh-Oleh Haji Umroh
+        © {new Date().getFullYear()} Alfaratha Store • Kurma Pilihan &amp; Oleh-Oleh Haji Umroh
       </footer>
     </div>
   );
