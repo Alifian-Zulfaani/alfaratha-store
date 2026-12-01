@@ -542,8 +542,11 @@ export const PosTerminalPage: React.FC = () => {
                         <img
                           src={item.imageUrl}
                           alt={item.name}
+                          width={240}
+                          height={128}
                           loading="lazy"
-                          className="w-full h-full object-cover"
+                          decoding="async"
+                          className="w-full h-28 sm:h-32 object-cover"
                         />
                         {item.badgeText && (
                           <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 bg-[#18221E] text-white text-[9.5px] font-semibold uppercase tracking-wider">

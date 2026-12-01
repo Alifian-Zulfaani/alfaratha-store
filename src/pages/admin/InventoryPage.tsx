@@ -572,6 +572,9 @@ export const InventoryPage: React.FC = () => {
                           <img
                             src={product.imageUrl}
                             alt={product.name}
+                            width={40}
+                            height={40}
+                            decoding="async"
                             className="w-10 h-10 object-cover border border-[#E2E8E5] shrink-0 bg-[#F1F5F3]"
                           />
                           <div className="min-w-0 max-w-[175px]">

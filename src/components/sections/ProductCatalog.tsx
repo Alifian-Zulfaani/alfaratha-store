@@ -132,14 +132,14 @@ export const ProductCatalog: React.FC = () => {
                   )}
                 </div>
 
-                {/* Product Image: Proportional Height on Desktop to prevent massive cards */}
-                <div className="relative w-full aspect-[16/11] max-h-[190px] xl:max-h-[175px] bg-[#F1F5F3] overflow-hidden border-b border-[#E2E8E5] shrink-0">
+                {/* Product Image: Explicit height avoids lazy-image CLS warnings */}
+                <div className="relative w-full h-[175px] sm:h-[190px] xl:h-[175px] bg-[#F1F5F3] overflow-hidden border-b border-[#E2E8E5] shrink-0">
                   <img
                     src={product.imageUrl}
                     alt={product.name}
                     width={280}
-                    height={190}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    height={175}
+                    className="w-full h-[175px] sm:h-[190px] xl:h-[175px] object-cover transition-transform duration-300 group-hover:scale-105"
                     loading="lazy"
                     decoding="async"
                   />

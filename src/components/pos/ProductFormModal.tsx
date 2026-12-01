@@ -388,6 +388,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                       <img
                         src={selectedParent.imageUrl}
                         alt={selectedParent.name}
+                        width={44}
+                        height={44}
+                        decoding="async"
                         className="w-11 h-11 object-cover border border-[#E2E8E5] bg-[#F1F5F3] shrink-0"
                       />
                       <div className="min-w-0">
