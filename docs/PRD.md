@@ -1,94 +1,82 @@
 # Product Requirements Document (PRD) — Alfaratha Store Landing Page
 
-## 1. Ringkasan Produk & Identitas Brand
+## 1. Ringkasan Produk, Positioning & Identitas Brand
 
 - **Nama Brand:** Alfaratha Store
-- **Bidang Usaha:** Pusat Kurma Premium, Kismis, Kacang Arab, Air Zamzam, dan Perlengkapan/Oleh-Oleh Haji & Umroh Lengkap.
-- **Tagline Utama:** _"Keberkahan Tanah Suci, Hadir Hangat di Setiap Sajian & Buah Tangan Anda."_
+- **Bidang Usaha:** Toko Kurma Pilihan, Kismis, Kacang Arab, Air Zamzam, Cokelat & Paket Oleh-Oleh Haji & Umroh (skala 1 toko).
+- **Prinsip Copywriting (Jujur & Tidak Overclaim):**
+  - Seluruh teks menonjolkan keunggulan nyata toko: seleksi produk pilihan yang rapi, penyimpanan sejuk & higienis, kemasan siap bagi, dan respons admin yang ramah serta cepat.
+  - **Dilarang** memasang klaim yang tidak sesuai skala atau belum terverifikasi, seperti `"Pusat Kurma"`, `"100% Impor Resmi"`, `"Cold Storage 4°C"`, `"sertifikat karantina resmi"`, `"10.000+ Paket"`, `"Grade Super"` pada semua item non-grade, `"Garansi 100% Asli Madinah & Makkah"`, atau `"Lokasi Gudang"`.
+- **Kontak Toko Aktif:** WhatsApp `6281554431137` (`+62 815-5443-1137`), Email `admin@alfaratha.store`, Jam Operasional `Senin – Minggu: 07:30 – 22:00 WIB`, lokasi Google Maps toko (`Alfaratha Kurma`).
 - **Target Audiens:**
-  1. Jamaah Haji & Umroh (dan keluarga jamaah) yang mencari paket oleh-oleh praktis tanpa repot membawa beban berlebih di bagasi.
-  2. Konsumen harian & keluarga Muslim yang mencari kurma premium (Ajwa, Sukkari, Medjool, Khalas) untuk konsumsi sehat maupun stok bulan Ramadhan.
-  3. Reseller / pembeli grosir paket hampers & suvenir pengajian/syukuran.
-- **Tujuan Utama (Primary Goal):** Mengonversi pengunjung menjadi pembeli langsung melalui **Pemesanan via WhatsApp (dengan format order otomatis)** serta pengunduhan **Katalog Harga Grosir & Eceran**.
+  1. Jamaah Haji & Umroh (serta keluarga jamaah) yang mencari paket oleh-oleh praktis tanpa repot membawa beban berlebih di bagasi.
+  2. Konsumen harian & keluarga Muslim yang mencari kurma, madu, kismis, dan camilan Timur Tengah untuk konsumsi rutin maupun bulan Ramadhan.
+  3. Pemesan paket dalam jumlah banyak untuk acara pengajian, takjil masjid, atau tasyakuran keluarga.
+- **Tujuan Utama (Primary Goal):** Mengonversi pengunjung menjadi pembeli langsung melalui **WhatsApp Order Otomatis** (`src/utils/whatsapp.ts`) serta konsultasi jadwal kirim atau pemesanan paket custom.
 
-## 2. Arsitektur Halaman & Section (Top-to-Bottom)
+## 2. Sumber Data & CMS
 
-### 1. Sticky Glassmorphic Navbar
+- Seluruh konten dinamis Landing Page dimuat dari **Supabase PostgreSQL** (`public.products`, `public.product_variants`, `public.package_bundles`, `public.testimonials`, `public.faqs`, dan `public.site_contents`) melalui `StoreContext.tsx` & `cmsApi.ts`.
+- Tersedia fallback lokal bersih di `src/data/` (`cmsDefaults.ts`, `products.ts`, `packages.ts`, `testimonials.ts`, `faqs.ts`) apabila data belum termuat dari backend.
+- Pengelolaan konten Landing Page dilakukan oleh staff melalui menu `/admin/cms` dan `/admin/inventory`.
 
-- **Kiri:** Logo & Wordmark **Alfaratha Store** (dengan ikon aksen bulan sabit/kurma minimalis).
-- **Tengah:** Link navigasi halus: `Katalog Produk`, `Paket Oleh-Oleh`, `Keunggulan`, `Testimoni`, `FAQ`.
-- **Kanan:** Tombol CTA utama _"Pesan via WhatsApp"_ (dengan ikon WhatsApp + indikator status _Fast Response_).
-- **Mobile:** Hamburger menu dengan slide-down drawer yang rapi dan tombol CTA tetap mudah dijangkau jempol.
+## 3. Arsitektur Halaman & Urutan Section (`src/pages/LandingPage.tsx`)
 
-### 2. Hero Section (Above the Fold)
+Untuk menjaga performa initial load tetap ringan, bagian di bawah *fold* (`PackageBundles`, `BentoAdvantages`, `OrderSteps`, `Testimonials`, `FAQSection`, `FinalCTA`, `Footer`, `FloatingActions`) dimuat secara *lazy* saat pengguna berinteraksi (scroll/sentuh/gerak mouse/keyboard atau fallback 6 detik).
 
-- **Badge Pengumuman:** _"100% Asli Timur Tengah • Siap Kirim Seluruh Indonesia"_
-- **Headline (H1):** _"Sedia Kurma Pilihan & Oleh-Oleh Haji Umroh Lengkap Tanpa Repot."_
-- **Sub-headline:** _"Dari Kurma Ajwa Madinah, Kismis Golden, Air Zamzam asli, hingga paket dus oleh-oleh siap bagi. Dikemas higienis, segar dari penyimpanan cold-storage, dan siap antar ke rumah Anda."_
+### 1. Sticky Glassmorphic Navbar (`src/components/layout/Navbar.tsx`)
+- **Kiri:** Logo emblem `BrandLogo` (`logo-mark.webp`) & wordmark **Alfaratha Store**.
+- **Tengah (Desktop):** Link scroll halus: `Katalog Kurma`, `Paket Oleh-Oleh`, `Keunggulan`, `Testimoni & FAQ`.
+- **Kanan:** Tombol CTA _"Konsultasi via WA"_ (`Tanya WA` di layar sempit) + tombol hamburger menu di mobile.
+- **Mobile Drawer:** Daftar navigasi, tombol penuh _"Chat CS Alfaratha via WhatsApp"_, dan strip ringkas `"Stok Segar & Higienis"` / `"Kualitas Pilihan & Rapi"`.
+
+### 2. Hero Section (`src/components/sections/HeroSection.tsx`)
+- **Badge Atas (dari CMS `hero.badgeText`):** mis. `"Kurma Pilihan & Oleh-Oleh Haji Umroh • Siap Kirim"`.
+- **Headline (H1) & Sub-headline:** Judul utama & deskripsi yang menekankan kurma pilihan, paket suvenir siap bagi, penyimpanan sejuk, dan kemasan rapi.
 - **Dual CTA:**
-  - **Primary CTA:** _"Lihat Katalog & Harga"_ (scroll halus ke section katalog).
-  - **Secondary CTA:** _"Konsultasi Paket via WA"_ (membuka modal/link WhatsApp dengan pesan sapaan otomatis).
-- **Hero Visual:** Kartu showcase produk unggulan (Kurma Ajwa & Paket Oleh-Oleh Eksklusif) dilengkapi floating trust badges (_"Garansi Keaslian"_, _"Pengiriman Aman & Cepat"_, _"Bisa Grosir & Eceran"_).
+  - **Primary CTA:** `"Lihat Katalog & Harga"` (scroll ke `#katalog-produk`).
+  - **Secondary CTA:** `"Konsultasi Paket via WA"` (mengisi pesan otomatis dari `hero.secondaryCtaMessage`).
+- **Micro Proof Line (3 poin dari CMS):** mis. `Penyimpanan Sejuk`, `Kemasan Rapi & Aman`, `Pengiriman Terjadwal`.
+- **Showcase Card Kanan:** Foto `/images/ajwa.webp` (`loading="eager"`, `fetchPriority="high"`), badge kiri (`PILIHAN JAMAAH`), status kanan (`STOK SEGAR`), pin lokasi (`Madinah Al-Munawwarah`), rating & label favorit (`4.9` `(Pilihan Favorit)`), harga mulai per dus, dan CTA `"Lihat Opsi Dus"`.
 
-### 3. Trust Metrics / Social Proof Bar
+### 3. Trust Metrics Bar (`src/components/sections/TrustMetrics.tsx`)
+- Grid 4 kartu simetris (`2×2` di mobile, 4 kolom di desktop) dari `site_contents.trustMetrics`:
+  1. `CURASI PILIHAN` — *Kualitas Terjaga*
+  2. `SIAP BAGI` — *Kemasan Praktis*
+  3. `PENYIMPANAN SEJUK` — *Tetap Empuk & Segar*
+  4. `BEBAS BAGASI` — *0 kg Beban Koper*
 
-- Deretan 4 indikator kepercayaan dalam grid rapi:
-  - **100% Produk Original** (Impor resmi dari Madinah, Makkah & Timur Tengah)
-  - **10.000+ Paket Terkirim** (Dipercaya jamaah & keluarga di seluruh Indonesia)
-  - **Penyimpanan Cold-Storage** (Menjaga kesegaran, kelembutan & rasa alami kurma)
-  - **Layanan Packing Siap Bagi** (Praktis untuk suvenir jamaah haji & umroh)
+### 4. Katalog Produk Pilihan (`src/components/sections/ProductCatalog.tsx`)
+- **Filter Kategori Retail:** `Semua Produk`, `Kurma Premium`, `Kacang & Kismis`, `Cokelat & Suvenir`, `Air Zamzam & Herbal`.
+- **Layout Kartu:** Swipe carousel di mobile dan grid hingga `4` kolom (`xl:grid-cols-4`) di desktop.
+- **Isi Kartu Produk:**
+  - Header kartu: `badgeText` produk dari DB (fallback `"PILIHAN TOKO"`) + badge stok real-time (`Stok Tersedia`, `Sisa X Unit`, atau `Stok Habis` tersinkron dengan inventori POS).
+  - Gambar berdimensi eksplisit (`h-[175px] sm:h-[190px] xl:h-[175px]`, `loading="lazy"`) + pin asal (`product.origin`).
+  - Baris rating (`product.rating` + `product.reviewsCount`) + status ketersediaan (`Siap Kirim` / `Stok Kosong`).
+  - Pemilih varian kemasan (`250g`, `500g`, `1kg`, `Galon 5L`, dll.) beserta harga yang berubah dinamis + tombol pesan via WhatsApp per varian.
+- **Strip Konsultasi Jumlah Banyak:** Banner di bawah katalog untuk kebutuhan acara pengajian, takjil masjid, dan tasyakuran.
 
-### 4. Katalog Kategori Produk (Interactive Filter Tabs)
+### 5. Paket Oleh-Oleh Haji & Umroh (`src/components/sections/PackageBundles.tsx`)
+- Toggle mode harga: **Paket Satuan (Eceran)** vs **Paket Jamaah (Min. 20 Dus)**.
+- Menampilkan paket aktif dari tabel `package_bundles` (`Paket Barokah`, `Paket Madinah`, `Paket Sultan VIP`) berisi harga satuan/paket, deskripsi box, daftar isi, poin keunggulan, dan CTA WhatsApp yang mengisi tipe & estimasi paket otomatis.
+- Dilengkapi catatan jadwal kirim sebelum kepulangan jamaah (H-2).
 
-- Filter kategori interaktif: `Semua Produk`, `Kurma Premium`, `Kismis & Kacang`, `Air Zamzam & Herbal`, `Paket Oleh-Oleh`.
-- Grid kartu produk modern (3 kolom di Desktop, 2 kolom di Tablet, 1 kolom di Mobile). Setiap kartu memuat:
-  - Visual/ilustrasi produk + Badge status (_Best Seller_, _Favorit Jamaah_, _Stok Terbatas_).
-  - Nama produk (misal: _Kurma Ajwa Aliyah Madinah_, _Kurma Sukkari Al-Qassim_, _Kismis Golden Jumbo_, _Kacang Arab Panggang_, _Air Zamzam Galon 5L_, _Tasbih & Sajadah Travel_).
-  - Pilihan kemasan/berat (misal: `250g`, `500g`, `1kg`, `1 Dus`) & estimasi harga.
-  - Tombol langsung _"Pesan Produk Ini"_ yang otomatis mengisi nama produk ke dalam format chat WhatsApp.
+### 6. Keunggulan & Cara Pemesanan (`BentoAdvantages.tsx` & `OrderSteps.tsx`)
+- **Bento Grid (`#standar-mutu`):** 4 kartu keunggulan (`Penyimpanan Sejuk`, `0 Kg Koper`, `Fleksibel Budget` dengan tombol konsultasi WA langsung, dan `Packing Rapi`).
+- **3-Step Flow (`#alur-pemesanan`):** 3 langkah sederhana (`Pilih Katalog atau Paket Dus` → `Konfirmasi Jadwal via WhatsApp` → `Pengiriman Aman ke Rumah Anda`) disertai badge jam layanan admin.
 
-### 5. Keunggulan Alfaratha Store (Bento Grid Layout)
+### 7. Testimoni & FAQ (`src/components/sections/Testimonials.tsx` & `FAQSection.tsx`)
+- Ditampilkan dalam section terpadu `#faq-testimoni` (`grid-cols-1 lg:grid-cols-12`):
+  - **Kolom Kiri (`lg:col-span-5`):** Menampilkan `2` testimoni teratas yang berstatus `is_published = true` lengkap dengan rating bintang, badge `"Ulasan Pelanggan"`, kutipan, nama, peran, dan kota.
+  - **Kolom Kanan (`lg:col-span-7`):** Accordion interaktif berisi hingga `4` FAQ teratas yang berstatus `is_published = true`, disertai CTA pertanyaan lanjutan via WhatsApp.
 
-- Layout **Bento Grid** asimetris (4 kartu) yang menjelaskan alasan memilih Alfaratha Store:
-  1. **Kualitas Kurma Terjaga (Cold Storage):** Kurma disimpan pada suhu ideal sehingga daging buah tetap lembut, tidak kering, dan bebas kutu.
-  2. **Praktis Tanpa Beban Bagasi:** Jamaah bisa fokus beribadah di Tanah Suci; urusan oleh-oleh kami siapkan dan kirim tepat waktu saat kepulangan.
-  3. **Custom Paket Sesuai Budget:** Bebas pilih kombinasi isi dus oleh-oleh (kurma, kismis, kacang arab, cokelat kerikil, air zamzam botol mini).
-  4. **Pengiriman Aman Bergaransi:** Menggunakan kardus tebal, bubble wrap berlapis, dan garansi ganti baru jika kemasan rusak saat pengiriman.
+### 8. Final CTA, Footer & Floating Actions (`FinalCTA.tsx`, `Footer.tsx`, `FloatingActions.tsx`)
+- **Final CTA:** Ajakan pemesanan, 3 poin jaminan realistis (`Respon Ramah & Cepat`, `Kemasan Rapi & Higienis`, `Nota Pesanan Jelas`), tombol WhatsApp & Google Maps, serta kartu Google Maps interaktif yang hanya memuat `<iframe>` saat tombol diklik (*zero initial third-party blocking*).
+- **Footer (`#18221E`):** Logo `BrandLogo` (`surface="dark"`), tagline & badge kepercayaan dari CMS, navigasi anchor, jam operasional + link `"Lokasi Toko di Google Maps ↗"`, kontak WA/email, hak cipta, tautan `"Standar Mutu"`, `"Paket Oleh-Oleh"`, `"Alur Pengiriman"`, serta `"Login Staff"` menuju `/login`.
+- **FloatingActions:** Tombol scroll-to-top + tombol WhatsApp mengambang di pojok kanan bawah.
 
-### 6. Paket Oleh-Oleh Haji & Umroh (Bundling Tiers)
+## 4. Non-Functional & SEO/Deployment Requirements
 
-- Toggle interaktif: **Paket Satuan (Eceran)** vs **Paket Jamaah (Min. 20 Dus — Hemat s/d 20%)**.
-- 3 Pilihan Paket Bundling siap bagi:
-  - **Paket Barokah (Ekonomis):** Dus tenteng eksklusif berisi Kurma Khalas, Kismis Kuning, Kacang Arab, dan Air Zamzam 80ml.
-  - **Paket Madinah (Best Seller — Highlighted):** Box premium motif Islami berisi Kurma Sukkari/Ajwa, Kismis Golden, Cokelat Kerikil, Kacang Pistachio, dan Air Zamzam 80ml + kartu ucapan custom nama jamaah.
-  - **Paket Sultan / VIP:** Hampers eksklusif berisi Kurma Ajwa VIP, Kacang Almond/Pistachio, Madu Yaman/Kashmir, Sajadah Travel, dan Tasbih Kayu Kokka.
-
-### 7. Cara Pemesanan Mudah (3-Step Flow)
-
-- **Langkah 1 — Pilih Produk atau Paket:** Tentukan jenis kurma, camilan Timur Tengah, atau paket dus oleh-oleh sesuai kebutuhan.
-- **Langkah 2 — Konfirmasi via WhatsApp:** Tim admin kami membantu menghitung total pesanan, opsi kartu ucapan custom, dan ongkos kirim termurah.
-- **Langkah 3 — Dikemas & Dikirim ke Rumah:** Pesanan dikemas rapi secara higienis dan dikirim langsung ke alamat Anda atau keluarga.
-
-### 8. Testimoni Pelanggan & Jamaah
-
-- Grid 3 kolom berisi ulasan autentik dari pembeli kurma harian, keluarga jamaah umroh, hingga panitia pengajian yang memesan paket dalam jumlah besar.
-
-### 9. FAQ Accordion
-
-- Pertanyaan yang sering diajukan:
-  1. _Apakah Air Zamzam dan Kurma Ajwa di Alfaratha Store dijamin asli?_
-  2. _Berapa minimal pemesanan untuk paket dus oleh-oleh haji/umroh?_
-  3. _Apakah bisa request kartu ucapan dengan nama jamaah di dalam paket?_
-  4. _Bagaimana sistem pengiriman agar kurma tidak rusak atau meleleh di jalan?_
-  5. _Apakah melayani pembelian grosir untuk reseller atau acara Ramadhan?_
-
-### 10. Final CTA Banner & Footer
-
-- **CTA Banner:** Ajakan hangat untuk konsultasi stok & pemesanan sebelum keberangkatan/kepulangan ibadah atau menyambut Ramadhan.
-- **Footer:** Informasi toko Alfaratha Store, jam operasional admin, alamat/area pengiriman, tautan cepat katalog, dan tombol WhatsApp langsung.
-
-## 3. Non-Functional Requirements
-
-- **Interaktivitas WhatsApp Dinamis:** Buat helper function `generateWhatsAppUrl(productName, variant)` dengan nomor placeholder yang mudah diganti (`6281234567890`) dan pesan terformat rapi dalam Bahasa Indonesia.
-- **Performa & Responsivitas:** Optimal di semua ukuran layar (`375px` hingga `1440px`), gambar/ilustrasi menggunakan aspect-ratio tetap agar tidak terjadi Cumulative Layout Shift (CLS).
-- **Aksesibilitas:** Semantic HTML5, kontras teks tajam, dan dukungan navigasi keyboard.
+- **WhatsApp Helper (`src/utils/whatsapp.ts`):** Menerima parameter toko dinamis dari `site_contents.general` (default `6281554431137`) dengan template pesan Bahasa Indonesia untuk order satuan, paket dus, atau konsultasi umum.
+- **SPA Routing & Build (`vercel.json` & `vite.config.ts`):** `vercel.json` mengatur rewrite `/(.*) -> /index.html` agar akses langsung/refresh route SPA tidak `404`; `vite.config.ts` meng-inline bundle CSS lokal tanpa menghapus stylesheet Google Fonts (`Epilogue` & `Inter`).
+- **Responsivitas & Performa:** Optimal pada `375px` hingga `1440px` tanpa horizontal page overflow; dimensi gambar eksplisit untuk menekan CLS; asset gambar di `/images/` menggunakan format `.webp`.
