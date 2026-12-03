@@ -70,8 +70,8 @@ export const PackageBundles: React.FC = () => {
           </span>
         </div>
 
-        {/* Pricing Tier Cards: Perfectly Proportioned 3-Col Layout on Desktop */}
-        <div className="flex lg:grid lg:grid-cols-3 gap-4 lg:gap-5 items-stretch overflow-x-auto snap-x snap-mandatory scrollbar-none pt-5 pb-5 -mx-4 px-4 sm:mx-0 sm:px-0">
+        {/* Pricing Tier Cards: Uniform Height Carousel on Mobile, Full-Column 3-Col Grid on Desktop */}
+        <div className="flex lg:grid lg:grid-cols-3 gap-4 lg:gap-6 items-stretch overflow-x-auto lg:overflow-visible snap-x snap-mandatory scrollbar-none pt-6 pb-5 -mx-4 px-4 sm:mx-0 sm:px-0">
           {visibleBundles.map((pkg) => {
             const currentPrice = isBulk ? pkg.bulkPrice : pkg.singlePrice;
             const isFeatured = pkg.isPopular;
@@ -87,7 +87,7 @@ export const PackageBundles: React.FC = () => {
             return (
               <div
                 key={pkg.id}
-                className={`flex flex-col h-full justify-between bg-white p-4 sm:p-5 lg:p-6 relative transition-all duration-200 w-[82vw] max-w-[315px] lg:w-auto shrink-0 snap-center ${
+                className={`self-stretch lg:h-full flex flex-col justify-between bg-white p-4 sm:p-5 lg:p-6 relative transition-all duration-200 w-[82vw] max-w-[315px] lg:w-full lg:max-w-none shrink-0 snap-center ${
                   isFeatured
                     ? 'border-2 border-[#3A6B5C] lg:-translate-y-1.5 shadow-sm'
                     : 'border border-[#E2E8E5] hover:border-[#18221E]'

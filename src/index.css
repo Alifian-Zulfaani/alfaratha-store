@@ -73,10 +73,12 @@
   letter-spacing: 0.02em;
 }
 
-/* Content-Visibility Optimization: Skips offscreen cards rendering during initial paint */
-.product-item {
-  content-visibility: auto;
-  contain-intrinsic-size: 280px 450px;
+/* Content-Visibility Optimization: Skips offscreen desktop grid cards while preserving equal flex heights on mobile carousel */
+@media (min-width: 768px) {
+  .product-item {
+    content-visibility: auto;
+    contain-intrinsic-size: 280px 450px;
+  }
 }
 
 /* Clean POS Receipt Print Isolation */

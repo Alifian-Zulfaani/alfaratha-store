@@ -107,7 +107,7 @@ export const ProductCatalog: React.FC = () => {
             return (
               <div
                 key={product.id}
-                className={`product-item flex flex-col h-full bg-white border border-[#E2E8E5] transition-colors duration-200 hover:border-[#18221E] group w-[76vw] max-w-[280px] md:w-auto shrink-0 snap-center justify-between ${
+                className={`product-item self-stretch md:h-full flex flex-col bg-white border border-[#E2E8E5] transition-colors duration-200 hover:border-[#18221E] group w-[76vw] max-w-[280px] md:w-auto md:max-w-none shrink-0 snap-center ${
                   isOutOfStock ? 'opacity-85' : ''
                 }`}
               >
