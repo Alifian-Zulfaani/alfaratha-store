@@ -63,11 +63,19 @@ import {
   saveSiteSectionInDb,
   saveTestimonialInDb,
 } from '../services/cmsApi';
+import { calculatePosPricing } from '../utils/pricing';
 
-export const DEMO_CREDENTIALS = {
-  email: 'kasir@alfaratha.store',
-  password: 'alfaratha2025',
-} as const;
+const FIXED_GROSIR_VARIANT_IDS = new Set([
+  'pkt-barokah-jamaah',
+  'pkt-madinah-jamaah',
+  'hampers-100pcs',
+  'zamzam-botol-100pcs',
+  'botol-kosong-100pcs',
+  'khalas-10kg',
+  'tunis-5kg-algeria',
+  'mesir-10kg-golden',
+  'mesir-10kg-akram',
+]);
 
 const INITIAL_STOCK_PRESETS: Record<string, { stock: number; minStock: number; sku?: string }> = {
   'ajwa-500g': { stock: 42, minStock: 10, sku: 'KRM-AJW-500' },
@@ -125,12 +133,13 @@ function buildOptimisticProducts(): NormalizedProduct[] {
       return {
         ...v,
         sku: v.sku ?? preset?.sku ?? generateSku(product.id, v.id, idx),
-        costPrice: v.costPrice ?? Math.round(v.price * 0.72),
+        costPrice: 0,
         stock,
         minStock,
         inStock: stock > 0,
         storageLocation: v.storageLocation ?? inferStorageLocation(product.category, v.id),
         expiredDate: v.expiredDate ?? '2027-08-31',
+        isGrosirFixed: Boolean(v.isGrosirFixed) || FIXED_GROSIR_VARIANT_IDS.has(v.id),
       };
     }),
   }));
@@ -198,6 +207,7 @@ interface StoreContextValue {
       minStock: number;
       storageLocation: StorageLocation;
       expiredDate: string;
+      isGrosirFixed?: boolean;
     }
   ) => Promise<ActionResult>;
   deleteProductVariant: (productId: string, variantId: string) => Promise<ActionResult>;
@@ -234,10 +244,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [isCatalogLoading, setIsCatalogLoading] = useState<boolean>(true);
 
   const realtimeTimerRef = useRef<number | null>(null);
+  const isSupervisorRef = useRef<boolean>(false);
+  const canViewStockLogsRef = useRef<boolean>(false);
+  isSupervisorRef.current = currentUser?.role === 'Supervisor';
+  canViewStockLogsRef.current =
+    currentUser?.role === 'Supervisor' || currentUser?.role === 'Admin Gudang';
 
-  const refreshProducts = useCallback(async () => {
+  const refreshProducts = useCallback(async (includeCostPrice = isSupervisorRef.current) => {
     try {
-      const dbProducts = await fetchProductsFromDb();
+      const dbProducts = await fetchProductsFromDb({ includeCostPrice });
       setProducts(dbProducts);
     } catch (err) {
       console.error('Gagal memuat katalog produk dari Supabase:', err);
@@ -263,23 +278,32 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, []);
 
-  const refreshAdminRecords = useCallback(async () => {
-    try {
-      const [dbTransactions, dbLogs] = await Promise.all([
-        fetchTransactionsFromDb(),
-        fetchStockLogsFromDb(),
-      ]);
-      setTransactions(dbTransactions);
-      setStockLogs(dbLogs);
-    } catch (err) {
-      console.error('Gagal memuat transaksi & mutasi stok:', err);
-    }
-  }, []);
+  const refreshAdminRecords = useCallback(
+    async (
+      includeCostPrice = isSupervisorRef.current,
+      includeStockLogs = canViewStockLogsRef.current
+    ) => {
+      try {
+        const [dbTransactions, dbLogs] = await Promise.all([
+          fetchTransactionsFromDb({ includeCostPrice }),
+          includeStockLogs ? fetchStockLogsFromDb() : Promise.resolve<StockLog[]>([]),
+        ]);
+        setTransactions(dbTransactions);
+        setStockLogs(dbLogs);
+      } catch (err) {
+        console.error('Gagal memuat transaksi & mutasi stok:', err);
+      }
+    },
+    []
+  );
 
   const refreshStoreData = useCallback(async () => {
-    await Promise.all([refreshProducts(), refreshCmsContent()]);
+    const canViewCost = currentUser?.role === 'Supervisor';
+    const canViewLogs =
+      currentUser?.role === 'Supervisor' || currentUser?.role === 'Admin Gudang';
+    await Promise.all([refreshProducts(canViewCost), refreshCmsContent()]);
     if (currentUser) {
-      await refreshAdminRecords();
+      await refreshAdminRecords(canViewCost, canViewLogs);
     }
   }, [refreshProducts, refreshCmsContent, refreshAdminRecords, currentUser]);
 
@@ -287,7 +311,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     let active = true;
 
-    void refreshProducts();
+    void refreshProducts(false);
     void refreshCmsContent();
 
     const loadSessionAndProfile = async (userId: string | null) => {
@@ -296,6 +320,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setCurrentUser(null);
         setTransactions([]);
         setStockLogs([]);
+        void refreshProducts(false);
         setIsAuthLoading(false);
         return;
       }
@@ -304,12 +329,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!active) return;
 
       if (profile) {
+        const isSup = profile.role === 'Supervisor';
+        const canLogs = profile.role === 'Supervisor' || profile.role === 'Admin Gudang';
         setCurrentUser(profile);
-        await refreshAdminRecords();
+        await Promise.all([
+          refreshProducts(isSup),
+          refreshAdminRecords(isSup, canLogs),
+        ]);
       } else {
         setCurrentUser(null);
         setTransactions([]);
         setStockLogs([]);
+        void refreshProducts(false);
       }
       if (active) {
         setIsAuthLoading(false);
@@ -328,6 +359,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setCurrentUser(null);
         setTransactions([]);
         setStockLogs([]);
+        void refreshProducts(false);
         setIsAuthLoading(false);
         return;
       }
@@ -354,11 +386,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
       realtimeTimerRef.current = window.setTimeout(() => {
         if (scope === 'catalog') {
-          void refreshProducts();
+          void refreshProducts(isSupervisorRef.current);
         } else if (scope === 'cms') {
           void refreshCmsContent();
         } else {
-          void refreshProducts();
+          void refreshProducts(isSupervisorRef.current);
           if (currentUser) {
             void refreshAdminRecords();
           }
@@ -424,7 +456,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ok: false,
           error:
             error?.message === 'Invalid login credentials'
-              ? 'Email/username atau kata sandi salah. Gunakan tombol "Isi Akun Demo" untuk akses cepat.'
+              ? 'Email/username atau kata sandi salah. Periksa kembali kredensial staff Anda.'
               : error?.message || 'Gagal masuk ke sistem.',
         };
       }
@@ -438,11 +470,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         };
       }
 
+      const isSup = profile.role === 'Supervisor';
+      const canLogs = profile.role === 'Supervisor' || profile.role === 'Admin Gudang';
       setCurrentUser(profile);
-      await refreshAdminRecords();
+      await Promise.all([
+        refreshProducts(isSup),
+        refreshAdminRecords(isSup, canLogs),
+      ]);
       return { ok: true };
     },
-    [refreshAdminRecords]
+    [refreshProducts, refreshAdminRecords]
   );
 
   const logout = useCallback(async () => {
@@ -450,7 +487,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setCurrentUser(null);
     setTransactions([]);
     setStockLogs([]);
-  }, []);
+    void refreshProducts(false);
+  }, [refreshProducts]);
 
   const updateProfile = useCallback(
     async (updates: { name: string; branch: string }): Promise<ActionResult> => {
@@ -475,16 +513,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return { ok: false, error: 'Keranjang belanja masih kosong.' };
       }
 
-      const subtotal = payload.items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
-      const totalQty = payload.items.reduce((sum, i) => sum + i.quantity, 0);
-      const discountRate =
-        payload.pricingMode === 'jamaah' && totalQty >= 1
-          ? totalQty >= 20
-            ? 0.2
-            : 0.15
-          : 0;
-      const discount = Math.round(subtotal * discountRate);
-      const total = Math.max(0, subtotal - discount);
+      const pricing = calculatePosPricing(payload.items, payload.pricingMode);
+      const total = pricing.grandTotal;
 
       if (payload.paymentMethod === 'cash' && payload.cashReceived < total) {
         return {
@@ -566,16 +596,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         minStock: number;
         storageLocation: StorageLocation;
         expiredDate: string;
+        isGrosirFixed?: boolean;
       }
     ): Promise<ActionResult> => {
-      const res = await updateProductVariantInDb(productId, variantId, updates);
+      const res = await updateProductVariantInDb(productId, variantId, updates, {
+        canUpdateCostPrice: currentUser?.role === 'Supervisor',
+      });
       if (!res.ok) {
         return res;
       }
       await refreshProducts();
       return { ok: true };
     },
-    [refreshProducts]
+    [refreshProducts, currentUser?.role]
   );
 
   const deleteProductVariant = useCallback(

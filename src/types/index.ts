@@ -26,6 +26,7 @@ export interface ProductVariant {
   minStock?: number;
   storageLocation?: StorageLocation;
   expiredDate?: string; // e.g. "2027-06-30"
+  isGrosirFixed?: boolean;
 }
 
 export interface NormalizedProductVariant extends ProductVariant {
@@ -35,6 +36,7 @@ export interface NormalizedProductVariant extends ProductVariant {
   minStock: number;
   storageLocation: StorageLocation;
   expiredDate: string;
+  isGrosirFixed: boolean;
 }
 
 export interface Product {
@@ -117,6 +119,7 @@ export interface CartItem {
   costPrice: number;
   quantity: number;
   maxStock: number;
+  isGrosirFixed?: boolean;
 }
 
 export interface TransactionItemSnapshot {
@@ -167,12 +170,14 @@ export interface StockLog {
   staffName: string;
 }
 
+export type StaffRole = 'Kasir' | 'Supervisor' | 'Admin Gudang';
+
 export interface StaffUser {
   id: string;
   username: string;
   email: string;
   name: string;
-  role: 'Kasir' | 'Supervisor' | 'Admin Gudang';
+  role: StaffRole;
   branch: string;
 }
 
@@ -191,6 +196,7 @@ export interface NewProductInput {
   minStock: number;
   storageLocation: StorageLocation;
   expiredDate: string;
+  isGrosirFixed?: boolean;
 }
 
 export interface NewVariantInput {
@@ -203,6 +209,7 @@ export interface NewVariantInput {
   minStock: number;
   storageLocation: StorageLocation;
   expiredDate: string;
+  isGrosirFixed?: boolean;
 }
 
 // ==========================================

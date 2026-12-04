@@ -286,49 +286,61 @@ async function downloadWorkbook(workbook: ExcelJS.Workbook, filename: string): P
   URL.revokeObjectURL(url);
 }
 
+export interface ExcelExportOptions {
+  includeFinancials?: boolean;
+}
+
 export async function exportInventoryToExcel(
   rows: InventoryExcelRow[],
-  storeName = 'Alfaratha Store'
+  storeName = 'Alfaratha Store',
+  options?: ExcelExportOptions
 ): Promise<void> {
+  const includeFinancials = options?.includeFinancials !== false;
   const Excel = await loadExcelJs();
   const workbook = new Excel.Workbook();
   workbook.creator = storeName;
   workbook.created = new Date();
+
+  const columns: ExcelColumnDef<InventoryExcelRow>[] = [
+    { header: 'SKU', key: 'sku', minWidth: 14, value: (r) => r.variant.sku },
+    { header: 'Nama Produk', key: 'name', minWidth: 24, maxWidth: 38, value: (r) => r.product.name },
+    { header: 'Varian Kemasan', key: 'variant', minWidth: 18, maxWidth: 32, value: (r) => r.variant.label },
+    { header: 'Kategori', key: 'category', minWidth: 18, value: (r) => CATEGORY_LABELS[r.product.category] },
+    { header: 'Stok', key: 'stock', minWidth: 10, align: 'right', numFmt: '#,##0', sumFormula: true, value: (r) => r.variant.stock },
+    { header: 'Min. Stok', key: 'minStock', minWidth: 11, align: 'right', numFmt: '#,##0', value: (r) => r.variant.minStock },
+    ...(includeFinancials
+      ? [
+          { header: 'Harga Modal', key: 'costPrice', minWidth: 15, align: 'right' as const, numFmt: '"Rp "#,##0', value: (r: InventoryExcelRow) => r.variant.costPrice },
+          {
+            header: 'Total Nilai Modal',
+            key: 'costValue',
+            minWidth: 18,
+            align: 'right' as const,
+            numFmt: '"Rp "#,##0',
+            sumFormula: true,
+            value: (r: InventoryExcelRow) => r.variant.stock * r.variant.costPrice,
+          },
+        ]
+      : []),
+    { header: 'Harga Jual', key: 'price', minWidth: 15, align: 'right', numFmt: '"Rp "#,##0', value: (r) => r.variant.price },
+    {
+      header: 'Potensi Nilai Jual',
+      key: 'retailValue',
+      minWidth: 18,
+      align: 'right',
+      numFmt: '"Rp "#,##0',
+      sumFormula: true,
+      value: (r) => r.variant.stock * r.variant.price,
+    },
+    { header: 'Expired Date', key: 'expiredDate', minWidth: 14, align: 'center', value: (r) => r.variant.expiredDate },
+  ];
 
   appendStyledTableSheet<InventoryExcelRow>(workbook, {
     sheetName: 'Daftar Stok SKU',
     reportTitle: 'Laporan Stok & Inventori Produk',
     storeName,
     rows,
-    columns: [
-      { header: 'SKU', key: 'sku', minWidth: 14, value: (r) => r.variant.sku },
-      { header: 'Nama Produk', key: 'name', minWidth: 24, maxWidth: 38, value: (r) => r.product.name },
-      { header: 'Varian Kemasan', key: 'variant', minWidth: 18, maxWidth: 32, value: (r) => r.variant.label },
-      { header: 'Kategori', key: 'category', minWidth: 18, value: (r) => CATEGORY_LABELS[r.product.category] },
-      { header: 'Stok', key: 'stock', minWidth: 10, align: 'right', numFmt: '#,##0', sumFormula: true, value: (r) => r.variant.stock },
-      { header: 'Min. Stok', key: 'minStock', minWidth: 11, align: 'right', numFmt: '#,##0', value: (r) => r.variant.minStock },
-      { header: 'Harga Modal', key: 'costPrice', minWidth: 15, align: 'right', numFmt: '"Rp "#,##0', value: (r) => r.variant.costPrice },
-      {
-        header: 'Total Nilai Modal',
-        key: 'costValue',
-        minWidth: 18,
-        align: 'right',
-        numFmt: '"Rp "#,##0',
-        sumFormula: true,
-        value: (r) => r.variant.stock * r.variant.costPrice,
-      },
-      { header: 'Harga Jual', key: 'price', minWidth: 15, align: 'right', numFmt: '"Rp "#,##0', value: (r) => r.variant.price },
-      {
-        header: 'Potensi Nilai Jual',
-        key: 'retailValue',
-        minWidth: 18,
-        align: 'right',
-        numFmt: '"Rp "#,##0',
-        sumFormula: true,
-        value: (r) => r.variant.stock * r.variant.price,
-      },
-      { header: 'Expired Date', key: 'expiredDate', minWidth: 14, align: 'center', value: (r) => r.variant.expiredDate },
-    ],
+    columns,
   });
 
   await downloadWorkbook(workbook, `alfaratha-inventori-stok-${getLocalDateSlug()}.xlsx`);
@@ -337,63 +349,71 @@ export async function exportInventoryToExcel(
 export async function exportMutationsToExcel(
   logs: StockLog[],
   storeName = 'Alfaratha Store',
-  products: NormalizedProduct[] = []
+  products: NormalizedProduct[] = [],
+  options?: ExcelExportOptions
 ): Promise<void> {
+  const includeFinancials = options?.includeFinancials !== false;
   const Excel = await loadExcelJs();
   const workbook = new Excel.Workbook();
   workbook.creator = storeName;
   workbook.created = new Date();
   const costMap = buildVariantCostMap(products);
 
+  const columns: ExcelColumnDef<StockLog>[] = [
+    {
+      header: 'Waktu',
+      key: 'timestamp',
+      minWidth: 18,
+      value: (l) =>
+        new Date(l.timestamp).toLocaleString('id-ID', {
+          dateStyle: 'short',
+          timeStyle: 'short',
+        }),
+    },
+    { header: 'SKU', key: 'sku', minWidth: 14, value: (l) => l.sku },
+    { header: 'Nama Produk', key: 'productName', minWidth: 24, maxWidth: 38, value: (l) => l.productName },
+    { header: 'Varian', key: 'variantLabel', minWidth: 18, maxWidth: 30, value: (l) => l.variantLabel },
+    { header: 'Jenis Mutasi', key: 'type', minWidth: 16, value: (l) => MUTATION_LABELS[l.type] },
+    {
+      header: 'Perubahan Unit',
+      key: 'delta',
+      minWidth: 14,
+      align: 'right',
+      numFmt: '+#,##0;-#,##0;0',
+      value: (l) => l.delta,
+    },
+    { header: 'Stok Sebelum', key: 'stockBefore', minWidth: 13, align: 'right', numFmt: '#,##0', value: (l) => l.stockBefore },
+    { header: 'Stok Sesudah', key: 'stockAfter', minWidth: 13, align: 'right', numFmt: '#,##0', value: (l) => l.stockAfter },
+    ...(includeFinancials
+      ? [
+          {
+            header: 'Dampak Nilai Modal',
+            key: 'costImpact',
+            minWidth: 18,
+            align: 'right' as const,
+            numFmt: '"Rp "+#,##0;"Rp "-#,##0;"Rp "0',
+            sumFormula: true,
+            value: (l: StockLog) => computeMutationCostImpact(l, costMap),
+          },
+        ]
+      : []),
+    {
+      header: 'Keterangan / Referensi',
+      key: 'reason',
+      minWidth: 24,
+      maxWidth: 44,
+      wrapText: true,
+      value: (l) => l.reason,
+    },
+    { header: 'Petugas', key: 'staffName', minWidth: 16, value: (l) => l.staffName },
+  ];
+
   appendStyledTableSheet<StockLog>(workbook, {
     sheetName: 'Riwayat Mutasi Stok',
     reportTitle: 'Laporan Audit Riwayat Mutasi Stok',
     storeName,
     rows: logs,
-    columns: [
-      {
-        header: 'Waktu',
-        key: 'timestamp',
-        minWidth: 18,
-        value: (l) =>
-          new Date(l.timestamp).toLocaleString('id-ID', {
-            dateStyle: 'short',
-            timeStyle: 'short',
-          }),
-      },
-      { header: 'SKU', key: 'sku', minWidth: 14, value: (l) => l.sku },
-      { header: 'Nama Produk', key: 'productName', minWidth: 24, maxWidth: 38, value: (l) => l.productName },
-      { header: 'Varian', key: 'variantLabel', minWidth: 18, maxWidth: 30, value: (l) => l.variantLabel },
-      { header: 'Jenis Mutasi', key: 'type', minWidth: 16, value: (l) => MUTATION_LABELS[l.type] },
-      {
-        header: 'Perubahan Unit',
-        key: 'delta',
-        minWidth: 14,
-        align: 'right',
-        numFmt: '+#,##0;-#,##0;0',
-        value: (l) => l.delta,
-      },
-      { header: 'Stok Sebelum', key: 'stockBefore', minWidth: 13, align: 'right', numFmt: '#,##0', value: (l) => l.stockBefore },
-      { header: 'Stok Sesudah', key: 'stockAfter', minWidth: 13, align: 'right', numFmt: '#,##0', value: (l) => l.stockAfter },
-      {
-        header: 'Dampak Nilai Modal',
-        key: 'costImpact',
-        minWidth: 18,
-        align: 'right',
-        numFmt: '"Rp "+#,##0;"Rp "-#,##0;"Rp "0',
-        sumFormula: true,
-        value: (l) => computeMutationCostImpact(l, costMap),
-      },
-      {
-        header: 'Keterangan / Referensi',
-        key: 'reason',
-        minWidth: 24,
-        maxWidth: 44,
-        wrapText: true,
-        value: (l) => l.reason,
-      },
-      { header: 'Petugas', key: 'staffName', minWidth: 16, value: (l) => l.staffName },
-    ],
+    columns,
   });
 
   await downloadWorkbook(workbook, `alfaratha-mutasi-stok-${getLocalDateSlug()}.xlsx`);
@@ -418,87 +438,98 @@ interface TransactionItemExcelRow {
 export async function exportTransactionsToExcel(
   transactions: TransactionRecord[],
   storeName = 'Alfaratha Store',
-  products: NormalizedProduct[] = []
+  products: NormalizedProduct[] = [],
+  options?: ExcelExportOptions
 ): Promise<void> {
+  const includeFinancials = options?.includeFinancials !== false;
   const Excel = await loadExcelJs();
   const workbook = new Excel.Workbook();
   workbook.creator = storeName;
   workbook.created = new Date();
   const costMap = buildVariantCostMap(products);
 
+  const summaryColumns: ExcelColumnDef<TransactionRecord>[] = [
+    { header: 'No. Invoice', key: 'invoiceNumber', minWidth: 17, value: (t) => t.invoiceNumber },
+    {
+      header: 'Waktu Transaksi',
+      key: 'timestamp',
+      minWidth: 20,
+      value: (t) =>
+        new Date(t.timestamp).toLocaleString('id-ID', {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        }),
+    },
+    { header: 'Kasir', key: 'cashierName', minWidth: 16, value: (t) => t.cashierName },
+    { header: 'Pelanggan', key: 'customerName', minWidth: 18, maxWidth: 30, value: (t) => t.customerName },
+    {
+      header: 'Mode Harga',
+      key: 'pricingMode',
+      minWidth: 14,
+      value: (t) => (t.pricingMode === 'jamaah' ? 'Paket Jamaah' : 'Eceran'),
+    },
+    {
+      header: 'Daftar Item',
+      key: 'items',
+      minWidth: 28,
+      maxWidth: 48,
+      wrapText: true,
+      value: (t) =>
+        t.items.map((i) => `${i.productName} (${i.variantLabel}) x${i.quantity}`).join('\n'),
+    },
+    { header: 'Subtotal', key: 'subtotal', minWidth: 15, align: 'right', numFmt: '"Rp "#,##0', sumFormula: true, value: (t) => t.subtotal },
+    { header: 'Diskon', key: 'discount', minWidth: 14, align: 'right', numFmt: '"Rp "#,##0', sumFormula: true, value: (t) => t.discount },
+    { header: 'Total Bayar', key: 'total', minWidth: 16, align: 'right', numFmt: '"Rp "#,##0', sumFormula: true, value: (t) => t.total },
+    ...(includeFinancials
+      ? [
+          {
+            header: 'Modal (HPP)',
+            key: 'hpp',
+            minWidth: 16,
+            align: 'right' as const,
+            numFmt: '"Rp "#,##0',
+            sumFormula: true,
+            value: (t: TransactionRecord) => computeTransactionFinancials(t, costMap).hpp,
+          },
+          {
+            header: 'Laba Kotor (Sdh Diskon)',
+            key: 'grossProfit',
+            minWidth: 20,
+            align: 'right' as const,
+            numFmt: '"Rp "#,##0',
+            sumFormula: true,
+            value: (t: TransactionRecord) => computeTransactionFinancials(t, costMap).grossProfit,
+          },
+          {
+            header: 'Margin (%)',
+            key: 'marginPct',
+            minWidth: 12,
+            align: 'right' as const,
+            numFmt: '0.0%',
+            value: (t: TransactionRecord) => computeTransactionFinancials(t, costMap).marginPct / 100,
+          },
+        ]
+      : []),
+    { header: 'Metode Bayar', key: 'paymentMethod', minWidth: 15, value: (t) => PAYMENT_LABELS[t.paymentMethod] },
+    { header: 'Tunai Diterima', key: 'cashReceived', minWidth: 16, align: 'right', numFmt: '"Rp "#,##0', value: (t) => t.cashReceived },
+    { header: 'Kembalian', key: 'changeAmount', minWidth: 15, align: 'right', numFmt: '"Rp "#,##0', value: (t) => t.changeAmount },
+  ];
+
   appendStyledTableSheet<TransactionRecord>(workbook, {
     sheetName: 'Rekap Transaksi',
     reportTitle: 'Laporan Rekapitulasi Transaksi Kasir POS',
     storeName,
     rows: transactions,
-    columns: [
-      { header: 'No. Invoice', key: 'invoiceNumber', minWidth: 17, value: (t) => t.invoiceNumber },
-      {
-        header: 'Waktu Transaksi',
-        key: 'timestamp',
-        minWidth: 20,
-        value: (t) =>
-          new Date(t.timestamp).toLocaleString('id-ID', {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-          }),
-      },
-      { header: 'Kasir', key: 'cashierName', minWidth: 16, value: (t) => t.cashierName },
-      { header: 'Pelanggan', key: 'customerName', minWidth: 18, maxWidth: 30, value: (t) => t.customerName },
-      {
-        header: 'Mode Harga',
-        key: 'pricingMode',
-        minWidth: 14,
-        value: (t) => (t.pricingMode === 'jamaah' ? 'Paket Jamaah' : 'Eceran'),
-      },
-      {
-        header: 'Daftar Item',
-        key: 'items',
-        minWidth: 28,
-        maxWidth: 48,
-        wrapText: true,
-        value: (t) =>
-          t.items.map((i) => `${i.productName} (${i.variantLabel}) x${i.quantity}`).join('\n'),
-      },
-      { header: 'Subtotal', key: 'subtotal', minWidth: 15, align: 'right', numFmt: '"Rp "#,##0', sumFormula: true, value: (t) => t.subtotal },
-      { header: 'Diskon', key: 'discount', minWidth: 14, align: 'right', numFmt: '"Rp "#,##0', sumFormula: true, value: (t) => t.discount },
-      { header: 'Total Bayar', key: 'total', minWidth: 16, align: 'right', numFmt: '"Rp "#,##0', sumFormula: true, value: (t) => t.total },
-      {
-        header: 'Modal (HPP)',
-        key: 'hpp',
-        minWidth: 16,
-        align: 'right',
-        numFmt: '"Rp "#,##0',
-        sumFormula: true,
-        value: (t) => computeTransactionFinancials(t, costMap).hpp,
-      },
-      {
-        header: 'Laba Kotor (Sdh Diskon)',
-        key: 'grossProfit',
-        minWidth: 20,
-        align: 'right',
-        numFmt: '"Rp "#,##0',
-        sumFormula: true,
-        value: (t) => computeTransactionFinancials(t, costMap).grossProfit,
-      },
-      {
-        header: 'Margin (%)',
-        key: 'marginPct',
-        minWidth: 12,
-        align: 'right',
-        numFmt: '0.0%',
-        value: (t) => computeTransactionFinancials(t, costMap).marginPct / 100,
-      },
-      { header: 'Metode Bayar', key: 'paymentMethod', minWidth: 15, value: (t) => PAYMENT_LABELS[t.paymentMethod] },
-      { header: 'Tunai Diterima', key: 'cashReceived', minWidth: 16, align: 'right', numFmt: '"Rp "#,##0', value: (t) => t.cashReceived },
-      { header: 'Kembalian', key: 'changeAmount', minWidth: 15, align: 'right', numFmt: '"Rp "#,##0', value: (t) => t.changeAmount },
-    ],
+    columns: summaryColumns,
   });
 
   const detailRows: TransactionItemExcelRow[] = transactions.flatMap((trx) =>
     trx.items.map((item) => {
-      const unitCost =
-        item.costPrice > 0 ? item.costPrice : costMap.get(item.variantId) ?? 0;
+      const unitCost = includeFinancials
+        ? item.costPrice > 0
+          ? item.costPrice
+          : costMap.get(item.variantId) ?? 0
+        : 0;
       const costTotal = unitCost * item.quantity;
       return {
         invoiceNumber: trx.invoiceNumber,
@@ -518,43 +549,49 @@ export async function exportTransactionsToExcel(
     })
   );
 
+  const detailColumns: ExcelColumnDef<TransactionItemExcelRow>[] = [
+    { header: 'No. Invoice', key: 'invoiceNumber', minWidth: 17, value: (r) => r.invoiceNumber },
+    {
+      header: 'Waktu',
+      key: 'timestamp',
+      minWidth: 18,
+      value: (r) =>
+        new Date(r.timestamp).toLocaleString('id-ID', {
+          dateStyle: 'short',
+          timeStyle: 'short',
+        }),
+    },
+    { header: 'SKU', key: 'sku', minWidth: 14, value: (r) => r.sku },
+    { header: 'Nama Produk', key: 'productName', minWidth: 24, maxWidth: 38, value: (r) => r.productName },
+    { header: 'Varian', key: 'variantLabel', minWidth: 18, maxWidth: 30, value: (r) => r.variantLabel },
+    { header: 'Qty', key: 'quantity', minWidth: 9, align: 'right', numFmt: '#,##0', sumFormula: true, value: (r) => r.quantity },
+    { header: 'Harga Jual Bruto', key: 'unitPrice', minWidth: 16, align: 'right', numFmt: '"Rp "#,##0', value: (r) => r.unitPrice },
+    { header: 'Total Jual Bruto', key: 'lineTotal', minWidth: 16, align: 'right', numFmt: '"Rp "#,##0', sumFormula: true, value: (r) => r.lineTotal },
+    ...(includeFinancials
+      ? [
+          { header: 'Modal Satuan (HPP)', key: 'unitCost', minWidth: 17, align: 'right' as const, numFmt: '"Rp "#,##0', value: (r: TransactionItemExcelRow) => r.unitCost },
+          { header: 'Total Modal (HPP)', key: 'costTotal', minWidth: 17, align: 'right' as const, numFmt: '"Rp "#,##0', sumFormula: true, value: (r: TransactionItemExcelRow) => r.costTotal },
+          {
+            header: 'Margin Item Sblm Diskon',
+            key: 'marginBeforeDiscount',
+            minWidth: 22,
+            align: 'right' as const,
+            numFmt: '"Rp "#,##0',
+            sumFormula: true,
+            value: (r: TransactionItemExcelRow) => r.marginBeforeDiscount,
+          },
+        ]
+      : []),
+    { header: 'Pelanggan', key: 'customerName', minWidth: 18, value: (r) => r.customerName },
+    { header: 'Kasir', key: 'cashierName', minWidth: 15, value: (r) => r.cashierName },
+  ];
+
   appendStyledTableSheet<TransactionItemExcelRow>(workbook, {
     sheetName: 'Detail Item Terjual',
     reportTitle: 'Rincian Item Terjual Per Faktur POS',
     storeName,
     rows: detailRows,
-    columns: [
-      { header: 'No. Invoice', key: 'invoiceNumber', minWidth: 17, value: (r) => r.invoiceNumber },
-      {
-        header: 'Waktu',
-        key: 'timestamp',
-        minWidth: 18,
-        value: (r) =>
-          new Date(r.timestamp).toLocaleString('id-ID', {
-            dateStyle: 'short',
-            timeStyle: 'short',
-          }),
-      },
-      { header: 'SKU', key: 'sku', minWidth: 14, value: (r) => r.sku },
-      { header: 'Nama Produk', key: 'productName', minWidth: 24, maxWidth: 38, value: (r) => r.productName },
-      { header: 'Varian', key: 'variantLabel', minWidth: 18, maxWidth: 30, value: (r) => r.variantLabel },
-      { header: 'Qty', key: 'quantity', minWidth: 9, align: 'right', numFmt: '#,##0', sumFormula: true, value: (r) => r.quantity },
-      { header: 'Harga Jual Bruto', key: 'unitPrice', minWidth: 16, align: 'right', numFmt: '"Rp "#,##0', value: (r) => r.unitPrice },
-      { header: 'Total Jual Bruto', key: 'lineTotal', minWidth: 16, align: 'right', numFmt: '"Rp "#,##0', sumFormula: true, value: (r) => r.lineTotal },
-      { header: 'Modal Satuan (HPP)', key: 'unitCost', minWidth: 17, align: 'right', numFmt: '"Rp "#,##0', value: (r) => r.unitCost },
-      { header: 'Total Modal (HPP)', key: 'costTotal', minWidth: 17, align: 'right', numFmt: '"Rp "#,##0', sumFormula: true, value: (r) => r.costTotal },
-      {
-        header: 'Margin Item Sblm Diskon',
-        key: 'marginBeforeDiscount',
-        minWidth: 22,
-        align: 'right',
-        numFmt: '"Rp "#,##0',
-        sumFormula: true,
-        value: (r) => r.marginBeforeDiscount,
-      },
-      { header: 'Pelanggan', key: 'customerName', minWidth: 18, value: (r) => r.customerName },
-      { header: 'Kasir', key: 'cashierName', minWidth: 15, value: (r) => r.cashierName },
-    ],
+    columns: detailColumns,
   });
 
   await downloadWorkbook(workbook, `alfaratha-transaksi-penjualan-${getLocalDateSlug()}.xlsx`);

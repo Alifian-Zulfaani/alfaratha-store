@@ -10,6 +10,7 @@ import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
 import { ImagePickerField } from '../ui/ImagePickerField';
 import { formatIDR } from '../../utils/whatsapp';
+import { getRoleCapabilities } from '../../utils/rbac';
 
 export type ProductFormCreateMode = 'new-product' | 'add-variant';
 
@@ -41,7 +42,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   initialMode = 'new-product',
   onClose,
 }) => {
-  const { products, addProduct, addProductVariant, updateProductVariant } = useStore();
+  const { currentUser, products, addProduct, addProductVariant, updateProductVariant } =
+    useStore();
+  const canViewFinancials = getRoleCapabilities(currentUser?.role).canViewFinancials;
   const { toast } = useToast();
 
   const sortedProducts = useMemo(
@@ -69,6 +72,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [storageLocation, setStorageLocation] =
     useState<StorageLocation>('Etalase Toko');
   const [expiredDate, setExpiredDate] = useState('2027-08-31');
+  const [isGrosirFixed, setIsGrosirFixed] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isImageUploading, setIsImageUploading] = useState(false);
@@ -88,6 +92,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     setMinStock(String(refVariant?.minStock ?? 5));
     setStorageLocation(refVariant?.storageLocation ?? 'Etalase Toko');
     setExpiredDate(refVariant?.expiredDate ?? '2027-08-31');
+    setIsGrosirFixed(false);
   };
 
   useEffect(() => {
@@ -110,6 +115,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setMinStock(String(editTarget.variant.minStock));
       setStorageLocation(editTarget.variant.storageLocation || 'Etalase Toko');
       setExpiredDate(editTarget.variant.expiredDate);
+      setIsGrosirFixed(Boolean(editTarget.variant.isGrosirFixed));
       return;
     }
 
@@ -139,6 +145,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         setMinStock('5');
         setStorageLocation('Etalase Toko');
         setExpiredDate('2027-08-31');
+        setIsGrosirFixed(false);
       }
     }
   }, [editTarget, isOpen, presetParentProduct, initialMode]);
@@ -175,6 +182,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setMinStock('5');
       setStorageLocation('Etalase Toko');
       setExpiredDate('2027-08-31');
+      setIsGrosirFixed(false);
     }
   };
 
@@ -190,7 +198,11 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     setError('');
 
     const numericPrice = Math.max(0, parseInt(price || '0', 10) || 0);
-    const numericCost = Math.max(0, parseInt(costPrice || '0', 10) || 0);
+    const numericCost = canViewFinancials
+      ? Math.max(0, parseInt(costPrice || '0', 10) || 0)
+      : editTarget
+      ? editTarget.variant.costPrice
+      : 0;
     const numericStock = Math.max(0, parseInt(stock || '0', 10) || 0);
     const numericMin = Math.max(1, parseInt(minStock || '5', 10) || 5);
 
@@ -218,6 +230,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             minStock: numericMin,
             storageLocation,
             expiredDate,
+            isGrosirFixed,
           })
         : isAddingVariant && selectedParent
         ? await addProductVariant({
@@ -230,6 +243,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             minStock: numericMin,
             storageLocation,
             expiredDate,
+            isGrosirFixed,
           })
         : await addProduct({
             name,
@@ -246,6 +260,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             minStock: numericMin,
             storageLocation,
             expiredDate,
+            isGrosirFixed,
           });
 
       if (!res.ok) {
@@ -592,24 +607,26 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                   />
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="prod-cost-price"
-                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
-                  >
-                    Harga Modal (IDR)
-                  </label>
-                  <input
-                    id="prod-cost-price"
-                    name="costPrice"
-                    type="number"
-                    min={0}
-                    required
-                    value={costPrice}
-                    onChange={(e) => setCostPrice(e.target.value)}
-                    className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm font-mono text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
-                  />
-                </div>
+                {canViewFinancials && (
+                  <div>
+                    <label
+                      htmlFor="prod-cost-price"
+                      className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1"
+                    >
+                      Harga Modal (IDR)
+                    </label>
+                    <input
+                      id="prod-cost-price"
+                      name="costPrice"
+                      type="number"
+                      min={0}
+                      required
+                      value={costPrice}
+                      onChange={(e) => setCostPrice(e.target.value)}
+                      className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm font-mono text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
+                    />
+                  </div>
+                )}
 
                 <div>
                   <label
@@ -686,6 +703,30 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                     onChange={(e) => setMinStock(e.target.value)}
                     className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm font-mono text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
                   />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor="prod-grosir-fixed"
+                    className="flex items-start gap-2.5 p-3 bg-[#F8FAF9] border border-[#E2E8E5] cursor-pointer hover:border-[#3A6B5C]/60 transition-colors"
+                  >
+                    <input
+                      id="prod-grosir-fixed"
+                      name="isGrosirFixed"
+                      type="checkbox"
+                      checked={isGrosirFixed}
+                      onChange={(e) => setIsGrosirFixed(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 accent-[#3A6B5C] shrink-0"
+                    />
+                    <span className="text-xs text-[#18221E] leading-snug">
+                      <strong className="block font-semibold">
+                        Tarif Grosir / Kartonan Tetap
+                      </strong>
+                      <span className="text-[11px] text-[#52605A]">
+                        Centang jika varian ini sudah memakai harga grosir khusus (misal Paket Min. 20 / Kartonan) agar tidak terpotong diskon -20% lagi di Kasir POS.
+                      </span>
+                    </span>
+                  </label>
                 </div>
               </div>
             </div>

@@ -1,9 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Lock, Mail, ArrowRight, Sparkles, ArrowLeft, ShieldCheck, AlertCircle } from 'lucide-react';
-import { useStore, DEMO_CREDENTIALS } from '../context/StoreContext';
+import { useStore } from '../context/StoreContext';
 import { useToast } from '../context/ToastContext';
 import { BrandLogo } from '../components/ui/BrandLogo';
+import { canRoleAccessPath, getDefaultRouteForRole } from '../utils/rbac';
+
+const DEV_DEMO_EMAIL = import.meta.env.DEV
+  ? (import.meta.env.VITE_DEMO_EMAIL || '').trim()
+  : '';
+const DEV_DEMO_PASSWORD = import.meta.env.DEV
+  ? (import.meta.env.VITE_DEMO_PASSWORD || '').trim()
+  : '';
+const SHOW_DEV_QUICK_FILL =
+  import.meta.env.DEV &&
+  import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true' &&
+  Boolean(DEV_DEMO_EMAIL && DEV_DEMO_PASSWORD);
 
 export const LoginPage: React.FC = () => {
   const { login, currentUser, isAuthLoading } = useStore();
@@ -16,22 +28,26 @@ export const LoginPage: React.FC = () => {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const fromPath =
-    (location.state as { from?: { pathname?: string } } | null)?.from?.pathname ||
-    '/admin/dashboard';
+  const requestedPath =
+    (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '';
 
   useEffect(() => {
     if (!isAuthLoading && currentUser) {
-      navigate(fromPath, { replace: true });
+      const target =
+        requestedPath && canRoleAccessPath(currentUser.role, requestedPath)
+          ? requestedPath
+          : getDefaultRouteForRole(currentUser.role);
+      navigate(target, { replace: true });
     }
-  }, [currentUser, isAuthLoading, navigate, fromPath]);
+  }, [currentUser, isAuthLoading, navigate, requestedPath]);
 
   const handleFillDemo = () => {
-    setIdentifier(DEMO_CREDENTIALS.email);
-    setPassword(DEMO_CREDENTIALS.password);
+    if (!SHOW_DEV_QUICK_FILL) return;
+    setIdentifier(DEV_DEMO_EMAIL);
+    setPassword(DEV_DEMO_PASSWORD);
     setError('');
-    toast.info('Kredensial akun kasir demo telah diisi.', {
-      title: 'Akun Demo Siap',
+    toast.info('Kredensial akun pengembangan lokal telah diisi.', {
+      title: 'Akun Dev Siap',
       replaceKey: 'auth-demo',
       durationMs: 2400,
     });
@@ -55,7 +71,6 @@ export const LoginPage: React.FC = () => {
       toast.success('Sesi staff aktif. Mengarahkan ke workspace...', {
         title: 'Login Berhasil',
       });
-      navigate(fromPath, { replace: true });
     } finally {
       setIsSubmitting(false);
     }
@@ -108,25 +123,27 @@ export const LoginPage: React.FC = () => {
             </div>
           )}
 
-          {/* Demo Account Quick Fill */}
-          <div className="mb-5 p-3.5 bg-[#F1F5F3] border border-[#E2E8E5] flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#3A6B5C]">
-                Akun Kasir Demo
-              </p>
-              <p className="text-xs text-[#52605A] truncate mt-0.5">
-                {DEMO_CREDENTIALS.email}
-              </p>
+          {/* Dev-only Quick Fill (strictly excluded from production bundles) */}
+          {SHOW_DEV_QUICK_FILL && (
+            <div className="mb-5 p-3.5 bg-[#F1F5F3] border border-[#E2E8E5] flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#3A6B5C]">
+                  Akun Dev Lokal
+                </p>
+                <p className="text-xs text-[#52605A] truncate mt-0.5">
+                  {DEV_DEMO_EMAIL}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleFillDemo}
+                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#E6EFEA] border border-[#3A6B5C]/40 text-[#2C5246] text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Isi Akun Dev</span>
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={handleFillDemo}
-              className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#E6EFEA] border border-[#3A6B5C]/40 text-[#2C5246] text-xs font-semibold transition-colors cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Isi Akun Demo</span>
-            </button>
-          </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>

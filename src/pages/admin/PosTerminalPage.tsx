@@ -22,6 +22,7 @@ import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
 import { CartItem, PaymentMethod, PricingMode, ProductCategory, TransactionRecord } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
+import { calculatePosPricing, JAMAAH_MIN_ELIGIBLE_UNITS } from '../../utils/pricing';
 import { ReceiptModal } from '../../components/pos/ReceiptModal';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
 
@@ -38,6 +39,7 @@ interface FlattenedPosItem {
   costPrice: number;
   stock: number;
   minStock: number;
+  isGrosirFixed: boolean;
   badgeText?: string;
 }
 
@@ -94,6 +96,7 @@ export const PosTerminalPage: React.FC = () => {
           costPrice: v.costPrice,
           stock: v.stock,
           minStock: v.minStock,
+          isGrosirFixed: v.isGrosirFixed,
           badgeText: p.badgeText,
         });
       }
@@ -122,25 +125,22 @@ export const PosTerminalPage: React.FC = () => {
     });
   }, [posItems, activeCategory, searchQuery]);
 
-  // Financial Calculations
-  const totalUnitsInCart = useMemo(
-    () => cart.reduce((sum, item) => sum + item.quantity, 0),
-    [cart]
+  // Financial Calculations (synchronized with PostgreSQL process_pos_checkout)
+  const pricing = useMemo(
+    () => calculatePosPricing(cart, pricingMode),
+    [cart, pricingMode]
   );
-
-  const subtotal = useMemo(
-    () => cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0),
-    [cart]
-  );
-
-  const discountRate =
-    pricingMode === 'jamaah' && totalUnitsInCart > 0
-      ? totalUnitsInCart >= 20
-        ? 0.2
-        : 0.15
-      : 0;
-  const discount = Math.round(subtotal * discountRate);
-  const grandTotal = Math.max(0, subtotal - discount);
+  const {
+    totalUnits: totalUnitsInCart,
+    eligibleUnits,
+    fixedGrosirUnits,
+    subtotal,
+    discountRate,
+    discount,
+    grandTotal,
+    qualifiesForJamaahDiscount,
+    unitsNeededForJamaah,
+  } = pricing;
 
   const numericCashReceived = parseInt(cashReceivedInput.replace(/\D/g, '') || '0', 10) || 0;
   const changeAmount =
@@ -148,11 +148,11 @@ export const PosTerminalPage: React.FC = () => {
   const isCashShort =
     paymentMethod === 'cash' && cart.length > 0 && numericCashReceived < grandTotal;
 
-  // Keep cart maxStock synchronized with latest products stock
+  // Keep cart maxStock & pricing metadata synchronized with latest products stock
   useEffect(() => {
     setCart((prev) =>
       prev
-        .map((c) => {
+        .map((c): CartItem | null => {
           const liveItem = posItems.find(
             (i) => i.productId === c.productId && i.variantId === c.variantId
           );
@@ -161,6 +161,7 @@ export const PosTerminalPage: React.FC = () => {
             ...c,
             maxStock: liveItem.stock,
             unitPrice: liveItem.price,
+            isGrosirFixed: liveItem.isGrosirFixed,
             quantity: Math.min(c.quantity, Math.max(0, liveItem.stock)),
           };
         })
@@ -218,6 +219,7 @@ export const PosTerminalPage: React.FC = () => {
           costPrice: item.costPrice,
           quantity: 1,
           maxStock: item.stock,
+          isGrosirFixed: item.isGrosirFixed,
         },
       ];
     });
@@ -347,6 +349,9 @@ export const PosTerminalPage: React.FC = () => {
     }
   };
 
+  const handleCheckoutRef = useRef(handleCheckout);
+  handleCheckoutRef.current = handleCheckout;
+
   // Keyboard shortcuts F2 (focus search) and F9 (checkout)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -355,12 +360,12 @@ export const PosTerminalPage: React.FC = () => {
         searchInputRef.current?.focus();
       } else if (e.key === 'F9') {
         e.preventDefault();
-        void handleCheckout();
+        void handleCheckoutRef.current();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  });
+  }, []);
 
   const quickCashOptions = useMemo(() => {
     if (grandTotal <= 0) return [50000, 100000, 200000, 500000];
@@ -546,24 +551,37 @@ export const PosTerminalPage: React.FC = () => {
                           decoding="async"
                           className="w-full h-28 sm:h-32 object-cover"
                         />
-                        {item.badgeText && (
-                          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 bg-[#18221E] text-white text-[9.5px] font-semibold uppercase tracking-wider">
-                            {item.badgeText}
-                          </span>
+                        {(item.badgeText || inCart) && (
+                          <div className="absolute top-1.5 inset-x-1.5 flex items-start justify-between gap-1.5 pointer-events-none">
+                            {item.badgeText ? (
+                              <span className="min-w-0 truncate px-1.5 py-0.5 bg-[#18221E] text-white text-[9.5px] font-semibold uppercase tracking-wider">
+                                {item.badgeText}
+                              </span>
+                            ) : (
+                              <span />
+                            )}
+                            {inCart && (
+                              <span className="shrink-0 px-1.5 py-0.5 bg-[#3A6B5C] text-white text-[10px] font-bold">
+                                {inCart.quantity} di keranjang
+                              </span>
+                            )}
+                          </div>
                         )}
-                        <span className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-[#3A6B5C] text-white text-[10px] font-medium">
+                        <span className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] truncate px-1.5 py-0.5 bg-[#3A6B5C] text-white text-[10px] font-medium">
                           {item.variantLabel}
                         </span>
-                        {inCart && (
-                          <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 bg-[#3A6B5C] text-white text-[10px] font-bold">
-                            {inCart.quantity} di keranjang
+                      </div>
+
+                      <div className="flex items-center justify-between gap-1.5">
+                        <p className="min-w-0 truncate text-[10px] font-mono font-semibold uppercase tracking-wider text-[#8C6D46]">
+                          {item.sku}
+                        </p>
+                        {item.isGrosirFixed && (
+                          <span className="shrink-0 px-1.5 py-0.5 bg-[#FBF7F0] border border-[#8C6D46]/30 text-[#6F5330] text-[9px] font-bold uppercase tracking-wide">
+                            Grosir Tetap
                           </span>
                         )}
                       </div>
-
-                      <p className="text-[10px] font-mono font-semibold uppercase tracking-wider text-[#8C6D46]">
-                        {item.sku}
-                      </p>
                       <h3 className="font-headline text-sm font-semibold text-[#18221E] leading-snug line-clamp-1 mt-0.5">
                         {item.name}
                       </h3>
@@ -659,9 +677,42 @@ export const PosTerminalPage: React.FC = () => {
                     : 'text-[#52605A] hover:text-[#18221E]'
                 }`}
               >
-                Harga Jamaah (-{totalUnitsInCart >= 20 ? '20%' : '15%'})
+                Harga Jamaah (-20% Min. {JAMAAH_MIN_ELIGIBLE_UNITS})
               </button>
             </div>
+
+            {pricingMode === 'jamaah' && (
+              <div
+                className={`px-2.5 py-1.5 text-[10.5px] border leading-snug ${
+                  qualifiesForJamaahDiscount
+                    ? 'bg-[#E6EFEA] border-[#3A6B5C]/30 text-[#2C5246]'
+                    : 'bg-[#FBF7F0] border-[#8C6D46]/30 text-[#6F5330]'
+                }`}
+              >
+                {cart.length === 0 ? (
+                  <span>
+                    Diskon Jamaah -20% berlaku untuk belanja item reguler minimal {JAMAAH_MIN_ELIGIBLE_UNITS} unit (varian grosir pakai tarif tetap).
+                  </span>
+                ) : eligibleUnits === 0 && fixedGrosirUnits > 0 ? (
+                  <span>
+                    Keranjang hanya berisi varian Grosir Tetap (sudah bertarif grosir tanpa potongan % tambahan).
+                  </span>
+                ) : qualifiesForJamaahDiscount ? (
+                  <span>
+                    Diskon Jamaah -20% aktif untuk {eligibleUnits} unit item reguler
+                    {fixedGrosirUnits > 0
+                      ? ` (${fixedGrosirUnits} unit grosir pakai tarif tetap)`
+                      : ''}
+                    .
+                  </span>
+                ) : (
+                  <span>
+                    Baru {eligibleUnits}/{JAMAAH_MIN_ELIGIBLE_UNITS} unit item reguler. Tambah{' '}
+                    <strong>{unitsNeededForJamaah} unit</strong> lagi untuk aktifkan diskon -20%.
+                  </span>
+                )}
+              </div>
+            )}
 
             {/* Customer Input */}
             <div className="flex items-center gap-2 bg-white border border-[#E2E8E5] px-3 py-1.5">
@@ -711,8 +762,15 @@ export const PosTerminalPage: React.FC = () => {
                       <p className="text-xs font-semibold text-[#18221E] leading-tight truncate">
                         {item.productName}
                       </p>
-                      <p className="text-[10.5px] text-[#52605A] mt-0.5">
-                        {item.variantLabel} • {formatIDR(item.unitPrice)} (Sisa: {item.maxStock})
+                      <p className="text-[10.5px] text-[#52605A] mt-0.5 flex flex-wrap items-center gap-1.5">
+                        <span>
+                          {item.variantLabel} • {formatIDR(item.unitPrice)} (Sisa: {item.maxStock})
+                        </span>
+                        {item.isGrosirFixed && (
+                          <span className="px-1.5 py-0.5 bg-[#F5EFE6] text-[#8C6D46] text-[9.5px] font-semibold uppercase">
+                            Tarif Grosir Tetap
+                          </span>
+                        )}
                       </p>
                     </div>
                     <button
@@ -776,7 +834,7 @@ export const PosTerminalPage: React.FC = () => {
                 <div className="flex justify-between text-[#3A6B5C] font-medium">
                   <span className="flex items-center gap-1">
                     <Tag className="w-3 h-3" />
-                    Diskon Jamaah ({Math.round(discountRate * 100)}%)
+                    Diskon Jamaah ({Math.round(discountRate * 100)}% item reguler)
                   </span>
                   <span className="font-mono">-{formatIDR(discount)}</span>
                 </div>

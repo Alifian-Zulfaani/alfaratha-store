@@ -19,6 +19,8 @@ import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
 import { ConfirmModal } from '../ui/ConfirmModal';
 import { BrandLogo } from '../ui/BrandLogo';
+import { StaffRole } from '../../types';
+import { ROUTE_ALLOWED_ROLES } from '../../utils/rbac';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -74,34 +76,49 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     navigate('/login');
   };
 
-  const navItems = [
+  const allNavItems: {
+    to: string;
+    label: string;
+    icon: React.FC<{ className?: string }>;
+    badge?: number;
+    allowedRoles?: readonly StaffRole[];
+  }[] = [
     {
       to: '/admin/dashboard',
       label: 'Dashboard',
       icon: LayoutDashboard,
+      allowedRoles: ROUTE_ALLOWED_ROLES['/admin/dashboard'],
     },
     {
       to: '/admin/pos',
       label: 'Kasir (POS)',
       icon: ShoppingBag,
+      allowedRoles: ROUTE_ALLOWED_ROLES['/admin/pos'],
     },
     {
       to: '/admin/inventory',
       label: 'Stok & Inventori',
       icon: Warehouse,
       badge: lowStockCount > 0 ? lowStockCount : undefined,
+      allowedRoles: ROUTE_ALLOWED_ROLES['/admin/inventory'],
     },
     {
       to: '/admin/transactions',
       label: 'Riwayat Transaksi',
       icon: ReceiptText,
+      allowedRoles: ROUTE_ALLOWED_ROLES['/admin/transactions'],
     },
     {
       to: '/admin/cms',
       label: 'Konten Etalase',
       icon: LayoutTemplate,
+      allowedRoles: ROUTE_ALLOWED_ROLES['/admin/cms'],
     },
   ];
+
+  const navItems = allNavItems.filter(
+    (item) => !item.allowedRoles || (currentUser && item.allowedRoles.includes(currentUser.role))
+  );
 
   const todayLabel = new Date().toLocaleDateString('id-ID', {
     weekday: 'long',

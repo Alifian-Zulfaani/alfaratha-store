@@ -23,12 +23,13 @@ interface DbProductVariantRow {
   sku: string;
   label: string;
   price: number;
-  cost_price: number;
+  cost_price?: number | null;
   original_price: number | null;
   stock: number;
   min_stock: number;
   storage_location: StorageLocation;
   expired_date: string;
+  is_grosir_fixed?: boolean | null;
   sort_order: number;
 }
 
@@ -110,13 +111,14 @@ function mapVariantRow(v: DbProductVariantRow): NormalizedProductVariant {
     sku: v.sku,
     label: v.label,
     price: v.price,
-    costPrice: v.cost_price,
+    costPrice: v.cost_price ?? 0,
     originalPrice: v.original_price ?? undefined,
     inStock: v.stock > 0,
     stock: v.stock,
     minStock: v.min_stock,
     storageLocation: v.storage_location,
     expiredDate: v.expired_date,
+    isGrosirFixed: Boolean(v.is_grosir_fixed),
   };
 }
 
@@ -245,11 +247,22 @@ async function fetchAllBatched<Row extends { id: string }>(
   return collected;
 }
 
-export async function fetchProductsFromDb(): Promise<NormalizedProduct[]> {
+const PUBLIC_VARIANT_COLUMNS =
+  'id, product_id, sku, label, price, original_price, stock, min_stock, storage_location, expired_date, is_grosir_fixed, sort_order, created_at, updated_at';
+
+const FINANCIAL_VARIANT_COLUMNS = `${PUBLIC_VARIANT_COLUMNS}, cost_price`;
+
+export async function fetchProductsFromDb(options?: {
+  includeCostPrice?: boolean;
+}): Promise<NormalizedProduct[]> {
+  const variantSelect = options?.includeCostPrice
+    ? FINANCIAL_VARIANT_COLUMNS
+    : PUBLIC_VARIANT_COLUMNS;
+
   const rows = await fetchAllBatched<DbProductRow>(async (from, to) => {
     const { data, error } = await supabase
       .from('products')
-      .select('*, product_variants(*)')
+      .select(`*, product_variants(${variantSelect})`)
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: false })
       .order('id', { ascending: true })
@@ -263,11 +276,17 @@ export async function fetchProductsFromDb(): Promise<NormalizedProduct[]> {
   return rows.map(mapProductRow);
 }
 
-export async function fetchTransactionsFromDb(): Promise<TransactionRecord[]> {
+export async function fetchTransactionsFromDb(options?: {
+  includeCostPrice?: boolean;
+}): Promise<TransactionRecord[]> {
+  const itemSelect = options?.includeCostPrice
+    ? 'id, transaction_id, product_id, variant_id, sku, product_name, variant_label, unit_price, cost_price, quantity, line_total'
+    : 'id, transaction_id, product_id, variant_id, sku, product_name, variant_label, unit_price, quantity, line_total';
+
   const rows = await fetchAllBatched<DbTransactionRow>(async (from, to) => {
     const { data, error } = await supabase
       .from('transactions')
-      .select('*, transaction_items(*)')
+      .select(`*, transaction_items(${itemSelect})`)
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       .range(from, to);
@@ -445,6 +464,17 @@ export async function createProductInDb(
     return { ok: false, error: mapSkuConstraintError(error.message, input.sku) };
   }
 
+  if (input.isGrosirFixed) {
+    const { error: grosirErr } = await supabase
+      .from('product_variants')
+      .update({ is_grosir_fixed: true, updated_at: new Date().toISOString() })
+      .eq('id', variantId)
+      .eq('product_id', id);
+    if (grosirErr) {
+      return { ok: false, error: grosirErr.message };
+    }
+  }
+
   return { ok: true };
 }
 
@@ -461,11 +491,13 @@ export async function updateProductVariantInDb(
     variantLabel: string;
     sku: string;
     price: number;
-    costPrice: number;
+    costPrice?: number;
     minStock: number;
     storageLocation: StorageLocation;
     expiredDate: string;
-  }
+    isGrosirFixed?: boolean;
+  },
+  options?: { canUpdateCostPrice?: boolean }
 ): Promise<{ ok: boolean; error?: string }> {
   const now = new Date().toISOString();
 
@@ -486,18 +518,24 @@ export async function updateProductVariantInDb(
     return { ok: false, error: prodErr.message };
   }
 
+  const variantPayload: Record<string, string | number | boolean> = {
+    label: updates.variantLabel.trim(),
+    sku: updates.sku.trim().toUpperCase(),
+    price: updates.price,
+    min_stock: updates.minStock,
+    storage_location: updates.storageLocation,
+    expired_date: updates.expiredDate,
+    is_grosir_fixed: Boolean(updates.isGrosirFixed),
+    updated_at: now,
+  };
+
+  if (options?.canUpdateCostPrice && updates.costPrice !== undefined) {
+    variantPayload.cost_price = updates.costPrice;
+  }
+
   const { error: varErr } = await supabase
     .from('product_variants')
-    .update({
-      label: updates.variantLabel.trim(),
-      sku: updates.sku.trim().toUpperCase(),
-      price: updates.price,
-      cost_price: updates.costPrice,
-      min_stock: updates.minStock,
-      storage_location: updates.storageLocation,
-      expired_date: updates.expiredDate,
-      updated_at: now,
-    })
+    .update(variantPayload)
     .eq('id', variantId)
     .eq('product_id', productId);
 
@@ -537,73 +575,21 @@ export async function addProductVariantInDb(
     p_min_stock: input.minStock,
     p_storage_location: input.storageLocation,
     p_expired_date: expiredDate,
+    p_is_grosir_fixed: Boolean(input.isGrosirFixed),
   });
 
   if (!error) {
     return { ok: true };
   }
 
-  if (!isMissingRpcError(error)) {
-    return { ok: false, error: mapSkuConstraintError(error.message, cleanSku) };
+  if (isMissingRpcError(error)) {
+    return {
+      ok: false,
+      error: 'Fungsi database add_product_variant belum tersedia. Jalankan migrasi Supabase terbaru.',
+    };
   }
 
-  // Fallback when migration 20261130000001 has not been executed in SQL Editor yet
-  const { data: existingVariants, error: listErr } = await supabase
-    .from('product_variants')
-    .select('sort_order')
-    .eq('product_id', input.productId);
-
-  if (listErr) {
-    return { ok: false, error: listErr.message };
-  }
-
-  const maxSort = (existingVariants || []).reduce(
-    (max, row) => Math.max(max, Number((row as { sort_order?: number }).sort_order ?? 0)),
-    -1
-  );
-
-  const { error: insertErr } = await supabase.from('product_variants').insert({
-    id: variantId,
-    product_id: input.productId,
-    sku: cleanSku,
-    label: cleanLabel,
-    price: Math.max(0, input.price),
-    cost_price: Math.max(0, input.costPrice),
-    stock: cleanStock,
-    min_stock: Math.max(1, input.minStock),
-    storage_location: input.storageLocation,
-    expired_date: expiredDate,
-    sort_order: maxSort + 1,
-  });
-
-  if (insertErr) {
-    return { ok: false, error: mapSkuConstraintError(insertErr.message, cleanSku) };
-  }
-
-  if (cleanStock > 0) {
-    const [{ data: authData }, { data: prodRow }] = await Promise.all([
-      supabase.auth.getUser(),
-      supabase.from('products').select('name').eq('id', input.productId).maybeSingle(),
-    ]);
-    const userId = authData.user?.id;
-    const profile = userId ? await fetchStaffProfileById(userId) : null;
-    await supabase.from('stock_logs').insert({
-      product_id: input.productId,
-      variant_id: variantId,
-      sku: cleanSku,
-      product_name: (prodRow as { name?: string } | null)?.name || input.productId,
-      variant_label: cleanLabel,
-      type: 'restock',
-      delta: cleanStock,
-      stock_before: 0,
-      stock_after: cleanStock,
-      reason: 'Penambahan Varian SKU Baru',
-      staff_id: profile?.id ?? null,
-      staff_name: profile?.name || 'Staff Alfaratha',
-    });
-  }
-
-  return { ok: true };
+  return { ok: false, error: mapSkuConstraintError(error.message, cleanSku) };
 }
 
 export async function deleteProductVariantInDb(
@@ -619,44 +605,15 @@ export async function deleteProductVariantInDb(
     return { ok: true };
   }
 
-  if (!isMissingRpcError(error)) {
-    return { ok: false, error: error.message };
-  }
-
-  // Fallback when migration 20261130000001 has not been executed in SQL Editor yet
-  const { data: siblingRows, error: countErr } = await supabase
-    .from('product_variants')
-    .select('id')
-    .eq('product_id', productId);
-
-  if (countErr) {
-    return { ok: false, error: countErr.message };
-  }
-
-  if ((siblingRows || []).length <= 1) {
+  if (isMissingRpcError(error)) {
     return {
       ok: false,
       error:
-        'Produk minimal harus memiliki 1 varian aktif. Gunakan Hapus Produk untuk menghapus seluruh produk.',
+        'Fungsi database delete_product_variant belum tersedia. Jalankan migrasi Supabase terbaru.',
     };
   }
 
-  const { error: delErr } = await supabase
-    .from('product_variants')
-    .delete()
-    .eq('id', variantId)
-    .eq('product_id', productId);
-
-  if (delErr) {
-    return { ok: false, error: delErr.message };
-  }
-
-  await supabase
-    .from('products')
-    .update({ default_variant_index: 0, updated_at: new Date().toISOString() })
-    .eq('id', productId);
-
-  return { ok: true };
+  return { ok: false, error: error.message };
 }
 
 export async function deleteProductInDb(

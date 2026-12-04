@@ -4,6 +4,7 @@ import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
 import { PaymentMethod, TransactionRecord } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
+import { getRoleCapabilities } from '../../utils/rbac';
 import { exportTransactionsToExcel } from '../../utils/excelExport';
 import { getLocalDateKey } from '../../utils/financeAnalytics';
 import { ReceiptModal } from '../../components/pos/ReceiptModal';
@@ -17,7 +18,8 @@ const PAYMENT_LABEL: Record<PaymentMethod, string> = {
 };
 
 export const TransactionsPage: React.FC = () => {
-  const { transactions, products, siteContent } = useStore();
+  const { currentUser, transactions, products, siteContent } = useStore();
+  const canViewFinancials = getRoleCapabilities(currentUser?.role).canViewFinancials;
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState('');
   const [paymentFilter, setPaymentFilter] = useState<'all' | PaymentMethod>('all');
@@ -100,7 +102,8 @@ export const TransactionsPage: React.FC = () => {
       await exportTransactionsToExcel(
         filteredTransactions,
         siteContent.general.storeName,
-        products
+        products,
+        { includeFinancials: canViewFinancials }
       );
       toast.success('Laporan Excel penjualan (.xlsx) berhasil diunduh.', {
         title: 'Export Excel Berhasil',

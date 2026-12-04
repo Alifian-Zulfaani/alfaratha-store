@@ -5,6 +5,8 @@ import { ToastProvider } from './context/ToastContext';
 import { LandingPage } from './pages/LandingPage';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { RouteErrorBoundary } from './components/ui/RouteErrorBoundary';
+import { useStore } from './context/StoreContext';
+import { getDefaultRouteForRole, ROUTE_ALLOWED_ROLES } from './utils/rbac';
 
 // Lazy load internal Auth, POS & Inventory routes so public Landing Page bundle stays minimal
 const LoginPage = lazy(() =>
@@ -38,6 +40,17 @@ const RouteFallback: React.FC = () => (
   </div>
 );
 
+const AdminHomeRedirect: React.FC = () => {
+  const { currentUser, isAuthLoading } = useStore();
+  if (isAuthLoading) {
+    return <RouteFallback />;
+  }
+  if (!currentUser) {
+    return <Navigate to="/login" replace />;
+  }
+  return <Navigate to={getDefaultRouteForRole(currentUser.role)} replace />;
+};
+
 export const App: React.FC = () => {
   return (
     <ToastProvider>
@@ -48,11 +61,11 @@ export const App: React.FC = () => {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
 
-          <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+          <Route path="/admin" element={<AdminHomeRedirect />} />
           <Route
             path="/admin/dashboard"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={ROUTE_ALLOWED_ROLES['/admin/dashboard']}>
                 <AdminLayout>
                   <DashboardPage />
                 </AdminLayout>
@@ -62,7 +75,7 @@ export const App: React.FC = () => {
           <Route
             path="/admin/pos"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={ROUTE_ALLOWED_ROLES['/admin/pos']}>
                 <AdminLayout>
                   <PosTerminalPage />
                 </AdminLayout>
@@ -72,7 +85,7 @@ export const App: React.FC = () => {
           <Route
             path="/admin/inventory"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={ROUTE_ALLOWED_ROLES['/admin/inventory']}>
                 <AdminLayout>
                   <InventoryPage />
                 </AdminLayout>
@@ -82,7 +95,7 @@ export const App: React.FC = () => {
           <Route
             path="/admin/transactions"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={ROUTE_ALLOWED_ROLES['/admin/transactions']}>
                 <AdminLayout>
                   <TransactionsPage />
                 </AdminLayout>
@@ -92,7 +105,7 @@ export const App: React.FC = () => {
           <Route
             path="/admin/profile"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={ROUTE_ALLOWED_ROLES['/admin/profile']}>
                 <AdminLayout>
                   <ProfilePage />
                 </AdminLayout>
@@ -102,7 +115,7 @@ export const App: React.FC = () => {
           <Route
             path="/admin/cms"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={ROUTE_ALLOWED_ROLES['/admin/cms']}>
                 <AdminLayout>
                   <ContentCmsPage />
                 </AdminLayout>

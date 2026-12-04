@@ -23,6 +23,7 @@ import {
   ProductCategory,
 } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
+import { getRoleCapabilities } from '../../utils/rbac';
 import {
   exportInventoryToExcel,
   exportMutationsToExcel,
@@ -61,7 +62,15 @@ const DEFAULT_MUTATION_FILTERS: MutationFilterState = {
 };
 
 export const InventoryPage: React.FC = () => {
-  const { products, stockLogs, siteContent, deleteProduct, deleteProductVariant } = useStore();
+  const {
+    currentUser,
+    products,
+    stockLogs,
+    siteContent,
+    deleteProduct,
+    deleteProductVariant,
+  } = useStore();
+  const roleCaps = getRoleCapabilities(currentUser?.role);
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeView: 'stock' | 'mutations' =
@@ -226,12 +235,16 @@ export const InventoryPage: React.FC = () => {
     try {
       const storeName = siteContent.general.storeName;
       if (activeView === 'mutations') {
-        await exportMutationsToExcel(filteredMutationLogs, storeName, products);
+        await exportMutationsToExcel(filteredMutationLogs, storeName, products, {
+          includeFinancials: roleCaps.canViewFinancials,
+        });
         toast.success('Laporan Excel riwayat mutasi stok (.xlsx) berhasil diunduh.', {
           title: 'Export Excel Berhasil',
         });
       } else {
-        await exportInventoryToExcel(filteredRows, storeName);
+        await exportInventoryToExcel(filteredRows, storeName, {
+          includeFinancials: roleCaps.canViewFinancials,
+        });
         toast.success('Laporan Excel daftar stok inventori (.xlsx) berhasil diunduh.', {
           title: 'Export Excel Berhasil',
         });
@@ -345,8 +358,12 @@ export const InventoryPage: React.FC = () => {
 
       {activeView === 'stock' ? (
         <>
-      {/* 4 KPI Summary Tiles */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      {/* 3 or 4 KPI Summary Tiles (HPP hidden from non-Supervisor) */}
+      <section
+        className={`grid grid-cols-1 sm:grid-cols-2 ${
+          roleCaps.canViewFinancials ? 'xl:grid-cols-4' : 'xl:grid-cols-3'
+        } gap-4`}
+      >
         <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.04)] flex flex-col justify-between">
           <div className="flex items-start justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
@@ -371,24 +388,26 @@ export const InventoryPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.04)] flex flex-col justify-between">
-          <div className="flex items-start justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
-              Nilai Modal Stok
-            </span>
-            <div className="w-8 h-8 bg-[#E6EFEA] flex items-center justify-center text-[#3A6B5C]">
-              <Wallet className="w-4 h-4" />
+        {roleCaps.canViewFinancials && (
+          <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.04)] flex flex-col justify-between">
+            <div className="flex items-start justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
+                Nilai Modal Stok
+              </span>
+              <div className="w-8 h-8 bg-[#E6EFEA] flex items-center justify-center text-[#3A6B5C]">
+                <Wallet className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="mt-4">
+              <span className="font-headline text-2xl font-bold text-[#18221E]">
+                {formatIDR(kpis.totalAssetValue)}
+              </span>
+              <p className="text-[11px] text-[#52605A] mt-1">
+                Total nilai pembelian stok aktif saat ini
+              </p>
             </div>
           </div>
-          <div className="mt-4">
-            <span className="font-headline text-2xl font-bold text-[#18221E]">
-              {formatIDR(kpis.totalAssetValue)}
-            </span>
-            <p className="text-[11px] text-[#52605A] mt-1">
-              Total nilai pembelian stok aktif saat ini
-            </p>
-          </div>
-        </div>
+        )}
 
         <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.04)] flex flex-col justify-between">
           <div className="flex items-start justify-between">
@@ -519,7 +538,9 @@ export const InventoryPage: React.FC = () => {
                 <th className="py-3 px-3 min-w-[205px]">Item &amp; Varian Spesifikasi</th>
                 <th className="py-3 px-2 min-w-[105px]">Kategori</th>
                 <th className="py-3 px-2 min-w-[82px]">Expired</th>
-                <th className="py-3 px-2 text-right min-w-[88px]">Harga Modal</th>
+                {roleCaps.canViewFinancials && (
+                  <th className="py-3 px-2 text-right min-w-[88px]">Harga Modal</th>
+                )}
                 <th className="py-3 px-2 text-right min-w-[88px]">Harga Jual</th>
                 <th className="py-3 px-2.5 min-w-[125px]">Ketersediaan Stok</th>
                 <th className="py-3 px-2 text-center min-w-[186px]">Aksi</th>
@@ -528,7 +549,10 @@ export const InventoryPage: React.FC = () => {
             <tbody className="divide-y divide-[#E2E8E5] text-xs text-[#18221E]">
               {paginatedRows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-[#52605A]">
+                  <td
+                    colSpan={roleCaps.canViewFinancials ? 7 : 6}
+                    className="py-10 text-center text-[#52605A]"
+                  >
                     Tidak ada item inventori yang sesuai filter.
                   </td>
                 </tr>
@@ -593,12 +617,19 @@ export const InventoryPage: React.FC = () => {
                         {variant.expiredDate}
                       </td>
 
-                      <td className="py-3 px-2 text-right font-mono text-[#52605A] whitespace-nowrap">
-                        {formatIDR(variant.costPrice)}
-                      </td>
+                      {roleCaps.canViewFinancials && (
+                        <td className="py-3 px-2 text-right font-mono text-[#52605A] whitespace-nowrap">
+                          {formatIDR(variant.costPrice)}
+                        </td>
+                      )}
 
                       <td className="py-3 px-2 text-right font-mono font-semibold text-[#18221E] whitespace-nowrap">
-                        {formatIDR(variant.price)}
+                        <span>{formatIDR(variant.price)}</span>
+                        {variant.isGrosirFixed && (
+                          <span className="block text-[9.5px] font-sans font-semibold text-[#8C6D46] uppercase">
+                            Grosir Tetap
+                          </span>
+                        )}
                       </td>
 
                       <td className="py-3 px-2">
@@ -687,15 +718,17 @@ export const InventoryPage: React.FC = () => {
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
 
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget({ product, variant })}
-                            title={`Hapus ${product.variants.length > 1 ? 'Varian atau Produk' : 'Produk'}`}
-                            aria-label={`Hapus ${product.name} ${variant.label}`}
-                            className="w-7 h-8 flex items-center justify-center bg-[#F1F5F3] hover:bg-[#BA1A1A] hover:text-white border border-[#E2E8E5] text-[#52605A] transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          {roleCaps.canDeleteInventory && (
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget({ product, variant })}
+                              title={`Hapus ${product.variants.length > 1 ? 'Varian atau Produk' : 'Produk'}`}
+                              aria-label={`Hapus ${product.name} ${variant.label}`}
+                              className="w-7 h-8 flex items-center justify-center bg-[#F1F5F3] hover:bg-[#BA1A1A] hover:text-white border border-[#E2E8E5] text-[#52605A] transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -756,12 +789,14 @@ export const InventoryPage: React.FC = () => {
         }}
       />
 
-      <DeleteInventoryModal
-        target={deleteTarget}
-        onClose={() => setDeleteTarget(null)}
-        onDeleteVariant={deleteProductVariant}
-        onDeleteProduct={deleteProduct}
-      />
+      {roleCaps.canDeleteInventory && (
+        <DeleteInventoryModal
+          target={deleteTarget}
+          onClose={() => setDeleteTarget(null)}
+          onDeleteVariant={deleteProductVariant}
+          onDeleteProduct={deleteProduct}
+        />
+      )}
     </div>
   );
 };
