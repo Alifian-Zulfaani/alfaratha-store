@@ -12,6 +12,7 @@ import {
   buildVariantCostMap,
   computeMutationCostImpact,
   computeTransactionFinancials,
+  getWibDateKey,
 } from './financeAnalytics';
 
 export interface InventoryExcelRow {
@@ -79,7 +80,15 @@ async function loadExcelJs(): Promise<typeof ExcelJS> {
 }
 
 function getLocalDateSlug(): string {
-  return new Date().toLocaleDateString('sv-SE');
+  return getWibDateKey(new Date());
+}
+
+function formatWibDateTime(iso: string, dateStyle: 'short' | 'medium'): string {
+  return `${new Date(iso).toLocaleString('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    dateStyle,
+    timeStyle: 'short',
+  })} WIB`;
 }
 
 function columnIndexToLetter(colIndex: number): string {
@@ -283,7 +292,7 @@ async function downloadWorkbook(workbook: ExcelJS.Workbook, filename: string): P
   link.href = url;
   link.download = filename;
   link.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export interface ExcelExportOptions {
@@ -361,14 +370,10 @@ export async function exportMutationsToExcel(
 
   const columns: ExcelColumnDef<StockLog>[] = [
     {
-      header: 'Waktu',
+      header: 'Waktu (WIB)',
       key: 'timestamp',
-      minWidth: 18,
-      value: (l) =>
-        new Date(l.timestamp).toLocaleString('id-ID', {
-          dateStyle: 'short',
-          timeStyle: 'short',
-        }),
+      minWidth: 20,
+      value: (l) => formatWibDateTime(l.timestamp, 'short'),
     },
     { header: 'SKU', key: 'sku', minWidth: 14, value: (l) => l.sku },
     { header: 'Nama Produk', key: 'productName', minWidth: 24, maxWidth: 38, value: (l) => l.productName },
@@ -448,17 +453,16 @@ export async function exportTransactionsToExcel(
   workbook.created = new Date();
   const costMap = buildVariantCostMap(products);
 
+  const completedTransactions = transactions.filter((t) => t.status !== 'voided');
+  const voidedTransactions = transactions.filter((t) => t.status === 'voided');
+
   const summaryColumns: ExcelColumnDef<TransactionRecord>[] = [
     { header: 'No. Invoice', key: 'invoiceNumber', minWidth: 17, value: (t) => t.invoiceNumber },
     {
-      header: 'Waktu Transaksi',
+      header: 'Waktu Transaksi (WIB)',
       key: 'timestamp',
-      minWidth: 20,
-      value: (t) =>
-        new Date(t.timestamp).toLocaleString('id-ID', {
-          dateStyle: 'medium',
-          timeStyle: 'short',
-        }),
+      minWidth: 22,
+      value: (t) => formatWibDateTime(t.timestamp, 'medium'),
     },
     { header: 'Kasir', key: 'cashierName', minWidth: 16, value: (t) => t.cashierName },
     { header: 'Pelanggan', key: 'customerName', minWidth: 18, maxWidth: 30, value: (t) => t.customerName },
@@ -517,13 +521,13 @@ export async function exportTransactionsToExcel(
 
   appendStyledTableSheet<TransactionRecord>(workbook, {
     sheetName: 'Rekap Transaksi',
-    reportTitle: 'Laporan Rekapitulasi Transaksi Kasir POS',
+    reportTitle: 'Laporan Rekapitulasi Transaksi Kasir POS (Transaksi Selesai)',
     storeName,
-    rows: transactions,
+    rows: completedTransactions,
     columns: summaryColumns,
   });
 
-  const detailRows: TransactionItemExcelRow[] = transactions.flatMap((trx) =>
+  const detailRows: TransactionItemExcelRow[] = completedTransactions.flatMap((trx) =>
     trx.items.map((item) => {
       const unitCost = includeFinancials
         ? item.costPrice > 0
@@ -552,14 +556,10 @@ export async function exportTransactionsToExcel(
   const detailColumns: ExcelColumnDef<TransactionItemExcelRow>[] = [
     { header: 'No. Invoice', key: 'invoiceNumber', minWidth: 17, value: (r) => r.invoiceNumber },
     {
-      header: 'Waktu',
+      header: 'Waktu (WIB)',
       key: 'timestamp',
-      minWidth: 18,
-      value: (r) =>
-        new Date(r.timestamp).toLocaleString('id-ID', {
-          dateStyle: 'short',
-          timeStyle: 'short',
-        }),
+      minWidth: 20,
+      value: (r) => formatWibDateTime(r.timestamp, 'short'),
     },
     { header: 'SKU', key: 'sku', minWidth: 14, value: (r) => r.sku },
     { header: 'Nama Produk', key: 'productName', minWidth: 24, maxWidth: 38, value: (r) => r.productName },
@@ -593,6 +593,35 @@ export async function exportTransactionsToExcel(
     rows: detailRows,
     columns: detailColumns,
   });
+
+  if (voidedTransactions.length > 0) {
+    appendStyledTableSheet<TransactionRecord>(workbook, {
+      sheetName: 'Faktur Dibatalkan (Void)',
+      reportTitle: 'Catatan Audit Faktur Penjualan yang Dibatalkan (Void)',
+      storeName,
+      rows: voidedTransactions,
+      columns: [
+        { header: 'No. Invoice', key: 'invoiceNumber', minWidth: 17, value: (t) => t.invoiceNumber },
+        {
+          header: 'Waktu Transaksi (WIB)',
+          key: 'timestamp',
+          minWidth: 22,
+          value: (t) => formatWibDateTime(t.timestamp, 'medium'),
+        },
+        { header: 'Kasir', key: 'cashierName', minWidth: 16, value: (t) => t.cashierName },
+        { header: 'Pelanggan', key: 'customerName', minWidth: 18, value: (t) => t.customerName },
+        { header: 'Nominal Awal', key: 'total', minWidth: 16, align: 'right', numFmt: '"Rp "#,##0', value: (t) => t.total },
+        {
+          header: 'Waktu Void (WIB)',
+          key: 'voidedAt',
+          minWidth: 22,
+          value: (t) => (t.voidedAt ? formatWibDateTime(t.voidedAt, 'medium') : '-'),
+        },
+        { header: 'Dibatalkan Oleh', key: 'voidedByName', minWidth: 16, value: (t) => t.voidedByName || '-' },
+        { header: 'Alasan Pembatalan', key: 'voidReason', minWidth: 28, maxWidth: 48, wrapText: true, value: (t) => t.voidReason || '-' },
+      ],
+    });
+  }
 
   await downloadWorkbook(workbook, `alfaratha-transaksi-penjualan-${getLocalDateSlug()}.xlsx`);
 }

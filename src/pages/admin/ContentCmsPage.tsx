@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   Gift,
   MessageSquareQuote,
@@ -52,6 +52,31 @@ export const ContentCmsPage: React.FC = () => {
   } = useStore();
 
   const [activeTab, setActiveTab] = useState<CmsTabKey>('bundles');
+  const [hasUnsavedSectionChanges, setHasUnsavedSectionChanges] = useState(false);
+  const [pendingTabSwitch, setPendingTabSwitch] = useState<CmsTabKey | null>(null);
+
+  const handleDirtyChange = useCallback((dirty: boolean) => {
+    setHasUnsavedSectionChanges(dirty);
+  }, []);
+
+  const handleRequestTabSwitch = (nextTab: CmsTabKey) => {
+    if (nextTab === activeTab) return;
+    if (hasUnsavedSectionChanges) {
+      setPendingTabSwitch(nextTab);
+      return;
+    }
+    setActiveTab(nextTab);
+  };
+
+  useEffect(() => {
+    if (!hasUnsavedSectionChanges) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [hasUnsavedSectionChanges]);
 
   const [bundleModalOpen, setBundleModalOpen] = useState(false);
   const [editBundleTarget, setEditBundleTarget] = useState<CmsPackageBundle | null>(null);
@@ -213,7 +238,7 @@ export const ContentCmsPage: React.FC = () => {
               <button
                 key={tab.key}
                 type="button"
-                onClick={() => setActiveTab(tab.key)}
+                onClick={() => handleRequestTabSwitch(tab.key)}
                 className={`flex items-center gap-2 px-3 py-2 text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
                   active
                     ? 'bg-[#18221E] text-white border-[#18221E]'
@@ -222,6 +247,13 @@ export const ContentCmsPage: React.FC = () => {
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
                 <span>{tab.label}</span>
+                {active && hasUnsavedSectionChanges && (
+                  <span
+                    className="w-2 h-2 rounded-full bg-amber-400 shrink-0"
+                    title="Ada perubahan belum disimpan"
+                    aria-label="Ada perubahan belum disimpan"
+                  />
+                )}
               </button>
             );
           })}
@@ -559,13 +591,13 @@ export const ContentCmsPage: React.FC = () => {
       )}
 
       {/* TAB 4: HERO, TRUST METRICS & BENTO */}
-      {activeTab === 'hero' && <HeroAndStrengthsEditor />}
+      {activeTab === 'hero' && <HeroAndStrengthsEditor onDirtyChange={handleDirtyChange} />}
 
       {/* TAB 5: ORDER STEPS, FINAL CTA & SECTION HEADERS */}
-      {activeTab === 'steps' && <StepsAndCtaEditor />}
+      {activeTab === 'steps' && <StepsAndCtaEditor onDirtyChange={handleDirtyChange} />}
 
       {/* TAB 6: STORE GENERAL & CONTACT */}
-      {activeTab === 'general' && <GeneralContactEditor />}
+      {activeTab === 'general' && <GeneralContactEditor onDirtyChange={handleDirtyChange} />}
 
       {/* Modals */}
       <PackageBundleModal
@@ -608,6 +640,25 @@ export const ContentCmsPage: React.FC = () => {
         confirmLabel="Ya, Hapus"
         onCancel={() => setDeleteDialog(null)}
         onConfirm={() => void handleConfirmDelete()}
+      />
+
+      <ConfirmModal
+        isOpen={Boolean(pendingTabSwitch)}
+        variant="warning"
+        icon="warning"
+        title="Perubahan Belum Disimpan"
+        message="Ada perubahan pada editor ini yang belum disimpan ke database."
+        description="Jika berpindah tab sekarang, perubahan yang belum disimpan pada tab ini akan dibuang."
+        confirmLabel="Buang & Pindah Tab"
+        cancelLabel="Tetap di Tab Ini"
+        onCancel={() => setPendingTabSwitch(null)}
+        onConfirm={() => {
+          if (pendingTabSwitch) {
+            setHasUnsavedSectionChanges(false);
+            setActiveTab(pendingTabSwitch);
+          }
+          setPendingTabSwitch(null);
+        }}
       />
     </div>
   );

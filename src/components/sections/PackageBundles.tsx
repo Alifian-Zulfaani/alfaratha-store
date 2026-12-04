@@ -14,8 +14,20 @@ export const PackageBundles: React.FC = () => {
     [packageBundles]
   );
 
+  const minBulkUnits = visibleBundles[0]?.minBulkUnits ?? 20;
+  const maxSavingsPct = useMemo(() => {
+    return visibleBundles.reduce((best, b) => {
+      if (b.singlePrice <= 0 || b.bulkPrice >= b.singlePrice) return best;
+      const pct = Math.round(((b.singlePrice - b.bulkPrice) / b.singlePrice) * 100);
+      return Math.max(best, pct);
+    }, 0);
+  }, [visibleBundles]);
+
   return (
-    <section className="w-full border-b border-[#E2E8E5] bg-[#F1F5F3] py-8 lg:py-12" id="paket-haji">
+    <section
+      className="w-full border-b border-[#E2E8E5] bg-[#F1F5F3] py-8 lg:py-12 scroll-mt-16 lg:scroll-mt-20"
+      id="paket-haji"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         {/* Section Header & Toggle Switch */}
         <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
@@ -35,15 +47,22 @@ export const PackageBundles: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsBulk(true)}
-              aria-label="Pilih harga Paket Jamaah minimal 20 dus dengan diskon 20%"
+              aria-label={`Pilih harga Paket Jamaah minimal ${minBulkUnits} dus${
+                maxSavingsPct > 0 ? ` dengan diskon hingga ${maxSavingsPct}%` : ''
+              }`}
               className={`px-3 sm:px-4 py-2 text-label-caps uppercase tracking-wider transition-colors cursor-pointer text-center min-h-[36px] ${
                 isBulk
                   ? 'bg-[#18221E] text-white font-semibold'
                   : 'text-[#52605A] hover:text-[#18221E]'
               }`}
             >
-              <span className="hidden sm:inline">Paket Jamaah (Min. 20 Dus — Hemat 20%)</span>
-              <span className="sm:hidden">Paket Jamaah (-20%)</span>
+              <span className="hidden sm:inline">
+                Paket Jamaah (Min. {minBulkUnits} Dus
+                {maxSavingsPct > 0 ? ` — Hemat s.d. ${maxSavingsPct}%` : ''})
+              </span>
+              <span className="sm:hidden">
+                Paket Jamaah{maxSavingsPct > 0 ? ` (-${maxSavingsPct}%)` : ''}
+              </span>
             </button>
             <button
               type="button"
@@ -81,7 +100,7 @@ export const PackageBundles: React.FC = () => {
               packageTier: pkg.name,
               price: currentPrice,
               isBulk,
-              quantity: isBulk ? 20 : 1,
+              quantity: isBulk ? pkg.minBulkUnits : 1,
             });
 
             return (

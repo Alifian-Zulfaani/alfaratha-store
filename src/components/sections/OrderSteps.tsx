@@ -6,7 +6,10 @@ export const OrderSteps: React.FC = () => {
   const { eyebrow, heading, hoursBadge, steps } = siteContent.orderSteps;
 
   return (
-    <section className="w-full border-b border-[#E2E8E5] bg-white py-8 lg:py-12" id="alur-pemesanan">
+    <section
+      className="w-full border-b border-[#E2E8E5] bg-white py-8 lg:py-12 scroll-mt-16 lg:scroll-mt-20"
+      id="alur-pemesanan"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-[#E2E8E5] mb-5 sm:mb-6">
           <div>

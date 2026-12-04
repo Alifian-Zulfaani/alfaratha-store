@@ -32,17 +32,44 @@ const FloatingActions = lazy(() =>
 );
 
 export const LandingPage: React.FC = () => {
-  const [renderBelowFold, setRenderBelowFold] = useState(false);
+  const [renderBelowFold, setRenderBelowFold] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return Boolean(window.location.hash && window.location.hash !== '#');
+  });
+  const [pendingAnchor, setPendingAnchor] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return window.location.hash && window.location.hash !== '#'
+      ? window.location.hash
+      : null;
+  });
 
   useEffect(() => {
     const handleUserInteraction = () => {
       setRenderBelowFold(true);
     };
 
+    const handleHashChange = () => {
+      if (window.location.hash && window.location.hash !== '#') {
+        setRenderBelowFold(true);
+        setPendingAnchor(window.location.hash);
+      }
+    };
+
+    const handleAnchorEvent = (e: Event) => {
+      const custom = e as CustomEvent<{ href?: string }>;
+      const href = custom.detail?.href;
+      if (href && href.startsWith('#')) {
+        setRenderBelowFold(true);
+        setPendingAnchor(href);
+      }
+    };
+
     window.addEventListener('scroll', handleUserInteraction, { passive: true, once: true });
     window.addEventListener('touchstart', handleUserInteraction, { passive: true, once: true });
     window.addEventListener('mousemove', handleUserInteraction, { passive: true, once: true });
     window.addEventListener('keydown', handleUserInteraction, { passive: true, once: true });
+    window.addEventListener('hashchange', handleHashChange);
+    window.addEventListener('alfaratha:scroll-to-anchor', handleAnchorEvent);
 
     // Fallback: render after 6s of complete inactivity
     const timer = setTimeout(handleUserInteraction, 6000);
@@ -52,9 +79,39 @@ export const LandingPage: React.FC = () => {
       window.removeEventListener('touchstart', handleUserInteraction);
       window.removeEventListener('mousemove', handleUserInteraction);
       window.removeEventListener('keydown', handleUserInteraction);
+      window.removeEventListener('hashchange', handleHashChange);
+      window.removeEventListener('alfaratha:scroll-to-anchor', handleAnchorEvent);
       clearTimeout(timer);
     };
   }, []);
+
+  useEffect(() => {
+    if (!pendingAnchor || !renderBelowFold) return;
+    let attempts = 0;
+    const maxAttempts = 20;
+    let timerId: number | null = null;
+
+    const tryScroll = () => {
+      const el = document.querySelector(pendingAnchor);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' });
+        setPendingAnchor(null);
+        return;
+      }
+      attempts += 1;
+      if (attempts < maxAttempts) {
+        timerId = window.setTimeout(tryScroll, 50);
+      } else {
+        setPendingAnchor(null);
+      }
+    };
+
+    tryScroll();
+
+    return () => {
+      if (timerId !== null) window.clearTimeout(timerId);
+    };
+  }, [pendingAnchor, renderBelowFold]);
 
   return (
     <div className="min-h-screen bg-[#F8FAF9] text-[#18221E] flex flex-col antialiased selection:bg-[#B9EEDA] selection:text-[#18221E]">
@@ -74,7 +131,7 @@ export const LandingPage: React.FC = () => {
             <OrderSteps />
 
             <section
-              className="w-full border-b border-[#E2E8E5] bg-[#F8FAF9] py-8 lg:py-12"
+              className="w-full border-b border-[#E2E8E5] bg-[#F8FAF9] py-8 lg:py-12 scroll-mt-16 lg:scroll-mt-20"
               id="faq-testimoni"
             >
               <div className="max-w-7xl mx-auto px-4 sm:px-6">

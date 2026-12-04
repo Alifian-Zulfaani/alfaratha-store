@@ -17,6 +17,7 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  Phone,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
@@ -52,8 +53,66 @@ const CATEGORY_LABELS: { key: ProductCategory; label: string }[] = [
   { key: 'paket', label: 'Paket Oleh-Oleh' },
 ];
 
+interface PosCartDraft {
+  cart: CartItem[];
+  pricingMode: PricingMode;
+  customerName: string;
+  customerPhone: string;
+  notes: string;
+  paymentMethod: PaymentMethod;
+}
+
+const VALID_PRICING_MODES = new Set<PricingMode>(['eceran', 'jamaah']);
+const VALID_PAYMENT_METHODS = new Set<PaymentMethod>(['cash', 'qris', 'transfer', 'edc']);
+
+function loadPosDraft(storageKey: string): PosCartDraft | null {
+  try {
+    const raw = window.sessionStorage.getItem(storageKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PosCartDraft>;
+    if (!parsed || typeof parsed !== 'object') return null;
+
+    const cart = Array.isArray(parsed.cart)
+      ? parsed.cart.filter(
+          (item): item is CartItem =>
+            Boolean(item) &&
+            typeof item.productId === 'string' &&
+            typeof item.variantId === 'string' &&
+            typeof item.quantity === 'number' &&
+            item.quantity > 0
+        )
+      : [];
+
+    return {
+      cart,
+      pricingMode: VALID_PRICING_MODES.has(parsed.pricingMode as PricingMode)
+        ? (parsed.pricingMode as PricingMode)
+        : 'eceran',
+      customerName: typeof parsed.customerName === 'string' ? parsed.customerName : '',
+      customerPhone: typeof parsed.customerPhone === 'string' ? parsed.customerPhone : '',
+      notes: typeof parsed.notes === 'string' ? parsed.notes : '',
+      paymentMethod: VALID_PAYMENT_METHODS.has(parsed.paymentMethod as PaymentMethod)
+        ? (parsed.paymentMethod as PaymentMethod)
+        : 'cash',
+    };
+  } catch {
+    return null;
+  }
+}
+
+function formatQuickCashLabel(val: number): string {
+  if (val >= 1_000_000) {
+    const jt = val / 1_000_000;
+    const formatted = Number.isInteger(jt)
+      ? String(jt)
+      : jt.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+    return `${formatted}jt`;
+  }
+  return `${Math.round(val / 1000)}rb`;
+}
+
 export const PosTerminalPage: React.FC = () => {
-  const { products, completeCheckout } = useStore();
+  const { products, currentUser, completeCheckout } = useStore();
   const { toast } = useToast();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const categoryTrackRef = useRef<HTMLDivElement>(null);
@@ -63,6 +122,7 @@ export const PosTerminalPage: React.FC = () => {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [pricingMode, setPricingMode] = useState<PricingMode>('eceran');
   const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
   const [notes, setNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [cashReceivedInput, setCashReceivedInput] = useState('');
@@ -71,6 +131,61 @@ export const PosTerminalPage: React.FC = () => {
   const [clearCartModalOpen, setClearCartModalOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<'catalog' | 'cart'>('catalog');
   const [isProcessingCheckout, setIsProcessingCheckout] = useState(false);
+  const [editingQty, setEditingQty] = useState<{ key: string; value: string } | null>(null);
+
+  const draftStorageKey = useMemo(
+    () => (currentUser?.id ? `alfaratha_pos_draft_${currentUser.id}` : null),
+    [currentUser?.id]
+  );
+  const hydratedDraftKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!draftStorageKey) {
+      hydratedDraftKeyRef.current = null;
+      return;
+    }
+    if (hydratedDraftKeyRef.current === draftStorageKey) return;
+
+    const draft = loadPosDraft(draftStorageKey);
+    if (draft) {
+      setCart(draft.cart);
+      setPricingMode(draft.pricingMode);
+      setCustomerName(draft.customerName);
+      setCustomerPhone(draft.customerPhone);
+      setNotes(draft.notes);
+      setPaymentMethod(draft.paymentMethod);
+    }
+    hydratedDraftKeyRef.current = draftStorageKey;
+  }, [draftStorageKey]);
+
+  useEffect(() => {
+    if (!draftStorageKey || hydratedDraftKeyRef.current !== draftStorageKey) return;
+    try {
+      const isClean =
+        cart.length === 0 &&
+        customerName === '' &&
+        customerPhone === '' &&
+        notes === '' &&
+        pricingMode === 'eceran' &&
+        paymentMethod === 'cash';
+
+      if (isClean) {
+        window.sessionStorage.removeItem(draftStorageKey);
+      } else {
+        const payload: PosCartDraft = {
+          cart,
+          pricingMode,
+          customerName,
+          customerPhone,
+          notes,
+          paymentMethod,
+        };
+        window.sessionStorage.setItem(draftStorageKey, JSON.stringify(payload));
+      }
+    } catch {
+      // Ignore storage quota / private mode restrictions
+    }
+  }, [draftStorageKey, cart, pricingMode, customerName, customerPhone, notes, paymentMethod]);
 
   const scrollCategories = (direction: 'left' | 'right') => {
     if (!categoryTrackRef.current) return;
@@ -148,25 +263,75 @@ export const PosTerminalPage: React.FC = () => {
   const isCashShort =
     paymentMethod === 'cash' && cart.length > 0 && numericCashReceived < grandTotal;
 
+  const cartRef = useRef<CartItem[]>(cart);
+  cartRef.current = cart;
+  const isProcessingCheckoutRef = useRef(isProcessingCheckout);
+  isProcessingCheckoutRef.current = isProcessingCheckout;
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+
   // Keep cart maxStock & pricing metadata synchronized with latest products stock
   useEffect(() => {
-    setCart((prev) =>
-      prev
-        .map((c): CartItem | null => {
-          const liveItem = posItems.find(
-            (i) => i.productId === c.productId && i.variantId === c.variantId
+    const currentCart = cartRef.current;
+    if (currentCart.length === 0) return;
+
+    const warnings: string[] = [];
+    let changed = false;
+
+    const nextCart = currentCart
+      .map((c): CartItem | null => {
+        const liveItem = posItems.find(
+          (i) => i.productId === c.productId && i.variantId === c.variantId
+        );
+        if (!liveItem) {
+          changed = true;
+          warnings.push(
+            `Item "${c.productName} (${c.variantLabel})" dihapus karena varian tidak lagi tersedia.`
           );
-          if (!liveItem) return null;
+          return null;
+        }
+        const clampedQty = Math.min(c.quantity, Math.max(0, liveItem.stock));
+        if (clampedQty === 0) {
+          changed = true;
+          warnings.push(
+            `Stok "${c.productName} (${c.variantLabel})" habis dan dihapus dari keranjang.`
+          );
+          return null;
+        }
+        if (clampedQty < c.quantity) {
+          changed = true;
+          warnings.push(
+            `Jumlah "${c.productName} (${c.variantLabel})" disesuaikan menjadi ${clampedQty} unit mengikuti sisa stok.`
+          );
+        }
+        if (
+          c.maxStock !== liveItem.stock ||
+          c.unitPrice !== liveItem.price ||
+          c.isGrosirFixed !== liveItem.isGrosirFixed ||
+          clampedQty !== c.quantity
+        ) {
+          changed = true;
           return {
             ...c,
             maxStock: liveItem.stock,
             unitPrice: liveItem.price,
             isGrosirFixed: liveItem.isGrosirFixed,
-            quantity: Math.min(c.quantity, Math.max(0, liveItem.stock)),
+            quantity: clampedQty,
           };
-        })
-        .filter((c): c is CartItem => c !== null && c.quantity > 0)
-    );
+        }
+        return c;
+      })
+      .filter((c): c is CartItem => c !== null && c.quantity > 0);
+
+    if (!changed) return;
+    setCart(nextCart);
+    if (warnings.length > 0 && !isProcessingCheckoutRef.current) {
+      toastRef.current.warning(warnings[0], {
+        title: 'Penyesuaian Stok Realtime',
+        replaceKey: 'pos-stock-sync',
+        durationMs: 4200,
+      });
+    }
   }, [posItems]);
 
   const handleAddToCart = (item: FlattenedPosItem) => {
@@ -293,11 +458,76 @@ export const PosTerminalPage: React.FC = () => {
     }
   };
 
+  const handleSetExactQty = (productId: string, variantId: string, rawValue: string) => {
+    setErrorMsg('');
+    const itemKey = `${productId}-${variantId}`;
+    const digitsOnly = rawValue.replace(/\D/g, '');
+    if (digitsOnly === '') {
+      setEditingQty({ key: itemKey, value: '' });
+      return;
+    }
+
+    const parsed = parseInt(digitsOnly, 10);
+    if (!Number.isFinite(parsed)) return;
+
+    const target = cart.find(
+      (i) => i.productId === productId && i.variantId === variantId
+    );
+    if (!target) return;
+
+    if (parsed <= 0) {
+      setEditingQty({ key: itemKey, value: '1' });
+      setCart((prev) =>
+        prev.map((item) =>
+          item.productId === productId && item.variantId === variantId
+            ? { ...item, quantity: 1 }
+            : item
+        )
+      );
+      return;
+    }
+
+    if (parsed > target.maxStock) {
+      const clamped = Math.max(1, target.maxStock);
+      const msg = `Stok "${target.productName} (${target.variantLabel})" tersisa ${target.maxStock} unit.`;
+      setErrorMsg(msg);
+      toast.warning(msg, { title: 'Batas Stok Tercapai', replaceKey: 'pos-cart' });
+      setEditingQty({ key: itemKey, value: String(clamped) });
+      setCart((prev) =>
+        prev.map((item) =>
+          item.productId === productId && item.variantId === variantId
+            ? { ...item, quantity: clamped }
+            : item
+        )
+      );
+      return;
+    }
+
+    setEditingQty({ key: itemKey, value: String(parsed) });
+    setCart((prev) =>
+      prev.map((item) =>
+        item.productId === productId && item.variantId === variantId
+          ? { ...item, quantity: parsed }
+          : item
+      )
+    );
+  };
+
   const handleClearCart = () => {
     setCart([]);
     setCashReceivedInput('');
+    setCustomerName('');
+    setCustomerPhone('');
     setNotes('');
+    setEditingQty(null);
     setErrorMsg('');
+    if (draftStorageKey) {
+      try {
+        window.sessionStorage.removeItem(draftStorageKey);
+      } catch {
+        // Ignore storage error
+      }
+    }
     toast.info('Daftar item di keranjang kasir telah dikosongkan.', {
       title: 'Keranjang Kosong',
       replaceKey: 'pos-cart',
@@ -320,6 +550,7 @@ export const PosTerminalPage: React.FC = () => {
       const res = await completeCheckout({
         items: cart,
         customerName: customerName || 'Pelanggan Walk-In',
+        customerPhone: customerPhone.trim() || undefined,
         pricingMode,
         paymentMethod,
         cashReceived: paymentMethod === 'cash' ? numericCashReceived : grandTotal,
@@ -338,7 +569,16 @@ export const PosTerminalPage: React.FC = () => {
         setCart([]);
         setCashReceivedInput('');
         setCustomerName('');
+        setCustomerPhone('');
         setNotes('');
+        setEditingQty(null);
+        if (draftStorageKey) {
+          try {
+            window.sessionStorage.removeItem(draftStorageKey);
+          } catch {
+            // Ignore storage error
+          }
+        }
         toast.success(
           `Faktur ${res.transaction.invoiceNumber} (${formatIDR(res.transaction.total)}) berhasil diproses.`,
           { title: 'Transaksi Selesai' }
@@ -351,15 +591,26 @@ export const PosTerminalPage: React.FC = () => {
 
   const handleCheckoutRef = useRef(handleCheckout);
   handleCheckoutRef.current = handleCheckout;
+  const modalOpenRef = useRef(false);
+  modalOpenRef.current = clearCartModalOpen || Boolean(activeReceipt) || isProcessingCheckout;
 
-  // Keyboard shortcuts F2 (focus search) and F9 (checkout)
+  // Keyboard shortcuts F2 or / (focus search) and F9 (checkout when no modal open)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'F2') {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      const isTyping =
+        tag === 'input' ||
+        tag === 'textarea' ||
+        tag === 'select' ||
+        Boolean(target?.isContentEditable);
+
+      if (e.key === 'F2' || (e.key === '/' && !isTyping && !modalOpenRef.current)) {
         e.preventDefault();
         searchInputRef.current?.focus();
       } else if (e.key === 'F9') {
         e.preventDefault();
+        if (modalOpenRef.current) return;
         void handleCheckoutRef.current();
       }
     };
@@ -714,19 +965,34 @@ export const PosTerminalPage: React.FC = () => {
               </div>
             )}
 
-            {/* Customer Input */}
-            <div className="flex items-center gap-2 bg-white border border-[#E2E8E5] px-3 py-1.5">
-              <UserCheck className="w-4 h-4 text-[#3A6B5C] shrink-0" />
-              <input
-                id="pos-customer-name"
-                name="customerName"
-                type="text"
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="Nama Pelanggan / Rombongan KBIH..."
-                aria-label="Nama pelanggan atau rombongan"
-                className="w-full text-xs text-[#18221E] placeholder:text-[#7E8E87] focus:outline-none bg-transparent"
-              />
+            {/* Customer Inputs */}
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 bg-white border border-[#E2E8E5] px-3 py-1.5 focus-within:border-[#3A6B5C]">
+                <UserCheck className="w-4 h-4 text-[#3A6B5C] shrink-0" />
+                <input
+                  id="pos-customer-name"
+                  name="customerName"
+                  type="text"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder="Nama Pelanggan / Rombongan KBIH..."
+                  aria-label="Nama pelanggan atau rombongan"
+                  className="w-full text-xs text-[#18221E] placeholder:text-[#7E8E87] focus:outline-none bg-transparent"
+                />
+              </div>
+              <div className="flex items-center gap-2 bg-white border border-[#E2E8E5] px-3 py-1.5 focus-within:border-[#3A6B5C]">
+                <Phone className="w-3.5 h-3.5 text-[#7E8E87] shrink-0" />
+                <input
+                  id="pos-customer-phone"
+                  name="customerPhone"
+                  type="tel"
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  placeholder="No. Telp / WA Pelanggan (opsional, untuk kirim struk)..."
+                  aria-label="Nomor telepon atau WhatsApp pelanggan"
+                  className="w-full text-xs text-[#18221E] placeholder:text-[#7E8E87] focus:outline-none bg-transparent"
+                />
+              </div>
             </div>
           </div>
 
@@ -795,9 +1061,33 @@ export const PosTerminalPage: React.FC = () => {
                       >
                         <Minus className="w-3 h-3" />
                       </button>
-                      <span className="w-8 text-center text-xs font-mono font-semibold text-[#18221E]">
-                        {item.quantity}
-                      </span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        aria-label={`Jumlah ${item.productName} ${item.variantLabel}`}
+                        value={
+                          editingQty?.key === `${item.productId}-${item.variantId}`
+                            ? editingQty.value
+                            : String(item.quantity)
+                        }
+                        onFocus={(e) => {
+                          e.currentTarget.select();
+                          setEditingQty({
+                            key: `${item.productId}-${item.variantId}`,
+                            value: String(item.quantity),
+                          });
+                        }}
+                        onChange={(e) =>
+                          handleSetExactQty(item.productId, item.variantId, e.target.value)
+                        }
+                        onBlur={() => setEditingQty(null)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.currentTarget.blur();
+                          }
+                        }}
+                        className="w-11 h-7 text-center text-xs font-mono font-semibold text-[#18221E] border-x border-[#E2E8E5] bg-white focus:outline-none focus:bg-[#F8FAF9]"
+                      />
                       <button
                         type="button"
                         onClick={() =>
@@ -919,7 +1209,7 @@ export const PosTerminalPage: React.FC = () => {
                       onClick={() => setCashReceivedInput(String(val))}
                       className="py-1 px-1 bg-[#F1F5F3] hover:bg-[#3A6B5C] hover:text-white border border-[#E2E8E5] text-[10px] font-mono font-semibold text-[#18221E] transition-colors cursor-pointer truncate"
                     >
-                      {idx === 0 && grandTotal > 0 ? 'Uang Pas' : `${val / 1000}rb`}
+                      {idx === 0 && grandTotal > 0 ? 'Uang Pas' : formatQuickCashLabel(val)}
                     </button>
                   ))}
                 </div>

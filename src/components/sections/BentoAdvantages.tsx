@@ -15,7 +15,10 @@ export const BentoAdvantages: React.FC = () => {
   const card3 = bentoAdvantages.cards[3] ?? fallbackCards[3];
 
   return (
-    <section className="w-full border-b border-[#E2E8E5] bg-white py-8 lg:py-12" id="standar-mutu">
+    <section
+      className="w-full border-b border-[#E2E8E5] bg-white py-8 lg:py-12 scroll-mt-16 lg:scroll-mt-20"
+      id="standar-mutu"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-4 border-b border-[#E2E8E5] mb-5 sm:mb-6">

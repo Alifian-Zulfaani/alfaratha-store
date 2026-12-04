@@ -49,7 +49,9 @@ import {
   resolveStaffEmail,
   updateProductVariantInDb,
   updateStaffProfileInDb,
+  voidPosTransactionInDb,
 } from '../services/storeApi';
+import { deleteStoreImageByUrl, isSupabaseStorageUrl } from '../services/storageApi';
 import {
   deleteFaqInDb,
   deletePackageBundleInDb,
@@ -177,10 +179,12 @@ interface StoreContextValue {
   currentUser: StaffUser | null;
   isAuthLoading: boolean;
   isCatalogLoading: boolean;
+  isUsingFallbackCatalog: boolean;
   login: (identifier: string, password: string) => Promise<ActionResult>;
   logout: () => Promise<void>;
   updateProfile: (updates: { name: string; branch: string }) => Promise<ActionResult>;
   completeCheckout: (payload: CheckoutPayload) => Promise<CheckoutResult>;
+  voidTransaction: (transactionId: string, reason: string) => Promise<ActionResult>;
   adjustStock: (
     productId: string,
     variantId: string,
@@ -242,8 +246,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [currentUser, setCurrentUser] = useState<StaffUser | null>(null);
   const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
   const [isCatalogLoading, setIsCatalogLoading] = useState<boolean>(true);
+  const [isUsingFallbackCatalog, setIsUsingFallbackCatalog] = useState<boolean>(false);
 
   const realtimeTimerRef = useRef<number | null>(null);
+  const activeUserIdRef = useRef<string | null>(null);
   const isSupervisorRef = useRef<boolean>(false);
   const canViewStockLogsRef = useRef<boolean>(false);
   isSupervisorRef.current = currentUser?.role === 'Supervisor';
@@ -254,8 +260,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       const dbProducts = await fetchProductsFromDb({ includeCostPrice });
       setProducts(dbProducts);
+      setIsUsingFallbackCatalog(false);
     } catch (err) {
       console.error('Gagal memuat katalog produk dari Supabase:', err);
+      setIsUsingFallbackCatalog(true);
     } finally {
       setIsCatalogLoading(false);
     }
@@ -269,9 +277,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         fetchFaqsFromDb(),
         fetchSiteContentFromDb(),
       ]);
-      setPackageBundles(dbBundles);
-      setTestimonials(dbTestimonials);
-      setFaqs(dbFaqs);
+      const isCompletelyEmptyUnseededDb =
+        dbBundles.length === 0 && dbTestimonials.length === 0 && dbFaqs.length === 0;
+      if (!isCompletelyEmptyUnseededDb) {
+        if (dbBundles.length > 0) setPackageBundles(dbBundles);
+        if (dbTestimonials.length > 0) setTestimonials(dbTestimonials);
+        if (dbFaqs.length > 0) setFaqs(dbFaqs);
+      }
       setSiteContent(dbSiteContent);
     } catch (err) {
       console.error('Gagal memuat konten CMS etalase dari Supabase:', err);
@@ -286,7 +298,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       try {
         const [dbTransactions, dbLogs] = await Promise.all([
           fetchTransactionsFromDb({ includeCostPrice }),
-          includeStockLogs ? fetchStockLogsFromDb() : Promise.resolve<StockLog[]>([]),
+          includeStockLogs
+            ? fetchStockLogsFromDb({ includeCostPrice })
+            : Promise.resolve<StockLog[]>([]),
         ]);
         setTransactions(dbTransactions);
         setStockLogs(dbLogs);
@@ -317,6 +331,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const loadSessionAndProfile = async (userId: string | null) => {
       if (!active) return;
       if (!userId) {
+        activeUserIdRef.current = null;
         setCurrentUser(null);
         setTransactions([]);
         setStockLogs([]);
@@ -329,6 +344,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!active) return;
 
       if (profile) {
+        activeUserIdRef.current = profile.id;
         const isSup = profile.role === 'Supervisor';
         const canLogs = profile.role === 'Supervisor' || profile.role === 'Admin Gudang';
         setCurrentUser(profile);
@@ -337,6 +353,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           refreshAdminRecords(isSup, canLogs),
         ]);
       } else {
+        activeUserIdRef.current = null;
         setCurrentUser(null);
         setTransactions([]);
         setStockLogs([]);
@@ -356,6 +373,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
         if (!active) return;
+        activeUserIdRef.current = null;
         setCurrentUser(null);
         setTransactions([]);
         setStockLogs([]);
@@ -364,8 +382,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return;
       }
 
-      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
-        const uid = session?.user?.id ?? null;
+      const uid = session?.user?.id ?? null;
+      // Avoid tearing down/reloading on hourly TOKEN_REFRESHED for an already-hydrated session
+      if (event === 'TOKEN_REFRESHED' && uid && uid === activeUserIdRef.current) {
+        return;
+      }
+
+      if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+        if (event === 'SIGNED_IN' && uid && uid === activeUserIdRef.current) {
+          return;
+        }
         window.setTimeout(() => {
           void loadSessionAndProfile(uid);
         }, 0);
@@ -378,7 +404,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
   }, [refreshProducts, refreshCmsContent, refreshAdminRecords]);
 
-  // Realtime DB sync for catalog, CMS landing content & admin records
+  // Realtime DB sync for catalog, CMS landing content & admin records (keyed by stable id/role)
+  const currentUserId = currentUser?.id ?? null;
+  const currentUserRole = currentUser?.role ?? null;
+
   useEffect(() => {
     const triggerSync = (scope: 'catalog' | 'cms' | 'admin') => {
       if (realtimeTimerRef.current) {
@@ -391,8 +420,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           void refreshCmsContent();
         } else {
           void refreshProducts(isSupervisorRef.current);
-          if (currentUser) {
-            void refreshAdminRecords();
+          if (currentUserId) {
+            void refreshAdminRecords(
+              currentUserRole === 'Supervisor',
+              currentUserRole === 'Supervisor' || currentUserRole === 'Admin Gudang'
+            );
           }
         }
       }, 250);
@@ -419,7 +451,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         triggerSync('cms')
       );
 
-    if (currentUser) {
+    if (currentUserId) {
       channel
         .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, () =>
           triggerSync('admin')
@@ -437,7 +469,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
       void supabase.removeChannel(channel);
     };
-  }, [currentUser, refreshProducts, refreshCmsContent, refreshAdminRecords]);
+  }, [currentUserId, currentUserRole, refreshProducts, refreshCmsContent, refreshAdminRecords]);
 
   const login = useCallback(
     async (identifier: string, password: string): Promise<ActionResult> => {
@@ -472,6 +504,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       const isSup = profile.role === 'Supervisor';
       const canLogs = profile.role === 'Supervisor' || profile.role === 'Admin Gudang';
+      activeUserIdRef.current = profile.id;
       setCurrentUser(profile);
       await Promise.all([
         refreshProducts(isSup),
@@ -483,6 +516,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const logout = useCallback(async () => {
+    activeUserIdRef.current = null;
     await supabase.auth.signOut();
     setCurrentUser(null);
     setTransactions([]);
@@ -530,8 +564,28 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return { ok: false, error: res.error || 'Transaksi gagal diproses.' };
       }
 
+      if (realtimeTimerRef.current) {
+        window.clearTimeout(realtimeTimerRef.current);
+        realtimeTimerRef.current = null;
+      }
       await Promise.all([refreshProducts(), refreshAdminRecords()]);
       return { ok: true, transaction: res.transaction };
+    },
+    [refreshProducts, refreshAdminRecords]
+  );
+
+  const voidTransaction = useCallback(
+    async (transactionId: string, reason: string): Promise<ActionResult> => {
+      const res = await voidPosTransactionInDb(transactionId, reason);
+      if (!res.ok) {
+        return res;
+      }
+      if (realtimeTimerRef.current) {
+        window.clearTimeout(realtimeTimerRef.current);
+        realtimeTimerRef.current = null;
+      }
+      await Promise.all([refreshProducts(), refreshAdminRecords()]);
+      return { ok: true };
     },
     [refreshProducts, refreshAdminRecords]
   );
@@ -599,8 +653,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         isGrosirFixed?: boolean;
       }
     ): Promise<ActionResult> => {
+      const targetProduct = products.find((p) => p.id === productId);
+      const prevUrl = targetProduct?.imageUrl;
+      const isOldUrlShared = Boolean(
+        prevUrl && products.some((p) => p.id !== productId && p.imageUrl === prevUrl)
+      );
+
       const res = await updateProductVariantInDb(productId, variantId, updates, {
         canUpdateCostPrice: currentUser?.role === 'Supervisor',
+        cleanupUnusedImageUrl:
+          prevUrl && !isOldUrlShared && prevUrl !== updates.imageUrl ? prevUrl : undefined,
       });
       if (!res.ok) {
         return res;
@@ -608,7 +670,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       await refreshProducts();
       return { ok: true };
     },
-    [refreshProducts, currentUser?.role]
+    [products, refreshProducts, currentUser?.role]
   );
 
   const deleteProductVariant = useCallback(
@@ -625,14 +687,23 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const deleteProduct = useCallback(
     async (productId: string): Promise<ActionResult> => {
-      const res = await deleteProductInDb(productId);
+      const targetProduct = products.find((p) => p.id === productId);
+      const oldUrl = targetProduct?.imageUrl;
+      const isShared = Boolean(
+        oldUrl &&
+          (products.some((p) => p.id !== productId && p.imageUrl === oldUrl) ||
+            siteContent.hero.showcaseImageUrl === oldUrl)
+      );
+      const res = await deleteProductInDb(productId, {
+        cleanupUnusedImageUrl: oldUrl && !isShared ? oldUrl : undefined,
+      });
       if (!res.ok) {
         return res;
       }
       await refreshProducts();
       return { ok: true };
     },
-    [refreshProducts]
+    [products, siteContent.hero.showcaseImageUrl, refreshProducts]
   );
 
   const savePackageBundle = useCallback(
@@ -696,11 +767,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       key: K,
       content: SiteContentBundle[K]
     ): Promise<ActionResult> => {
+      const prevHeroUrl = key === 'hero' ? siteContent.hero.showcaseImageUrl : undefined;
       const res = await saveSiteSectionInDb(key, content);
-      if (res.ok) await refreshCmsContent();
+      if (res.ok) {
+        if (key === 'hero' && prevHeroUrl) {
+          const nextHeroUrl = (content as SiteContentBundle['hero']).showcaseImageUrl;
+          const usedByProduct = products.some((p) => p.imageUrl === prevHeroUrl);
+          if (
+            prevHeroUrl !== nextHeroUrl &&
+            isSupabaseStorageUrl(prevHeroUrl) &&
+            !usedByProduct
+          ) {
+            void deleteStoreImageByUrl(prevHeroUrl).catch(() => {});
+          }
+        }
+        await refreshCmsContent();
+      }
       return res;
     },
-    [refreshCmsContent]
+    [refreshCmsContent, siteContent.hero.showcaseImageUrl, products]
   );
 
   return (
@@ -716,10 +801,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         currentUser,
         isAuthLoading,
         isCatalogLoading,
+        isUsingFallbackCatalog,
         login,
         logout,
         updateProfile,
         completeCheckout,
+        voidTransaction,
         adjustStock,
         addProduct,
         addProductVariant,

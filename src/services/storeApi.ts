@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { deleteStoreImageByUrl, isSupabaseStorageUrl } from './storageApi';
 import {
   CartItem,
   NewProductInput,
@@ -15,6 +16,7 @@ import {
   StorageLocation,
   TransactionItemSnapshot,
   TransactionRecord,
+  TransactionStatus,
 } from '../types';
 
 interface DbProductVariantRow {
@@ -56,6 +58,7 @@ interface DbTransactionItemRow {
   sku: string;
   product_name: string;
   variant_label: string;
+  category?: Exclude<ProductCategory, 'all'> | null;
   unit_price: number;
   cost_price?: number | null;
   quantity: number;
@@ -66,6 +69,7 @@ interface DbTransactionRow {
   id: string;
   invoice_number: string;
   created_at: string;
+  cashier_id?: string | null;
   cashier_name: string;
   customer_name: string;
   customer_phone: string | null;
@@ -77,6 +81,10 @@ interface DbTransactionRow {
   cash_received: number;
   change_amount: number;
   notes: string | null;
+  status?: TransactionStatus | null;
+  voided_at?: string | null;
+  voided_by_name?: string | null;
+  void_reason?: string | null;
   transaction_items: DbTransactionItemRow[] | null;
 }
 
@@ -88,6 +96,8 @@ interface DbStockLogRow {
   sku: string;
   product_name: string;
   variant_label: string;
+  category?: Exclude<ProductCategory, 'all'> | null;
+  cost_price?: number | null;
   type: StockAdjustmentType;
   delta: number;
   stock_before: number;
@@ -150,6 +160,7 @@ function mapTransactionRow(row: DbTransactionRow): TransactionRecord {
     sku: item.sku,
     productName: item.product_name,
     variantLabel: item.variant_label,
+    category: item.category ?? undefined,
     unitPrice: item.unit_price,
     costPrice: item.cost_price ?? 0,
     quantity: item.quantity,
@@ -160,6 +171,7 @@ function mapTransactionRow(row: DbTransactionRow): TransactionRecord {
     id: row.id,
     invoiceNumber: row.invoice_number,
     timestamp: row.created_at,
+    cashierId: row.cashier_id ?? undefined,
     cashierName: row.cashier_name,
     customerName: row.customer_name,
     customerPhone: row.customer_phone ?? undefined,
@@ -172,6 +184,10 @@ function mapTransactionRow(row: DbTransactionRow): TransactionRecord {
     cashReceived: row.cash_received,
     changeAmount: row.change_amount,
     notes: row.notes ?? undefined,
+    status: row.status === 'voided' ? 'voided' : 'completed',
+    voidedAt: row.voided_at ?? undefined,
+    voidedByName: row.voided_by_name ?? undefined,
+    voidReason: row.void_reason ?? undefined,
   };
 }
 
@@ -184,6 +200,8 @@ function mapStockLogRow(row: DbStockLogRow): StockLog {
     sku: row.sku,
     productName: row.product_name,
     variantLabel: row.variant_label,
+    category: row.category ?? undefined,
+    costPrice: row.cost_price ?? 0,
     type: row.type,
     delta: row.delta,
     stockBefore: row.stock_before,
@@ -280,8 +298,8 @@ export async function fetchTransactionsFromDb(options?: {
   includeCostPrice?: boolean;
 }): Promise<TransactionRecord[]> {
   const itemSelect = options?.includeCostPrice
-    ? 'id, transaction_id, product_id, variant_id, sku, product_name, variant_label, unit_price, cost_price, quantity, line_total'
-    : 'id, transaction_id, product_id, variant_id, sku, product_name, variant_label, unit_price, quantity, line_total';
+    ? 'id, transaction_id, product_id, variant_id, sku, product_name, variant_label, category, unit_price, cost_price, quantity, line_total'
+    : 'id, transaction_id, product_id, variant_id, sku, product_name, variant_label, category, unit_price, quantity, line_total';
 
   const rows = await fetchAllBatched<DbTransactionRow>(async (from, to) => {
     const { data, error } = await supabase
@@ -299,11 +317,21 @@ export async function fetchTransactionsFromDb(options?: {
   return rows.map(mapTransactionRow);
 }
 
-export async function fetchStockLogsFromDb(): Promise<StockLog[]> {
+const PUBLIC_STOCK_LOG_COLUMNS =
+  'id, created_at, product_id, variant_id, sku, product_name, variant_label, category, type, delta, stock_before, stock_after, reason, staff_name';
+const FINANCIAL_STOCK_LOG_COLUMNS = `${PUBLIC_STOCK_LOG_COLUMNS}, cost_price`;
+
+export async function fetchStockLogsFromDb(options?: {
+  includeCostPrice?: boolean;
+}): Promise<StockLog[]> {
+  const selectCols = options?.includeCostPrice
+    ? FINANCIAL_STOCK_LOG_COLUMNS
+    : PUBLIC_STOCK_LOG_COLUMNS;
+
   const rows = await fetchAllBatched<DbStockLogRow>(async (from, to) => {
     const { data, error } = await supabase
       .from('stock_logs')
-      .select('*')
+      .select(selectCols)
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       .range(from, to);
@@ -391,6 +419,29 @@ export async function processPosCheckoutInDb(payload: {
     ok: true,
     transaction: data as TransactionRecord,
   };
+}
+
+export async function voidPosTransactionInDb(
+  transactionId: string,
+  reason: string
+): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await supabase.rpc('void_pos_transaction', {
+    p_transaction_id: transactionId,
+    p_reason: reason.trim(),
+  });
+
+  if (error) {
+    if (isMissingRpcError(error)) {
+      return {
+        ok: false,
+        error:
+          'Fungsi void_pos_transaction belum tersedia. Jalankan migrasi Supabase Prioritas 2 terlebih dahulu.',
+      };
+    }
+    return { ok: false, error: error.message };
+  }
+
+  return { ok: true };
 }
 
 export async function adjustVariantStockInDb(
@@ -497,53 +548,95 @@ export async function updateProductVariantInDb(
     expiredDate: string;
     isGrosirFixed?: boolean;
   },
-  options?: { canUpdateCostPrice?: boolean }
+  options?: {
+    canUpdateCostPrice?: boolean;
+    cleanupUnusedImageUrl?: string;
+  }
 ): Promise<{ ok: boolean; error?: string }> {
-  const now = new Date().toISOString();
+  const cleanSku = updates.sku.trim().toUpperCase();
+  const cleanImage = updates.imageUrl.trim() || '/images/ajwa.webp';
 
-  const { error: prodErr } = await supabase
-    .from('products')
-    .update({
-      name: updates.name.trim(),
-      category: updates.category,
-      origin: updates.origin.trim(),
-      description: updates.description.trim(),
-      badge_text: updates.badgeText?.trim() || 'Pilihan Toko',
-      image_url: updates.imageUrl.trim() || '/images/ajwa.webp',
+  const { error: rpcErr } = await supabase.rpc('update_product_with_variant', {
+    p_product_id: productId,
+    p_variant_id: variantId,
+    p_name: updates.name.trim(),
+    p_category: updates.category,
+    p_origin: updates.origin.trim(),
+    p_description: updates.description.trim(),
+    p_badge_text: updates.badgeText?.trim() || 'Pilihan Toko',
+    p_image_url: cleanImage,
+    p_variant_label: updates.variantLabel.trim(),
+    p_sku: cleanSku,
+    p_price: updates.price,
+    p_cost_price:
+      options?.canUpdateCostPrice && updates.costPrice !== undefined
+        ? updates.costPrice
+        : null,
+    p_min_stock: updates.minStock,
+    p_storage_location: updates.storageLocation,
+    p_expired_date: updates.expiredDate,
+    p_is_grosir_fixed: Boolean(updates.isGrosirFixed),
+  });
+
+  if (rpcErr) {
+    if (!isMissingRpcError(rpcErr)) {
+      return {
+        ok: false,
+        error: mapSkuConstraintError(rpcErr.message, updates.sku, ' varian lain'),
+      };
+    }
+
+    // Fallback when migration 20261204000002 is not executed yet
+    const now = new Date().toISOString();
+    const { error: prodErr } = await supabase
+      .from('products')
+      .update({
+        name: updates.name.trim(),
+        category: updates.category,
+        origin: updates.origin.trim(),
+        description: updates.description.trim(),
+        badge_text: updates.badgeText?.trim() || 'Pilihan Toko',
+        image_url: cleanImage,
+        updated_at: now,
+      })
+      .eq('id', productId);
+
+    if (prodErr) {
+      return { ok: false, error: prodErr.message };
+    }
+
+    const variantPayload: Record<string, string | number | boolean> = {
+      label: updates.variantLabel.trim(),
+      sku: cleanSku,
+      price: updates.price,
+      min_stock: updates.minStock,
+      storage_location: updates.storageLocation,
+      expired_date: updates.expiredDate,
+      is_grosir_fixed: Boolean(updates.isGrosirFixed),
       updated_at: now,
-    })
-    .eq('id', productId);
-
-  if (prodErr) {
-    return { ok: false, error: prodErr.message };
-  }
-
-  const variantPayload: Record<string, string | number | boolean> = {
-    label: updates.variantLabel.trim(),
-    sku: updates.sku.trim().toUpperCase(),
-    price: updates.price,
-    min_stock: updates.minStock,
-    storage_location: updates.storageLocation,
-    expired_date: updates.expiredDate,
-    is_grosir_fixed: Boolean(updates.isGrosirFixed),
-    updated_at: now,
-  };
-
-  if (options?.canUpdateCostPrice && updates.costPrice !== undefined) {
-    variantPayload.cost_price = updates.costPrice;
-  }
-
-  const { error: varErr } = await supabase
-    .from('product_variants')
-    .update(variantPayload)
-    .eq('id', variantId)
-    .eq('product_id', productId);
-
-  if (varErr) {
-    return {
-      ok: false,
-      error: mapSkuConstraintError(varErr.message, updates.sku, ' varian lain'),
     };
+
+    if (options?.canUpdateCostPrice && updates.costPrice !== undefined) {
+      variantPayload.cost_price = updates.costPrice;
+    }
+
+    const { error: varErr } = await supabase
+      .from('product_variants')
+      .update(variantPayload)
+      .eq('id', variantId)
+      .eq('product_id', productId);
+
+    if (varErr) {
+      return {
+        ok: false,
+        error: mapSkuConstraintError(varErr.message, updates.sku, ' varian lain'),
+      };
+    }
+  }
+
+  const oldUrl = options?.cleanupUnusedImageUrl;
+  if (oldUrl && oldUrl !== cleanImage && isSupabaseStorageUrl(oldUrl)) {
+    void deleteStoreImageByUrl(oldUrl).catch(() => {});
   }
 
   return { ok: true };
@@ -617,11 +710,18 @@ export async function deleteProductVariantInDb(
 }
 
 export async function deleteProductInDb(
-  productId: string
+  productId: string,
+  options?: { cleanupUnusedImageUrl?: string }
 ): Promise<{ ok: boolean; error?: string }> {
   const { error } = await supabase.from('products').delete().eq('id', productId);
   if (error) {
     return { ok: false, error: error.message };
   }
+
+  const oldUrl = options?.cleanupUnusedImageUrl;
+  if (oldUrl && isSupabaseStorageUrl(oldUrl)) {
+    void deleteStoreImageByUrl(oldUrl).catch(() => {});
+  }
+
   return { ok: true };
 }

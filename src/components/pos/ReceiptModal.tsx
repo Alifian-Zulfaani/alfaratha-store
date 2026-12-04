@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
-import { X, Printer, CheckCircle2 } from 'lucide-react';
+import { X, Printer, CheckCircle2, Ban } from 'lucide-react';
 import { TransactionRecord } from '../../types';
-import { formatIDR } from '../../utils/whatsapp';
+import { formatIDR, normalizeWhatsAppPhone } from '../../utils/whatsapp';
 import { WhatsAppIcon } from '../ui/WhatsAppIcon';
 import { BrandLogo } from '../ui/BrandLogo';
 import { useStore } from '../../context/StoreContext';
@@ -35,10 +35,20 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
 
   if (!transaction) return null;
 
-  const formattedDate = new Date(transaction.timestamp).toLocaleString('id-ID', {
+  const isVoided = transaction.status === 'voided';
+  const formattedDate = `${new Date(transaction.timestamp).toLocaleString('id-ID', {
+    timeZone: 'Asia/Jakarta',
     dateStyle: 'medium',
     timeStyle: 'short',
-  });
+  })} WIB`;
+  const formattedVoidDate = transaction.voidedAt
+    ? `${new Date(transaction.voidedAt).toLocaleString('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      })} WIB`
+    : null;
+  const normalizedCustomerWa = normalizeWhatsAppPhone(transaction.customerPhone);
 
   const handlePrint = () => {
     toast.info(`Menyiapkan pratinjau cetak struk ${transaction.invoiceNumber}...`, {
@@ -63,11 +73,18 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
       )
       .join('\n');
 
+    const statusLine = isVoided
+      ? `*STATUS: TRANSAKSI DIBATALKAN (VOID)*\n` +
+        (transaction.voidReason ? `Alasan: ${transaction.voidReason}\n` : '')
+      : '';
+
     const msg =
       `*STRUK DIGITAL ${general.storeName.toUpperCase()}*\n` +
+      statusLine +
       `No. Faktur: ${transaction.invoiceNumber}\n` +
       `Tanggal: ${formattedDate}\n` +
       `Pelanggan: ${transaction.customerName}\n` +
+      (transaction.customerPhone ? `No. Telp/WA: ${transaction.customerPhone}\n` : '') +
       `Kasir: ${transaction.cashierName}\n` +
       `Mode Harga: ${transaction.pricingMode === 'jamaah' ? 'Paket Jamaah' : 'Eceran / Retail'}\n` +
       `--------------------------------\n` +
@@ -78,7 +95,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
         ? `Diskon Paket Jamaah${discountPct > 0 ? ` (${discountPct}%)` : ''}: -${formatIDR(transaction.discount)}\n`
         : '') +
       `*TOTAL TAGIHAN: ${formatIDR(transaction.total)}*\n` +
-      `Metode: ${PAYMENT_LABEL[transaction.paymentMethod]} (LUNAS)\n` +
+      `Metode: ${PAYMENT_LABEL[transaction.paymentMethod]} (${isVoided ? 'DIBATALKAN / VOID' : 'LUNAS'})\n` +
       (transaction.paymentMethod === 'cash'
         ? `Tunai Diterima: ${formatIDR(transaction.cashReceived)}\nKembalian: ${formatIDR(
             transaction.changeAmount
@@ -87,7 +104,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
       (transaction.notes ? `Catatan: ${transaction.notes}\n` : '') +
       `\nJazakumullahu Khairan. Semoga berkah & menjadi oleh-oleh yang dinanti keluarga.`;
 
-    return `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    return normalizedCustomerWa
+      ? `https://wa.me/${normalizedCustomerWa}?text=${encodeURIComponent(msg)}`
+      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
   };
 
   return (
@@ -142,6 +161,26 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
             </p>
           </div>
 
+          {isVoided && (
+            <div className="my-3 p-2.5 bg-red-50 border-2 border-red-600 text-center space-y-0.5">
+              <div className="inline-flex items-center justify-center gap-1.5 text-red-700 font-extrabold text-[11px] uppercase tracking-wider">
+                <Ban className="w-3.5 h-3.5" />
+                <span>TRANSAKSI DIBATALKAN (VOID)</span>
+              </div>
+              {transaction.voidedByName && (
+                <p className="text-[10.5px] text-red-700">
+                  Oleh: {transaction.voidedByName}
+                  {formattedVoidDate ? ` • ${formattedVoidDate}` : ''}
+                </p>
+              )}
+              {transaction.voidReason && (
+                <p className="text-[10.5px] text-red-800 italic">
+                  Alasan: &ldquo;{transaction.voidReason}&rdquo;
+                </p>
+              )}
+            </div>
+          )}
+
           {/* Transaction Metadata */}
           <div className="py-3 border-b border-dashed border-[#C3C8C4] space-y-1 text-[11px]">
             <div className="flex justify-between">
@@ -162,6 +201,12 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
                 {transaction.customerName}
               </span>
             </div>
+            {transaction.customerPhone && (
+              <div className="flex justify-between">
+                <span className="text-[#52605A]">No. WA</span>
+                <span className="font-mono text-right">{transaction.customerPhone}</span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span className="text-[#52605A]">Mode Harga</span>
               <span className="uppercase font-semibold text-[#3A6B5C]">
@@ -228,9 +273,13 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
                   <span>Nominal Dibayar ({PAYMENT_LABEL[transaction.paymentMethod]})</span>
                   <span className="font-mono">{formatIDR(transaction.cashReceived)}</span>
                 </div>
-                <div className="flex justify-between font-semibold text-[#2C5246]">
-                  <span>Status Pembayaran</span>
-                  <span>LUNAS</span>
+                <div className="flex justify-between font-semibold">
+                  <span className={isVoided ? 'text-red-700' : 'text-[#2C5246]'}>
+                    Status Pembayaran
+                  </span>
+                  <span className={isVoided ? 'text-red-700 font-bold' : 'text-[#2C5246]'}>
+                    {isVoided ? 'DIBATALKAN (VOID)' : 'LUNAS'}
+                  </span>
                 </div>
               </>
             )}
@@ -267,7 +316,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
             className="h-10 bg-[#3A6B5C] hover:bg-[#2E5649] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
           >
             <WhatsAppIcon className="w-4 h-4 text-white" />
-            <span>Kirim ke WA</span>
+            <span>{normalizedCustomerWa ? 'Kirim ke WA Pelanggan' : 'Kirim ke WA'}</span>
           </a>
         </div>
       </div>

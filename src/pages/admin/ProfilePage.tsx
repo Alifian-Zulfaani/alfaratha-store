@@ -36,15 +36,19 @@ export const ProfilePage: React.FC = () => {
   }, [currentUser]);
 
   const staffStats = useMemo(() => {
-    const staffTrx = transactions.filter(
-      (t) => t.cashierName.toLowerCase() === (currentUser?.name || '').toLowerCase()
-    );
+    const staffTrx = transactions.filter((t) => {
+      if (t.status === 'voided') return false;
+      if (t.cashierId && currentUser?.id) {
+        return t.cashierId === currentUser.id;
+      }
+      return t.cashierName.toLowerCase() === (currentUser?.name || '').toLowerCase();
+    });
     const totalSales = staffTrx.reduce((sum, t) => sum + t.total, 0);
     return {
       handledCount: staffTrx.length,
       totalSales,
     };
-  }, [transactions, currentUser?.name]);
+  }, [transactions, currentUser?.id, currentUser?.name]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();

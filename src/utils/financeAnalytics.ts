@@ -7,6 +7,9 @@ import {
 } from '../types';
 
 export type AnalyticsPeriod = 'today' | '7d' | '30d' | 'month' | 'all';
+export type AnalyticsCategoryKey = Exclude<ProductCategory, 'all'> | 'lainnya';
+
+const WIB_OFFSET_MS = 7 * 3_600_000;
 
 export const ANALYTICS_PERIOD_OPTIONS: { key: AnalyticsPeriod; label: string }[] = [
   { key: 'today', label: 'Hari Ini' },
@@ -16,12 +19,13 @@ export const ANALYTICS_PERIOD_OPTIONS: { key: AnalyticsPeriod; label: string }[]
   { key: 'all', label: 'Semua' },
 ];
 
-const CATEGORY_TITLES: Record<Exclude<ProductCategory, 'all'>, string> = {
+const CATEGORY_TITLES: Record<AnalyticsCategoryKey, string> = {
   kurma: 'Kurma Premium',
   'kismis-kacang': 'Kacang & Kismis',
   'cokelat-gift': 'Cokelat & Suvenir',
   'zamzam-herbal': 'Air Zamzam & Herbal',
   paket: 'Paket Oleh-Oleh',
+  lainnya: 'Produk Lainnya / Arsip',
 };
 
 const PAYMENT_TITLES: Record<PaymentMethod, string> = {
@@ -31,29 +35,45 @@ const PAYMENT_TITLES: Record<PaymentMethod, string> = {
   edc: 'Debit EDC',
 };
 
-export function getLocalDateKey(input: string | Date): string {
+export function getWibDateKey(input: string | Date = new Date()): string {
   const d = typeof input === 'string' ? new Date(input) : input;
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
+  const shifted = new Date(d.getTime() + WIB_OFFSET_MS);
+  const year = shifted.getUTCFullYear();
+  const month = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(shifted.getUTCDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+/** @deprecated Use getWibDateKey for deterministic WIB (UTC+7) day grouping */
+export const getLocalDateKey = getWibDateKey;
+
+export function getWibTodayStartMs(): number {
+  const shifted = new Date(Date.now() + WIB_OFFSET_MS);
+  return (
+    Date.UTC(
+      shifted.getUTCFullYear(),
+      shifted.getUTCMonth(),
+      shifted.getUTCDate(),
+      0,
+      0,
+      0,
+      0
+    ) - WIB_OFFSET_MS
+  );
+}
+
+export function getWibMonthStartMs(): number {
+  const shifted = new Date(Date.now() + WIB_OFFSET_MS);
+  return (
+    Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), 1, 0, 0, 0, 0) -
+    WIB_OFFSET_MS
+  );
 }
 
 export function getAnalyticsPeriodStartMs(period: AnalyticsPeriod): number | null {
   if (period === 'all') return null;
-  const now = new Date();
-  if (period === 'month') {
-    return new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0).getTime();
-  }
-  const startOfToday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate(),
-    0,
-    0,
-    0,
-    0
-  ).getTime();
+  if (period === 'month') return getWibMonthStartMs();
+  const startOfToday = getWibTodayStartMs();
   if (period === 'today') return startOfToday;
   if (period === '7d') return startOfToday - 6 * 86_400_000;
   return startOfToday - 29 * 86_400_000;
@@ -100,7 +120,10 @@ export function computeMutationCostImpact(
   log: StockLog,
   variantCostMap: Map<string, number>
 ): number {
-  const unitCost = variantCostMap.get(log.variantId) ?? 0;
+  const unitCost =
+    typeof log.costPrice === 'number' && log.costPrice > 0
+      ? log.costPrice
+      : variantCostMap.get(log.variantId) ?? 0;
   return log.delta * unitCost;
 }
 
@@ -119,7 +142,7 @@ export interface DailyTrendPoint {
 }
 
 export interface CategoryBreakdownItem {
-  category: Exclude<ProductCategory, 'all'>;
+  category: AnalyticsCategoryKey;
   name: string;
   revenue: number;
   units: number;
@@ -183,6 +206,7 @@ export interface DashboardAnalyticsResult {
     opnameLoss: number;
     opnameMinusUnits: number;
     totalLoss: number;
+    lossLogCount: number;
     netProfit: number;
     inventoryCostValue: number;
     inventoryRetailValue: number;
@@ -222,10 +246,12 @@ export function buildDashboardAnalytics(
   const { byVariantId, byProductId } = buildCategoryLookups(products);
   const startMs = getAnalyticsPeriodStartMs(period);
 
+  const activeTrx = transactions.filter((t) => t.status !== 'voided');
+
   const filteredTrx =
     startMs === null
-      ? transactions
-      : transactions.filter((t) => new Date(t.timestamp).getTime() >= startMs);
+      ? activeTrx
+      : activeTrx.filter((t) => new Date(t.timestamp).getTime() >= startMs);
 
   const filteredLogs =
     startMs === null
@@ -255,14 +281,11 @@ export function buildDashboardAnalytics(
     return bucket;
   };
 
-  // Pre-seed continuous calendar days when using a bounded period
+  // Pre-seed continuous calendar days in WIB when using a bounded period
   if (startMs !== null) {
-    const endDay = new Date();
-    endDay.setHours(0, 0, 0, 0);
-    const cursor = new Date(startMs);
-    while (cursor.getTime() <= endDay.getTime()) {
-      ensureDay(getLocalDateKey(cursor));
-      cursor.setDate(cursor.getDate() + 1);
+    const todayWibStart = getWibTodayStartMs();
+    for (let cursorMs = startMs; cursorMs <= todayWibStart; cursorMs += 86_400_000) {
+      ensureDay(getWibDateKey(new Date(cursorMs)));
     }
   }
 
@@ -273,12 +296,13 @@ export function buildDashboardAnalytics(
     edc: { count: 0, total: 0 },
   };
 
-  const categoryAcc: Record<Exclude<ProductCategory, 'all'>, { revenue: number; units: number }> = {
+  const categoryAcc: Record<AnalyticsCategoryKey, { revenue: number; units: number }> = {
     kurma: { revenue: 0, units: 0 },
     'kismis-kacang': { revenue: 0, units: 0 },
     'cokelat-gift': { revenue: 0, units: 0 },
     'zamzam-herbal': { revenue: 0, units: 0 },
     paket: { revenue: 0, units: 0 },
+    lainnya: { revenue: 0, units: 0 },
   };
 
   const productPerfMap = new Map<string, TopProductPerformance>();
@@ -312,15 +336,18 @@ export function buildDashboardAnalytics(
     const netFactor = trx.subtotal > 0 ? trx.total / trx.subtotal : 1;
 
     for (const item of trx.items) {
-      const cat =
-        byVariantId.get(item.variantId) ?? byProductId.get(item.productId) ?? 'kurma';
+      const cat: AnalyticsCategoryKey =
+        item.category ??
+        byVariantId.get(item.variantId) ??
+        byProductId.get(item.productId) ??
+        'lainnya';
       categoryAcc[cat].revenue += Math.round(item.lineTotal * netFactor);
       categoryAcc[cat].units += item.quantity;
 
       const unitCost =
         item.costPrice > 0 ? item.costPrice : variantCostMap.get(item.variantId) ?? 0;
       const itemCostTotal = unitCost * item.quantity;
-      const key = item.sku || item.variantId;
+      const key = item.variantId || item.sku;
       const existing = productPerfMap.get(key);
       if (existing) {
         existing.unitsSold += item.quantity;
@@ -345,10 +372,12 @@ export function buildDashboardAnalytics(
   let damagedUnits = 0;
   let opnameLoss = 0;
   let opnameMinusUnits = 0;
+  let lossLogCount = 0;
   const recentLossLogs: RecentLossEntry[] = [];
 
   for (const log of filteredLogs) {
     if (!isShrinkageLossLog(log)) continue;
+    lossLogCount++;
     const unitsLost = Math.abs(log.delta);
     const lossAmount = Math.abs(computeMutationCostImpact(log, variantCostMap));
 
@@ -394,7 +423,7 @@ export function buildDashboardAnalytics(
   const lowStockAlerts: DashboardAnalyticsResult['lowStockAlerts'] = [];
   const expiringSoonAlerts: ExpiringVariantAlert[] = [];
 
-  const todayMidnightMs = new Date().setHours(0, 0, 0, 0);
+  const todayMidnightMs = getWibTodayStartMs();
 
   for (const product of products) {
     for (const variant of product.variants) {
@@ -416,7 +445,7 @@ export function buildDashboardAnalytics(
       }
 
       if (variant.expiredDate) {
-        const expMs = new Date(`${variant.expiredDate}T00:00:00`).getTime();
+        const expMs = new Date(`${variant.expiredDate}T00:00:00+07:00`).getTime();
         if (!Number.isNaN(expMs)) {
           const daysRemaining = Math.ceil((expMs - todayMidnightMs) / 86_400_000);
           if (daysRemaining <= 90) {
@@ -442,8 +471,8 @@ export function buildDashboardAnalytics(
   const dailyTrend: DailyTrendPoint[] = Array.from(dailyMap.entries())
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([dateKey, vals]) => {
-      const [y, m, d] = dateKey.split('-').map(Number);
-      const label = new Date(y, m - 1, d).toLocaleDateString('id-ID', {
+      const label = new Date(`${dateKey}T00:00:00+07:00`).toLocaleDateString('id-ID', {
+        timeZone: 'Asia/Jakarta',
         day: 'numeric',
         month: 'short',
       });
@@ -456,8 +485,9 @@ export function buildDashboardAnalytics(
 
   const totalCatRev = Object.values(categoryAcc).reduce((sum, c) => sum + c.revenue, 0);
   const categoryBreakdown: CategoryBreakdownItem[] = (
-    Object.keys(categoryAcc) as Exclude<ProductCategory, 'all'>[]
+    Object.keys(categoryAcc) as AnalyticsCategoryKey[]
   )
+    .filter((cat) => cat !== 'lainnya' || categoryAcc[cat].revenue > 0 || categoryAcc[cat].units > 0)
     .map((cat) => ({
       category: cat,
       name: CATEGORY_TITLES[cat],
@@ -497,6 +527,7 @@ export function buildDashboardAnalytics(
       opnameLoss,
       opnameMinusUnits,
       totalLoss,
+      lossLogCount,
       netProfit,
       inventoryCostValue,
       inventoryRetailValue,

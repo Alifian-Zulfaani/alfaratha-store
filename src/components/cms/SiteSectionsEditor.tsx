@@ -1,9 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Save, CheckCircle2, AlertCircle } from 'lucide-react';
 import { SiteContentBundle, SiteSectionKey } from '../../types';
 import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
 import { ImagePickerField } from '../ui/ImagePickerField';
+
+interface SiteSectionEditorProps {
+  onDirtyChange?: (isDirty: boolean) => void;
+}
 
 interface SaveBannerProps {
   savedMsg: string;
@@ -66,7 +70,9 @@ const SectionFormCard: React.FC<SectionFormCardProps> = ({
   </form>
 );
 
-export const HeroAndStrengthsEditor: React.FC = () => {
+export const HeroAndStrengthsEditor: React.FC<SiteSectionEditorProps> = ({
+  onDirtyChange,
+}) => {
   const { siteContent, saveSiteSection } = useStore();
   const { toast } = useToast();
   const [hero, setHero] = useState(siteContent.hero);
@@ -82,6 +88,20 @@ export const HeroAndStrengthsEditor: React.FC = () => {
     setMetrics(siteContent.trustMetrics);
     setBento(siteContent.bentoAdvantages);
   }, [siteContent]);
+
+  const isDirty = useMemo(
+    () =>
+      JSON.stringify(hero) !== JSON.stringify(siteContent.hero) ||
+      JSON.stringify(metrics) !== JSON.stringify(siteContent.trustMetrics) ||
+      JSON.stringify(bento) !== JSON.stringify(siteContent.bentoAdvantages),
+    [hero, metrics, bento, siteContent.hero, siteContent.trustMetrics, siteContent.bentoAdvantages]
+  );
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   const handleSave = async <K extends SiteSectionKey>(
     e: React.FormEvent,
@@ -324,7 +344,7 @@ export const HeroAndStrengthsEditor: React.FC = () => {
                   </label>
                   <input
                     type="text"
-                    maxLength={15}
+                    maxLength={30}
                     value={hero.showcaseReviewCount}
                     onChange={(e) => setHero({ ...hero, showcaseReviewCount: e.target.value })}
                     className="w-full h-9 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs"
@@ -527,7 +547,9 @@ export const HeroAndStrengthsEditor: React.FC = () => {
   );
 };
 
-export const StepsAndCtaEditor: React.FC = () => {
+export const StepsAndCtaEditor: React.FC<SiteSectionEditorProps> = ({
+  onDirtyChange,
+}) => {
   const { siteContent, saveSiteSection } = useStore();
   const { toast } = useToast();
   const [stepsData, setStepsData] = useState(siteContent.orderSteps);
@@ -542,6 +564,20 @@ export const StepsAndCtaEditor: React.FC = () => {
     setFinalCta(siteContent.finalCta);
     setHeaders(siteContent.catalogHeaders);
   }, [siteContent]);
+
+  const isDirty = useMemo(
+    () =>
+      JSON.stringify(stepsData) !== JSON.stringify(siteContent.orderSteps) ||
+      JSON.stringify(finalCta) !== JSON.stringify(siteContent.finalCta) ||
+      JSON.stringify(headers) !== JSON.stringify(siteContent.catalogHeaders),
+    [stepsData, finalCta, headers, siteContent.orderSteps, siteContent.finalCta, siteContent.catalogHeaders]
+  );
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   const handleSave = async <K extends SiteSectionKey>(
     e: React.FormEvent,
@@ -872,7 +908,9 @@ export const StepsAndCtaEditor: React.FC = () => {
   );
 };
 
-export const GeneralContactEditor: React.FC = () => {
+export const GeneralContactEditor: React.FC<SiteSectionEditorProps> = ({
+  onDirtyChange,
+}) => {
   const { siteContent, saveSiteSection } = useStore();
   const { toast } = useToast();
   const [general, setGeneral] = useState(siteContent.general);
@@ -883,6 +921,17 @@ export const GeneralContactEditor: React.FC = () => {
   useEffect(() => {
     setGeneral(siteContent.general);
   }, [siteContent.general]);
+
+  const isDirty = useMemo(
+    () => JSON.stringify(general) !== JSON.stringify(siteContent.general),
+    [general, siteContent.general]
+  );
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -1,13 +1,14 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { ReceiptText, Search, FileSpreadsheet, Eye, Banknote, TrendingUp, Calendar, X } from 'lucide-react';
+import { ReceiptText, Search, FileSpreadsheet, Eye, Banknote, TrendingUp, Calendar, X, Ban } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
-import { PaymentMethod, TransactionRecord } from '../../types';
+import { PaymentMethod, TransactionRecord, TransactionStatus } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
 import { getRoleCapabilities } from '../../utils/rbac';
 import { exportTransactionsToExcel } from '../../utils/excelExport';
-import { getLocalDateKey } from '../../utils/financeAnalytics';
+import { getWibDateKey } from '../../utils/financeAnalytics';
 import { ReceiptModal } from '../../components/pos/ReceiptModal';
+import { VoidTransactionModal } from '../../components/pos/VoidTransactionModal';
 import { TablePagination } from '../../components/ui/TablePagination';
 
 const PAYMENT_LABEL: Record<PaymentMethod, string> = {
@@ -20,32 +21,44 @@ const PAYMENT_LABEL: Record<PaymentMethod, string> = {
 export const TransactionsPage: React.FC = () => {
   const { currentUser, transactions, products, siteContent } = useStore();
   const canViewFinancials = getRoleCapabilities(currentUser?.role).canViewFinancials;
+  const canVoidTransactions = currentUser?.role === 'Supervisor';
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState('');
   const [paymentFilter, setPaymentFilter] = useState<'all' | PaymentMethod>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | TransactionStatus>('all');
   const [pageSize, setPageSize] = useState<number>(10);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [selectedReceipt, setSelectedReceipt] = useState<TransactionRecord | null>(null);
+  const [voidTarget, setVoidTarget] = useState<TransactionRecord | null>(null);
   const [isExporting, setIsExporting] = useState(false);
 
   const stats = useMemo(() => {
-    const todayStr = getLocalDateKey(new Date());
+    const todayStr = getWibDateKey(new Date());
     let totalRevenue = 0;
     let todayRevenue = 0;
     let todayCount = 0;
+    let activeCount = 0;
+    let voidedCount = 0;
 
     for (const trx of transactions) {
+      if (trx.status === 'voided') {
+        voidedCount++;
+        continue;
+      }
+      activeCount++;
       totalRevenue += trx.total;
-      if (getLocalDateKey(trx.timestamp) === todayStr) {
+      if (getWibDateKey(trx.timestamp) === todayStr) {
         todayRevenue += trx.total;
         todayCount++;
       }
     }
 
-    const avgOrder = transactions.length > 0 ? Math.round(totalRevenue / transactions.length) : 0;
+    const avgOrder = activeCount > 0 ? Math.round(totalRevenue / activeCount) : 0;
 
     return {
       totalCount: transactions.length,
+      activeCount,
+      voidedCount,
       totalRevenue,
       todayRevenue,
       todayCount,
@@ -56,22 +69,25 @@ export const TransactionsPage: React.FC = () => {
   const filteredTransactions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return transactions.filter((trx) => {
+      const trxStatus: TransactionStatus = trx.status ?? 'completed';
       if (paymentFilter !== 'all' && trx.paymentMethod !== paymentFilter) return false;
+      if (statusFilter !== 'all' && trxStatus !== statusFilter) return false;
       if (
         q &&
         !trx.invoiceNumber.toLowerCase().includes(q) &&
         !trx.customerName.toLowerCase().includes(q) &&
-        !trx.cashierName.toLowerCase().includes(q)
+        !trx.cashierName.toLowerCase().includes(q) &&
+        !(trx.customerPhone || '').toLowerCase().includes(q)
       ) {
         return false;
       }
       return true;
     });
-  }, [transactions, paymentFilter, searchQuery]);
+  }, [transactions, paymentFilter, statusFilter, searchQuery]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, paymentFilter, pageSize]);
+  }, [searchQuery, paymentFilter, statusFilter, pageSize]);
 
   const totalPages = useMemo(() => {
     if (pageSize <= 0) return 1;
@@ -181,10 +197,12 @@ export const TransactionsPage: React.FC = () => {
             <ReceiptText className="w-4 h-4 text-[#8C6D46]" />
           </div>
           <p className="font-headline text-2xl font-bold text-[#18221E] mt-3">
-            {stats.totalCount} Faktur
+            {stats.activeCount} Faktur
           </p>
           <p className="text-[11px] text-[#52605A] mt-1">
-            Eceran &amp; Paket Rombongan Jamaah
+            {stats.voidedCount > 0
+              ? `Aktif • ${stats.voidedCount} faktur dibatalkan (void)`
+              : 'Eceran & Paket Rombongan Jamaah'}
           </p>
         </div>
 
@@ -229,6 +247,19 @@ export const TransactionsPage: React.FC = () => {
         </div>
 
         <select
+          id="trx-status-filter"
+          name="statusFilter"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as 'all' | TransactionStatus)}
+          aria-label="Filter status transaksi"
+          className="h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs font-medium text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
+        >
+          <option value="all">Semua Status</option>
+          <option value="completed">Aktif / Selesai</option>
+          <option value="voided">Dibatalkan (Void)</option>
+        </select>
+
+        <select
           id="trx-payment-filter"
           name="paymentFilter"
           value={paymentFilter}
@@ -256,7 +287,7 @@ export const TransactionsPage: React.FC = () => {
                 <th className="py-3 px-3 min-w-[230px]">Daftar Item</th>
                 <th className="py-3 px-3 min-w-[110px]">Metode</th>
                 <th className="py-3 px-3 text-right min-w-[130px]">Total Nominal</th>
-                <th className="py-3 px-4 text-center min-w-[110px]">Struk</th>
+                <th className="py-3 px-4 text-center min-w-[145px]">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8E5] text-xs text-[#18221E]">
@@ -267,79 +298,134 @@ export const TransactionsPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                paginatedTransactions.map((trx) => (
-                  <tr key={trx.id} className="hover:bg-[#F8FAF9] transition-colors">
-                    <td className="py-3 px-4 font-mono font-semibold text-[#3A6B5C]">
-                      {trx.invoiceNumber}
-                      <span className="block text-[10px] font-sans uppercase text-[#8C6D46]">
-                        {trx.pricingMode === 'jamaah' ? 'Paket Jamaah' : 'Eceran'}
-                      </span>
-                    </td>
-
-                    <td className="py-3 px-3 text-[#52605A]">
-                      {new Date(trx.timestamp).toLocaleString('id-ID', {
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                      })}
-                    </td>
-
-                    <td className="py-3 px-3">
-                      <p className="font-semibold text-[#18221E] truncate max-w-[180px]">
-                        {trx.customerName}
-                      </p>
-                      <p className="text-[11px] text-[#52605A]">Kasir: {trx.cashierName}</p>
-                    </td>
-
-                    <td className="py-3 px-3">
-                      <ul className="space-y-0.5 text-[11px] text-[#52605A]">
-                        {trx.items.slice(0, 2).map((item) => (
-                          <li
-                            key={`${item.productId}-${item.variantId}`}
-                            className="truncate max-w-[230px]"
-                          >
-                            <span className="font-semibold text-[#18221E]">
-                              {item.quantity}x
-                            </span>{' '}
-                            {item.productName} ({item.variantLabel})
-                          </li>
-                        ))}
-                        {trx.items.length > 2 && (
-                          <li className="text-[10px] font-semibold text-[#3A6B5C]">
-                            +{trx.items.length - 2} item lainnya
-                          </li>
-                        )}
-                      </ul>
-                    </td>
-
-                    <td className="py-3 px-3">
-                      <span className="inline-block whitespace-nowrap px-2 py-0.5 bg-[#E6EFEA] text-[#2C5246] text-[10.5px] font-semibold uppercase">
-                        {PAYMENT_LABEL[trx.paymentMethod]}
-                      </span>
-                    </td>
-
-                    <td className="py-3 px-3 text-right">
-                      <span className="font-headline font-bold text-sm text-[#18221E]">
-                        {formatIDR(trx.total)}
-                      </span>
-                      {trx.discount > 0 && (
-                        <span className="block text-[10px] text-[#3A6B5C]">
-                          Hemat {formatIDR(trx.discount)}
+                paginatedTransactions.map((trx) => {
+                  const isVoided = trx.status === 'voided';
+                  return (
+                    <tr
+                      key={trx.id}
+                      className={`transition-colors ${
+                        isVoided
+                          ? 'bg-[#FFF9F9] hover:bg-[#FFF2F2]'
+                          : 'hover:bg-[#F8FAF9]'
+                      }`}
+                    >
+                      <td className="py-3 px-4 font-mono font-semibold text-[#3A6B5C]">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className={isVoided ? 'text-[#BA1A1A] line-through' : ''}>
+                            {trx.invoiceNumber}
+                          </span>
+                          {isVoided && (
+                            <span className="px-1.5 py-0.5 bg-[#BA1A1A] text-white font-sans text-[9px] font-bold uppercase tracking-wider">
+                              VOID
+                            </span>
+                          )}
+                        </div>
+                        <span className="block text-[10px] font-sans uppercase text-[#8C6D46]">
+                          {trx.pricingMode === 'jamaah' ? 'Paket Jamaah' : 'Eceran'}
                         </span>
-                      )}
-                    </td>
+                      </td>
 
-                    <td className="py-3 px-4 text-center">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedReceipt(trx)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F1F5F3] hover:bg-[#18221E] hover:text-white border border-[#E2E8E5] text-[#18221E] text-[11px] font-semibold transition-colors cursor-pointer"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>Struk</span>
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                      <td className="py-3 px-3 text-[#52605A]">
+                        {new Date(trx.timestamp).toLocaleString('id-ID', {
+                          timeZone: 'Asia/Jakarta',
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                        })}{' '}
+                        WIB
+                      </td>
+
+                      <td className="py-3 px-3">
+                        <p className="font-semibold text-[#18221E] truncate max-w-[180px]">
+                          {trx.customerName}
+                        </p>
+                        {trx.customerPhone && (
+                          <p className="text-[10.5px] font-mono text-[#3A6B5C] truncate max-w-[180px]">
+                            {trx.customerPhone}
+                          </p>
+                        )}
+                        <p className="text-[11px] text-[#52605A]">Kasir: {trx.cashierName}</p>
+                        {isVoided && trx.voidReason && (
+                          <p className="text-[10.5px] text-[#BA1A1A] italic truncate max-w-[200px] mt-0.5">
+                            Alasan void: {trx.voidReason}
+                          </p>
+                        )}
+                      </td>
+
+                      <td className="py-3 px-3">
+                        <ul className="space-y-0.5 text-[11px] text-[#52605A]">
+                          {trx.items.slice(0, 2).map((item) => (
+                            <li
+                              key={`${item.productId}-${item.variantId}`}
+                              className="truncate max-w-[230px]"
+                            >
+                              <span className="font-semibold text-[#18221E]">
+                                {item.quantity}x
+                              </span>{' '}
+                              {item.productName} ({item.variantLabel})
+                            </li>
+                          ))}
+                          {trx.items.length > 2 && (
+                            <li className="text-[10px] font-semibold text-[#3A6B5C]">
+                              +{trx.items.length - 2} item lainnya
+                            </li>
+                          )}
+                        </ul>
+                      </td>
+
+                      <td className="py-3 px-3">
+                        <span className="inline-block whitespace-nowrap px-2 py-0.5 bg-[#E6EFEA] text-[#2C5246] text-[10.5px] font-semibold uppercase">
+                          {PAYMENT_LABEL[trx.paymentMethod]}
+                        </span>
+                      </td>
+
+                      <td className="py-3 px-3 text-right">
+                        <span
+                          className={`font-headline font-bold text-sm ${
+                            isVoided ? 'text-[#BA1A1A] line-through' : 'text-[#18221E]'
+                          }`}
+                        >
+                          {formatIDR(trx.total)}
+                        </span>
+                        {isVoided ? (
+                          <span className="block text-[10px] font-semibold text-[#BA1A1A]">
+                            Dibatalkan (Rp 0)
+                          </span>
+                        ) : (
+                          trx.discount > 0 && (
+                            <span className="block text-[10px] text-[#3A6B5C]">
+                              Hemat {formatIDR(trx.discount)}
+                            </span>
+                          )
+                        )}
+                      </td>
+
+                      <td className="py-3 px-4 text-center">
+                        <div className="inline-flex items-center justify-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedReceipt(trx)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F1F5F3] hover:bg-[#18221E] hover:text-white border border-[#E2E8E5] text-[#18221E] text-[11px] font-semibold transition-colors cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Struk</span>
+                          </button>
+                          {canVoidTransactions && !isVoided && (
+                            <button
+                              type="button"
+                              onClick={() => setVoidTarget(trx)}
+                              title="Batalkan faktur (Void)"
+                              aria-label={`Batalkan faktur ${trx.invoiceNumber}`}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#FFF5F5] hover:bg-[#BA1A1A] hover:text-white border border-[#BA1A1A]/40 text-[#BA1A1A] text-[11px] font-semibold transition-colors cursor-pointer"
+                            >
+                              <Ban className="w-3.5 h-3.5" />
+                              <span>Void</span>
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -363,6 +449,11 @@ export const TransactionsPage: React.FC = () => {
       <ReceiptModal
         transaction={selectedReceipt}
         onClose={() => setSelectedReceipt(null)}
+      />
+
+      <VoidTransactionModal
+        transaction={voidTarget}
+        onClose={() => setVoidTarget(null)}
       />
     </div>
   );

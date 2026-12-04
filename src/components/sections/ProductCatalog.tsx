@@ -6,7 +6,7 @@ import { ProductCategory, NormalizedProduct } from '../../types';
 import { generateWhatsAppUrl, formatIDR } from '../../utils/whatsapp';
 
 export const ProductCatalog: React.FC = () => {
-  const { products, siteContent } = useStore();
+  const { products, siteContent, isUsingFallbackCatalog } = useStore();
   const { catalogHeaders, general } = siteContent;
   const [activeCategory, setActiveCategory] = useState<ProductCategory>('all');
   const [selectedVariants, setSelectedVariants] = useState<Record<string, number>>({});
@@ -41,8 +41,19 @@ export const ProductCatalog: React.FC = () => {
   };
 
   return (
-    <section className="w-full border-b border-[#E2E8E5] bg-[#F8FAF9] py-8 lg:py-12" id="katalog-produk">
+    <section
+      className="w-full border-b border-[#E2E8E5] bg-[#F8FAF9] py-8 lg:py-12 scroll-mt-16 lg:scroll-mt-20"
+      id="katalog-produk"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        {isUsingFallbackCatalog && (
+          <div
+            role="status"
+            className="mb-4 px-3.5 py-2 bg-[#FBF7F0] border border-[#8C6D46]/30 text-[#6F5330] text-xs font-medium"
+          >
+            Menampilkan katalog cadangan karena koneksi database sedang terganggu. Konfirmasi stok langsung via WhatsApp sebelum transfer.
+          </div>
+        )}
         {/* Catalog Header & Filter Control */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-[#E2E8E5] mb-5 sm:mb-6">
           <div>

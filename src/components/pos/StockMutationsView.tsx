@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { StockAdjustmentType, StockLog } from '../../types';
+import { getWibTodayStartMs } from '../../utils/financeAnalytics';
 import { TablePagination } from '../ui/TablePagination';
 
 export type MutationPeriodFilter = 'all' | 'today' | '7d' | '30d';
@@ -24,15 +25,13 @@ export const MUTATION_TYPE_LABELS: Record<StockAdjustmentType, string> = {
   penjualan: 'Penjualan POS',
   restock: 'Restock Masuk',
   rusak: 'Stok Rusak',
-  retur: 'Retur Barang',
+  retur: 'Retur / Void',
   koreksi: 'Koreksi Opname',
 };
 
 function getPeriodStartTimestamp(period: MutationPeriodFilter): number | null {
   if (period === 'all') return null;
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-  const todayMs = startOfToday.getTime();
+  const todayMs = getWibTodayStartMs();
   if (period === 'today') return todayMs;
   if (period === '7d') return todayMs - 6 * 86_400_000;
   return todayMs - 29 * 86_400_000;

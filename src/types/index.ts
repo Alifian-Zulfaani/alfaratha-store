@@ -128,16 +128,20 @@ export interface TransactionItemSnapshot {
   sku: string;
   productName: string;
   variantLabel: string;
+  category?: Exclude<ProductCategory, 'all'>;
   unitPrice: number;
   costPrice: number;
   quantity: number;
   lineTotal: number;
 }
 
+export type TransactionStatus = 'completed' | 'voided';
+
 export interface TransactionRecord {
   id: string;
   invoiceNumber: string;
   timestamp: string;
+  cashierId?: string;
   cashierName: string;
   customerName: string;
   customerPhone?: string;
@@ -150,6 +154,10 @@ export interface TransactionRecord {
   cashReceived: number;
   changeAmount: number;
   notes?: string;
+  status: TransactionStatus;
+  voidedAt?: string;
+  voidedByName?: string;
+  voidReason?: string;
 }
 
 export type StockAdjustmentType = 'restock' | 'rusak' | 'retur' | 'koreksi' | 'penjualan';
@@ -162,6 +170,8 @@ export interface StockLog {
   sku: string;
   productName: string;
   variantLabel: string;
+  category?: Exclude<ProductCategory, 'all'>;
+  costPrice?: number;
   type: StockAdjustmentType;
   delta: number;
   stockBefore: number;

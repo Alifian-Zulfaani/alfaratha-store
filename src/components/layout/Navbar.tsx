@@ -22,6 +22,8 @@ export const Navbar: React.FC = () => {
     e.preventDefault();
     setActiveTab(id);
     setIsOpen(false);
+    window.history.replaceState(null, '', href);
+    window.dispatchEvent(new CustomEvent('alfaratha:scroll-to-anchor', { detail: { href } }));
     const target = document.querySelector(href);
     if (target) {
       target.scrollIntoView({ behavior: 'smooth' });

@@ -394,12 +394,12 @@ export const DashboardPage: React.FC = () => {
               )}
             </div>
 
-            {analytics.recentLossLogs.length > 0 && (
+            {analytics.kpis.lossLogCount > 0 && (
               <div className="px-4 py-2.5 bg-[#F8FAF9] border-t border-[#E2E8E5] flex items-center justify-between text-[11px]">
                 <span className="text-[#52605A]">
                   Tercatat{' '}
                   <strong className="text-[#BA1A1A]">
-                    {analytics.recentLossLogs.length} log penyusutan
+                    {analytics.kpis.lossLogCount} log penyusutan
                   </strong>{' '}
                   pada periode ini
                 </span>

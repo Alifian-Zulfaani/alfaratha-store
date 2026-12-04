@@ -33,7 +33,7 @@ interface DashboardChartsProps {
   periodLabel: string;
 }
 
-const CATEGORY_COLORS = ['#18221E', '#3A6B5C', '#8C6D46', '#6A8E7F', '#C4841D'];
+const CATEGORY_COLORS = ['#18221E', '#3A6B5C', '#8C6D46', '#6A8E7F', '#C4841D', '#7E8E87'];
 
 function formatCompactYAxis(value: number): string {
   if (value === 0) return '0';

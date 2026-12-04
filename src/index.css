@@ -81,8 +81,15 @@
   }
 }
 
-/* Clean POS Receipt Print Isolation */
+/* Clean POS Receipt Print Isolation (allows multi-page receipt flow) */
 @media print {
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
   body * {
     visibility: hidden !important;
   }
@@ -93,7 +100,7 @@
   }
 
   #receipt-print-root {
-    position: fixed !important;
+    position: absolute !important;
     top: 0 !important;
     left: 50% !important;
     transform: translateX(-50%) !important;
@@ -102,7 +109,7 @@
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
-    padding: 8mm 4mm !important;
+    padding: 6mm 4mm !important;
     margin: 0 !important;
     background: #ffffff !important;
     color: #000000 !important;

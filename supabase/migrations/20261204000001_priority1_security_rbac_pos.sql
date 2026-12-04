@@ -467,7 +467,7 @@ begin
     upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 2));
 
   insert into public.transactions (
-    invoice_number, created_at, staff_id, cashier_name, customer_name, customer_phone,
+    invoice_number, created_at, cashier_id, cashier_name, customer_name, customer_phone,
     pricing_mode, subtotal, discount, total, payment_method, cash_received, change_amount, notes
   )
   values (
