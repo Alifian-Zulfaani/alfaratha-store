@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { X, Printer, CheckCircle2, Ban } from 'lucide-react';
 import { TransactionRecord } from '../../types';
 import { formatIDR, normalizeWhatsAppPhone } from '../../utils/whatsapp';
@@ -6,6 +6,7 @@ import { WhatsAppIcon } from '../ui/WhatsAppIcon';
 import { BrandLogo } from '../ui/BrandLogo';
 import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
+import { useAccessibleModal } from '../../hooks/useAccessibleModal';
 
 interface ReceiptModalProps {
   transaction: TransactionRecord | null;
@@ -24,14 +25,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
   const { toast } = useToast();
   const { general } = siteContent;
 
-  useEffect(() => {
-    if (!transaction) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [transaction, onClose]);
+  const modalRef = useAccessibleModal<HTMLDivElement>({
+    isOpen: Boolean(transaction),
+    onClose,
+  });
 
   if (!transaction) return null;
 
@@ -119,7 +116,11 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white border border-[#E2E8E5] shadow-[0_8px_32px_rgba(24,34,30,0.16)] w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden print:shadow-none print:border-0 print:max-h-none print:overflow-visible">
+      <div
+        ref={modalRef}
+        tabIndex={-1}
+        className="bg-white border border-[#E2E8E5] shadow-[0_8px_32px_rgba(24,34,30,0.16)] w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden focus:outline-none print:shadow-none print:border-0 print:max-h-none print:overflow-visible"
+      >
         {/* Modal Top Bar (hidden on print) */}
         <div className="px-5 py-3.5 bg-[#F1F5F3] border-b border-[#E2E8E5] flex items-center justify-between shrink-0 print:hidden">
           <div className="flex items-center gap-2 text-[#2C5246]">

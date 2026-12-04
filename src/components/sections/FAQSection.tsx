@@ -39,15 +39,26 @@ export const FAQSection: React.FC = () => {
       <div className="flex flex-col divide-y divide-[#E2E8E5] border border-[#E2E8E5] bg-white">
         {visibleFaqs.map((faq, index) => {
           const isOpen = openIndex === index;
+          const btnId = `faq-trigger-${faq.id}`;
+          const panelId = `faq-panel-${faq.id}`;
           return (
             <div key={faq.id} className="faq-item">
               <button
+                id={btnId}
                 type="button"
                 onClick={() => toggleFaq(index)}
                 className="w-full p-4 sm:p-5 text-left flex items-center justify-between gap-4 font-headline text-sm sm:text-base text-[#18221E] hover:bg-[#F1F5F3] transition-colors cursor-pointer"
                 aria-expanded={isOpen}
+                aria-controls={panelId}
               >
-                <span className="font-medium">{faq.question}</span>
+                <span className="flex flex-col gap-1 min-w-0">
+                  {faq.badge && (
+                    <span className="inline-block w-fit px-1.5 py-0.5 bg-[#E6EFEA] text-[#2C5246] font-sans text-[9.5px] font-semibold uppercase tracking-wider">
+                      {faq.badge}
+                    </span>
+                  )}
+                  <span className="font-medium">{faq.question}</span>
+                </span>
                 <ChevronDown
                   className={`w-5 h-5 text-[#52605A] shrink-0 transition-transform duration-200 ${
                     isOpen ? 'rotate-180' : ''
@@ -56,7 +67,12 @@ export const FAQSection: React.FC = () => {
               </button>
 
               {isOpen && (
-                <div className="px-4 sm:px-5 pb-5 pt-1 text-xs sm:text-sm text-[#52605A] leading-relaxed">
+                <div
+                  id={panelId}
+                  role="region"
+                  aria-labelledby={btnId}
+                  className="px-4 sm:px-5 pb-5 pt-1 text-xs sm:text-sm text-[#52605A] leading-relaxed"
+                >
                   {faq.answer}
                 </div>
               )}

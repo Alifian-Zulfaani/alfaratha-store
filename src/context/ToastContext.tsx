@@ -1,5 +1,7 @@
 import React, {
+  Suspense,
   createContext,
+  lazy,
   useCallback,
   useContext,
   useEffect,
@@ -7,7 +9,10 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { ToastViewport } from '../components/ui/ToastViewport';
+
+const LazyToastViewport = lazy(() =>
+  import('../components/ui/ToastViewport').then((m) => ({ default: m.ToastViewport }))
+);
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
@@ -68,8 +73,15 @@ const ToastContext = createContext<ToastContextValue | undefined>(undefined);
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [hasViewportActivated, setHasViewportActivated] = useState(false);
   const timersRef = useRef<Map<string, ToastTimerEntry>>(new Map());
   const counterRef = useRef(0);
+
+  useEffect(() => {
+    if (toasts.length > 0 && !hasViewportActivated) {
+      setHasViewportActivated(true);
+    }
+  }, [toasts.length, hasViewportActivated]);
 
   const clearTimer = useCallback((id: string) => {
     const entry = timersRef.current.get(id);
@@ -205,12 +217,16 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }}
     >
       {children}
-      <ToastViewport
-        toasts={toasts}
-        onDismiss={dismissToast}
-        onPause={pauseToast}
-        onResume={resumeToast}
-      />
+      {hasViewportActivated && (
+        <Suspense fallback={null}>
+          <LazyToastViewport
+            toasts={toasts}
+            onDismiss={dismissToast}
+            onPause={pauseToast}
+            onResume={resumeToast}
+          />
+        </Suspense>
+      )}
     </ToastContext.Provider>
   );
 };

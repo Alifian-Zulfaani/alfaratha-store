@@ -29,7 +29,7 @@ interface ExcelColumnDef<Row> {
   numFmt?: string;
   sumFormula?: boolean;
   wrapText?: boolean;
-  value: (row: Row) => string | number;
+  value: (row: Row) => string | number | Date;
 }
 
 interface StyledSheetOptions<Row> {
@@ -79,16 +79,23 @@ async function loadExcelJs(): Promise<typeof ExcelJS> {
   throw new Error('Modul ExcelJS gagal dimuat.');
 }
 
-function getLocalDateSlug(): string {
-  return getWibDateKey(new Date());
+const WIB_OFFSET_MS = 7 * 3_600_000;
+
+function toExcelWibDate(iso: string): Date | string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  // ExcelJS calculates serial dates directly from UTC epoch ms, so shift +7h for WIB display
+  return new Date(d.getTime() + WIB_OFFSET_MS);
 }
 
-function formatWibDateTime(iso: string, dateStyle: 'short' | 'medium'): string {
-  return `${new Date(iso).toLocaleString('id-ID', {
-    timeZone: 'Asia/Jakarta',
-    dateStyle,
-    timeStyle: 'short',
-  })} WIB`;
+function toExcelDateOnly(ymd: string): Date | string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return ymd;
+  const d = new Date(`${ymd}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) ? ymd : d;
+}
+
+function getLocalDateSlug(): string {
+  return getWibDateKey(new Date());
 }
 
 function columnIndexToLetter(colIndex: number): string {
@@ -102,7 +109,10 @@ function columnIndexToLetter(colIndex: number): string {
   return letter;
 }
 
-function formatLineLength(val: string | number, numFmt?: string): number {
+function formatLineLength(val: string | number | Date, numFmt?: string): number {
+  if (val instanceof Date) {
+    return numFmt && numFmt.includes('hh') ? 17 : 12;
+  }
   if (typeof val === 'number') {
     const formatted = Math.abs(val).toLocaleString('id-ID');
     const prefixLen = numFmt?.includes('Rp') ? 3 : 1;
@@ -129,6 +139,7 @@ function appendStyledTableSheet<Row>(
   const lastColIndex = columns.length;
   const lastColLetter = columnIndexToLetter(lastColIndex);
   const printedAt = new Date().toLocaleString('id-ID', {
+    timeZone: 'Asia/Jakarta',
     dateStyle: 'medium',
     timeStyle: 'short',
   });
@@ -205,7 +216,7 @@ function appendStyledTableSheet<Row>(
           horizontal: col.align ?? (typeof val === 'number' ? 'right' : 'left'),
           wrapText: Boolean(col.wrapText),
         };
-        if (col.numFmt && typeof val === 'number') {
+        if (col.numFmt && (typeof val === 'number' || val instanceof Date)) {
           cell.numFmt = col.numFmt;
         }
         cell.border = {
@@ -341,7 +352,14 @@ export async function exportInventoryToExcel(
       sumFormula: true,
       value: (r) => r.variant.stock * r.variant.price,
     },
-    { header: 'Expired Date', key: 'expiredDate', minWidth: 14, align: 'center', value: (r) => r.variant.expiredDate },
+    {
+      header: 'Expired Date',
+      key: 'expiredDate',
+      minWidth: 14,
+      align: 'center',
+      numFmt: 'dd/mm/yyyy',
+      value: (r) => toExcelDateOnly(r.variant.expiredDate),
+    },
   ];
 
   appendStyledTableSheet<InventoryExcelRow>(workbook, {
@@ -372,8 +390,10 @@ export async function exportMutationsToExcel(
     {
       header: 'Waktu (WIB)',
       key: 'timestamp',
-      minWidth: 20,
-      value: (l) => formatWibDateTime(l.timestamp, 'short'),
+      minWidth: 19,
+      align: 'center',
+      numFmt: 'dd/mm/yyyy hh:mm',
+      value: (l) => toExcelWibDate(l.timestamp),
     },
     { header: 'SKU', key: 'sku', minWidth: 14, value: (l) => l.sku },
     { header: 'Nama Produk', key: 'productName', minWidth: 24, maxWidth: 38, value: (l) => l.productName },
@@ -461,8 +481,10 @@ export async function exportTransactionsToExcel(
     {
       header: 'Waktu Transaksi (WIB)',
       key: 'timestamp',
-      minWidth: 22,
-      value: (t) => formatWibDateTime(t.timestamp, 'medium'),
+      minWidth: 20,
+      align: 'center',
+      numFmt: 'dd/mm/yyyy hh:mm',
+      value: (t) => toExcelWibDate(t.timestamp),
     },
     { header: 'Kasir', key: 'cashierName', minWidth: 16, value: (t) => t.cashierName },
     { header: 'Pelanggan', key: 'customerName', minWidth: 18, maxWidth: 30, value: (t) => t.customerName },
@@ -558,8 +580,10 @@ export async function exportTransactionsToExcel(
     {
       header: 'Waktu (WIB)',
       key: 'timestamp',
-      minWidth: 20,
-      value: (r) => formatWibDateTime(r.timestamp, 'short'),
+      minWidth: 19,
+      align: 'center',
+      numFmt: 'dd/mm/yyyy hh:mm',
+      value: (r) => toExcelWibDate(r.timestamp),
     },
     { header: 'SKU', key: 'sku', minWidth: 14, value: (r) => r.sku },
     { header: 'Nama Produk', key: 'productName', minWidth: 24, maxWidth: 38, value: (r) => r.productName },
@@ -605,8 +629,10 @@ export async function exportTransactionsToExcel(
         {
           header: 'Waktu Transaksi (WIB)',
           key: 'timestamp',
-          minWidth: 22,
-          value: (t) => formatWibDateTime(t.timestamp, 'medium'),
+          minWidth: 20,
+          align: 'center',
+          numFmt: 'dd/mm/yyyy hh:mm',
+          value: (t) => toExcelWibDate(t.timestamp),
         },
         { header: 'Kasir', key: 'cashierName', minWidth: 16, value: (t) => t.cashierName },
         { header: 'Pelanggan', key: 'customerName', minWidth: 18, value: (t) => t.customerName },
@@ -614,8 +640,10 @@ export async function exportTransactionsToExcel(
         {
           header: 'Waktu Void (WIB)',
           key: 'voidedAt',
-          minWidth: 22,
-          value: (t) => (t.voidedAt ? formatWibDateTime(t.voidedAt, 'medium') : '-'),
+          minWidth: 20,
+          align: 'center',
+          numFmt: 'dd/mm/yyyy hh:mm',
+          value: (t) => (t.voidedAt ? toExcelWibDate(t.voidedAt) : '-'),
         },
         { header: 'Dibatalkan Oleh', key: 'voidedByName', minWidth: 16, value: (t) => t.voidedByName || '-' },
         { header: 'Alasan Pembatalan', key: 'voidReason', minWidth: 28, maxWidth: 48, wrapText: true, value: (t) => t.voidReason || '-' },

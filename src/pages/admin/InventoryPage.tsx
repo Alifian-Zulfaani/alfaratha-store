@@ -28,6 +28,7 @@ import {
   exportInventoryToExcel,
   exportMutationsToExcel,
 } from '../../utils/excelExport';
+import { getWibTodayStartMs } from '../../utils/financeAnalytics';
 import { StockAdjustmentModal } from '../../components/pos/StockAdjustmentModal';
 import {
   ProductFormCreateMode,
@@ -613,8 +614,36 @@ export const InventoryPage: React.FC = () => {
                         </span>
                       </td>
 
-                      <td className="py-3 px-2 font-mono text-[11px] text-[#52605A] whitespace-nowrap">
-                        {variant.expiredDate}
+                      <td className="py-3 px-2 font-mono text-[11px] whitespace-nowrap">
+                        {(() => {
+                          const expMs = variant.expiredDate
+                            ? new Date(`${variant.expiredDate}T00:00:00+07:00`).getTime()
+                            : NaN;
+                          const daysLeft = Number.isNaN(expMs)
+                            ? null
+                            : Math.ceil((expMs - getWibTodayStartMs()) / 86_400_000);
+                          if (daysLeft !== null && daysLeft <= 0) {
+                            return (
+                              <span className="text-[#BA1A1A] font-semibold">
+                                {variant.expiredDate}
+                                <span className="block text-[9.5px] font-sans uppercase">
+                                  Kedaluwarsa
+                                </span>
+                              </span>
+                            );
+                          }
+                          if (daysLeft !== null && daysLeft <= 90) {
+                            return (
+                              <span className="text-[#8C6D46] font-semibold">
+                                {variant.expiredDate}
+                                <span className="block text-[9.5px] font-sans">
+                                  {daysLeft} hr lagi
+                                </span>
+                              </span>
+                            );
+                          }
+                          return <span className="text-[#52605A]">{variant.expiredDate}</span>;
+                        })()}
                       </td>
 
                       {roleCaps.canViewFinancials && (

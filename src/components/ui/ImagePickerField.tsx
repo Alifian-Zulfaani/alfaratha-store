@@ -133,6 +133,7 @@ export const ImagePickerField: React.FC<ImagePickerFieldProps> = ({
             <input
               ref={fileInputRef}
               id={inputId}
+              name="imageFile"
               type="file"
               accept="image/jpeg,image/png,image/webp,image/gif"
               onChange={(e) => void handleFileSelected(e)}
@@ -156,6 +157,7 @@ export const ImagePickerField: React.FC<ImagePickerFieldProps> = ({
 
             <select
               id={selectId}
+              name="imagePreset"
               value={isPresetValue ? value : '__custom__'}
               onChange={(e) => {
                 if (e.target.value !== '__custom__') {

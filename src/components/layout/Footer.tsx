@@ -90,7 +90,6 @@ export const Footer: React.FC = () => {
               href={general.googleMapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Petunjuk arah lokasi toko Alfaratha Kurma di Google Maps"
               className="text-label-code text-[#E6C093] hover:text-white transition-colors flex items-center gap-1.5 mt-1 font-semibold"
             >
               <MapPin className="w-3.5 h-3.5" />
@@ -111,7 +110,6 @@ export const Footer: React.FC = () => {
               href={generateWhatsAppUrl({ phone: general.whatsappNumber })}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Hubungi nomor WhatsApp resmi Alfaratha"
             >
               <WhatsAppIcon className="w-5 h-5 text-[#B9EEDA]" />
               <span>{general.whatsappDisplay}</span>
@@ -149,7 +147,6 @@ export const Footer: React.FC = () => {
             </a>
             <Link
               to="/login"
-              aria-label="Masuk ke portal kasir dan inventori staff Alfaratha"
               className="inline-flex items-center gap-1.5 text-[#9ED1BF] hover:text-white transition-colors py-1 border-l border-white/15 pl-4"
             >
               <Lock className="w-3 h-3" />

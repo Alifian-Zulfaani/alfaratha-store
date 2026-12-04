@@ -4,6 +4,7 @@ import { TransactionRecord } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
 import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
+import { useAccessibleModal } from '../../hooks/useAccessibleModal';
 
 interface VoidTransactionModalProps {
   transaction: TransactionRecord | null;
@@ -26,20 +27,17 @@ export const VoidTransactionModal: React.FC<VoidTransactionModalProps> = ({
   const [errorMsg, setErrorMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const modalRef = useAccessibleModal<HTMLDivElement>({
+    isOpen: Boolean(transaction),
+    isBusy: isSubmitting,
+    onClose,
+  });
+
   useEffect(() => {
     setReason('');
     setErrorMsg('');
     setIsSubmitting(false);
   }, [transaction?.id]);
-
-  useEffect(() => {
-    if (!transaction) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isSubmitting) onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [transaction, isSubmitting, onClose]);
 
   if (!transaction) return null;
 
@@ -87,7 +85,11 @@ export const VoidTransactionModal: React.FC<VoidTransactionModalProps> = ({
         if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
     >
-      <div className="bg-white border border-[#E2E8E5] w-full max-w-md shadow-2xl overflow-hidden">
+      <div
+        ref={modalRef}
+        tabIndex={-1}
+        className="bg-white border border-[#E2E8E5] w-full max-w-md shadow-2xl overflow-hidden focus:outline-none"
+      >
         <div className="px-5 py-4 bg-[#BA1A1A] text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Ban className="w-4 h-4 shrink-0" />
@@ -159,6 +161,7 @@ export const VoidTransactionModal: React.FC<VoidTransactionModalProps> = ({
             </div>
             <textarea
               id="void-reason-input"
+              name="voidReason"
               rows={3}
               value={reason}
               onChange={(e) => {

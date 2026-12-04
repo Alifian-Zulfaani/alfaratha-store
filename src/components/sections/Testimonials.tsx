@@ -51,6 +51,14 @@ export const Testimonials: React.FC = () => {
                 &ldquo;{rev.content}&rdquo;
               </p>
 
+              {rev.purchasedProduct && (
+                <div className="mb-3">
+                  <span className="inline-block px-2 py-0.5 bg-[#F1F5F3] border border-[#E2E8E5] text-[10.5px] font-medium text-[#3A6B5C]">
+                    Produk: {rev.purchasedProduct}
+                  </span>
+                </div>
+              )}
+
               <div className="flex items-center justify-between border-t border-[#E2E8E5] pt-2 text-label-code">
                 <span className="font-semibold text-[#18221E]">{rev.author}</span>
                 <span className="text-[#52605A]">

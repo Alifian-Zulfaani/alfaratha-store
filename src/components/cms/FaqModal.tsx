@@ -3,6 +3,7 @@ import { X, AlertCircle } from 'lucide-react';
 import { CmsFaqItem } from '../../types';
 import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
+import { useAccessibleModal } from '../../hooks/useAccessibleModal';
 
 interface FaqModalProps {
   isOpen: boolean;
@@ -28,6 +29,12 @@ export const FaqModal: React.FC<FaqModalProps> = ({
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const modalRef = useAccessibleModal<HTMLDivElement>({
+    isOpen,
+    isBusy: isSubmitting,
+    onClose,
+  });
+
   useEffect(() => {
     setError('');
     setIsSubmitting(false);
@@ -45,15 +52,6 @@ export const FaqModal: React.FC<FaqModalProps> = ({
       setSortOrder(String(nextSortOrder));
     }
   }, [editTarget, isOpen, nextSortOrder]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isSubmitting) onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, isSubmitting, onClose]);
 
   if (!isOpen) return null;
 
@@ -99,7 +97,11 @@ export const FaqModal: React.FC<FaqModalProps> = ({
         if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
     >
-      <div className="bg-white border border-[#E2E8E5] shadow-[0_8px_32px_rgba(24,34,30,0.16)] w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+      <div
+        ref={modalRef}
+        tabIndex={-1}
+        className="bg-white border border-[#E2E8E5] shadow-[0_8px_32px_rgba(24,34,30,0.16)] w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden focus:outline-none"
+      >
         <div className="px-4 sm:px-5 py-3.5 bg-[#F1F5F3] border-b border-[#E2E8E5] flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0 flex-1">
             <h2 id="cms-faq-title" className="font-headline text-sm sm:text-base font-semibold text-[#18221E] truncate">

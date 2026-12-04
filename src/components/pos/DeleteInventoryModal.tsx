@@ -3,6 +3,7 @@ import { AlertCircle, Layers, Trash2, X } from 'lucide-react';
 import { NormalizedProduct, NormalizedProductVariant } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
 import { useToast } from '../../context/ToastContext';
+import { useAccessibleModal } from '../../hooks/useAccessibleModal';
 
 interface DeleteInventoryModalProps {
   target: { product: NormalizedProduct; variant: NormalizedProductVariant } | null;
@@ -24,19 +25,16 @@ export const DeleteInventoryModal: React.FC<DeleteInventoryModalProps> = ({
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState('');
 
+  const modalRef = useAccessibleModal<HTMLDivElement>({
+    isOpen: Boolean(target),
+    isBusy: isDeleting,
+    onClose,
+  });
+
   useEffect(() => {
     setError('');
     setIsDeleting(false);
   }, [target]);
-
-  useEffect(() => {
-    if (!target) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isDeleting) onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [target, isDeleting, onClose]);
 
   if (!target) return null;
 
@@ -76,7 +74,11 @@ export const DeleteInventoryModal: React.FC<DeleteInventoryModalProps> = ({
         if (e.target === e.currentTarget && !isDeleting) onClose();
       }}
     >
-      <div className="bg-white border border-[#E2E8E5] shadow-[0_8px_32px_rgba(24,34,30,0.16)] w-full max-w-md flex flex-col overflow-hidden">
+      <div
+        ref={modalRef}
+        tabIndex={-1}
+        className="bg-white border border-[#E2E8E5] shadow-[0_8px_32px_rgba(24,34,30,0.16)] w-full max-w-md flex flex-col overflow-hidden focus:outline-none"
+      >
         {/* Header */}
         <div className="px-5 py-3.5 bg-[#F1F5F3] border-b border-[#E2E8E5] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2 text-[#18221E]">
@@ -159,7 +161,7 @@ export const DeleteInventoryModal: React.FC<DeleteInventoryModalProps> = ({
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Hapus Seluruh Produk ({product.variants.length} Varian)</span>
                 </span>
-                <span className="block text-[11px] opacity-85">
+                <span className="block text-[11px] opacity-90">
                   Menghapus produk induk dan seluruh variannya secara permanen.
                 </span>
               </button>

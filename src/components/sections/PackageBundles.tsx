@@ -47,9 +47,6 @@ export const PackageBundles: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsBulk(true)}
-              aria-label={`Pilih harga Paket Jamaah minimal ${minBulkUnits} dus${
-                maxSavingsPct > 0 ? ` dengan diskon hingga ${maxSavingsPct}%` : ''
-              }`}
               className={`px-3 sm:px-4 py-2 text-label-caps uppercase tracking-wider transition-colors cursor-pointer text-center min-h-[36px] ${
                 isBulk
                   ? 'bg-[#18221E] text-white font-semibold'
@@ -67,7 +64,6 @@ export const PackageBundles: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsBulk(false)}
-              aria-label="Pilih harga Paket Satuan eceran"
               className={`px-3 sm:px-4 py-2 text-label-caps uppercase tracking-wider transition-colors cursor-pointer text-center min-h-[36px] ${
                 !isBulk
                   ? 'bg-[#18221E] text-white font-semibold'
@@ -114,7 +110,7 @@ export const PackageBundles: React.FC = () => {
               >
                 {/* Featured Badge */}
                 {isFeatured && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#3A6B5C] text-white px-3 py-0.5 text-label-caps uppercase tracking-wider flex items-center gap-1 font-semibold whitespace-nowrap shadow-xs text-[10px]">
+                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#3A6B5C] text-white px-3 py-0.5 text-label-caps uppercase tracking-wider flex items-center gap-1 font-semibold whitespace-nowrap shadow-sm text-[10px]">
                     <Star className="w-3 h-3 fill-white" />
                     <span>Pilihan Favorit Jamaah</span>
                   </div>
@@ -191,6 +187,13 @@ export const PackageBundles: React.FC = () => {
                         ))}
                       </div>
                     )}
+                    {/* Target Audience */}
+                    {pkg.targetAudience && (
+                      <p className="mt-2 pt-2 border-t border-dashed border-[#E2E8E5] text-[11px] text-[#52605A] leading-snug">
+                        <span className="font-semibold text-[#18221E]">Cocok untuk: </span>
+                        {pkg.targetAudience}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -229,7 +232,6 @@ export const PackageBundles: React.FC = () => {
             })}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Atur jadwal pengiriman paket oleh-oleh haji dan umroh via WhatsApp"
             className="text-label-caps uppercase text-[#3A6B5C] hover:underline underline-offset-4 tracking-wider shrink-0 flex items-center gap-1.5 font-semibold text-xs min-h-[32px]"
           >
             <WhatsAppIcon className="w-3.5 h-3.5 text-[#3A6B5C]" />

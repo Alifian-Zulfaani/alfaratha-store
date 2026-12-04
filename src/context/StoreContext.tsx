@@ -249,6 +249,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [isUsingFallbackCatalog, setIsUsingFallbackCatalog] = useState<boolean>(false);
 
   const realtimeTimerRef = useRef<number | null>(null);
+  const pendingRealtimeScopesRef = useRef({ catalog: false, cms: false, admin: false });
+  const suppressRealtimeUntilRef = useRef<number>(0);
   const activeUserIdRef = useRef<string | null>(null);
   const isSupervisorRef = useRef<boolean>(false);
   const canViewStockLogsRef = useRef<boolean>(false);
@@ -410,15 +412,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   useEffect(() => {
     const triggerSync = (scope: 'catalog' | 'cms' | 'admin') => {
+      if (Date.now() < suppressRealtimeUntilRef.current) {
+        return;
+      }
+      pendingRealtimeScopesRef.current[scope] = true;
       if (realtimeTimerRef.current) {
         window.clearTimeout(realtimeTimerRef.current);
       }
       realtimeTimerRef.current = window.setTimeout(() => {
-        if (scope === 'catalog') {
-          void refreshProducts(isSupervisorRef.current);
-        } else if (scope === 'cms') {
-          void refreshCmsContent();
-        } else {
+        const scopes = { ...pendingRealtimeScopesRef.current };
+        pendingRealtimeScopesRef.current = { catalog: false, cms: false, admin: false };
+        realtimeTimerRef.current = null;
+
+        if (scopes.admin) {
           void refreshProducts(isSupervisorRef.current);
           if (currentUserId) {
             void refreshAdminRecords(
@@ -426,8 +432,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               currentUserRole === 'Supervisor' || currentUserRole === 'Admin Gudang'
             );
           }
+        } else if (scopes.catalog) {
+          void refreshProducts(isSupervisorRef.current);
         }
-      }, 250);
+
+        if (scopes.cms) {
+          void refreshCmsContent();
+        }
+      }, 280);
     };
 
     const channel = supabase
@@ -466,7 +478,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => {
       if (realtimeTimerRef.current) {
         window.clearTimeout(realtimeTimerRef.current);
+        realtimeTimerRef.current = null;
       }
+      pendingRealtimeScopesRef.current = { catalog: false, cms: false, admin: false };
       void supabase.removeChannel(channel);
     };
   }, [currentUserId, currentUserRole, refreshProducts, refreshCmsContent, refreshAdminRecords]);
@@ -559,15 +573,21 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         };
       }
 
+      const markMutationSynced = () => {
+        suppressRealtimeUntilRef.current = Date.now() + 1800;
+        pendingRealtimeScopesRef.current = { catalog: false, cms: false, admin: false };
+        if (realtimeTimerRef.current) {
+          window.clearTimeout(realtimeTimerRef.current);
+          realtimeTimerRef.current = null;
+        }
+      };
+
       const res = await processPosCheckoutInDb(payload);
       if (!res.ok || !res.transaction) {
         return { ok: false, error: res.error || 'Transaksi gagal diproses.' };
       }
 
-      if (realtimeTimerRef.current) {
-        window.clearTimeout(realtimeTimerRef.current);
-        realtimeTimerRef.current = null;
-      }
+      markMutationSynced();
       await Promise.all([refreshProducts(), refreshAdminRecords()]);
       return { ok: true, transaction: res.transaction };
     },
@@ -580,6 +600,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!res.ok) {
         return res;
       }
+      suppressRealtimeUntilRef.current = Date.now() + 1800;
+      pendingRealtimeScopesRef.current = { catalog: false, cms: false, admin: false };
       if (realtimeTimerRef.current) {
         window.clearTimeout(realtimeTimerRef.current);
         realtimeTimerRef.current = null;
@@ -602,6 +624,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!res.ok) {
         return res;
       }
+      suppressRealtimeUntilRef.current = Date.now() + 1800;
       await Promise.all([refreshProducts(), refreshAdminRecords()]);
       return { ok: true };
     },
@@ -614,6 +637,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!res.ok) {
         return res;
       }
+      suppressRealtimeUntilRef.current = Date.now() + 1800;
       await Promise.all([refreshProducts(), refreshAdminRecords()]);
       return { ok: true };
     },
@@ -626,6 +650,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!res.ok) {
         return res;
       }
+      suppressRealtimeUntilRef.current = Date.now() + 1800;
       await Promise.all([refreshProducts(), refreshAdminRecords()]);
       return { ok: true };
     },
@@ -667,6 +692,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!res.ok) {
         return res;
       }
+      suppressRealtimeUntilRef.current = Date.now() + 1800;
       await refreshProducts();
       return { ok: true };
     },
@@ -679,6 +705,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!res.ok) {
         return res;
       }
+      suppressRealtimeUntilRef.current = Date.now() + 1800;
       await refreshProducts();
       return { ok: true };
     },
@@ -700,6 +727,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!res.ok) {
         return res;
       }
+      suppressRealtimeUntilRef.current = Date.now() + 1800;
       await refreshProducts();
       return { ok: true };
     },
@@ -709,7 +737,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const savePackageBundle = useCallback(
     async (input: Omit<CmsPackageBundle, 'id'> & { id?: string }): Promise<ActionResult> => {
       const res = await savePackageBundleInDb(input);
-      if (res.ok) await refreshCmsContent();
+      if (res.ok) {
+        suppressRealtimeUntilRef.current = Date.now() + 1800;
+        await refreshCmsContent();
+      }
       return res;
     },
     [refreshCmsContent]
@@ -718,7 +749,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const deletePackageBundle = useCallback(
     async (id: string): Promise<ActionResult> => {
       const res = await deletePackageBundleInDb(id);
-      if (res.ok) await refreshCmsContent();
+      if (res.ok) {
+        suppressRealtimeUntilRef.current = Date.now() + 1800;
+        await refreshCmsContent();
+      }
       return res;
     },
     [refreshCmsContent]
@@ -729,7 +763,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       input: Omit<CmsTestimonial, 'id' | 'initials'> & { id?: string; initials?: string }
     ): Promise<ActionResult> => {
       const res = await saveTestimonialInDb(input);
-      if (res.ok) await refreshCmsContent();
+      if (res.ok) {
+        suppressRealtimeUntilRef.current = Date.now() + 1800;
+        await refreshCmsContent();
+      }
       return res;
     },
     [refreshCmsContent]
@@ -738,7 +775,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const deleteTestimonial = useCallback(
     async (id: string): Promise<ActionResult> => {
       const res = await deleteTestimonialInDb(id);
-      if (res.ok) await refreshCmsContent();
+      if (res.ok) {
+        suppressRealtimeUntilRef.current = Date.now() + 1800;
+        await refreshCmsContent();
+      }
       return res;
     },
     [refreshCmsContent]
@@ -747,7 +787,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const saveFaq = useCallback(
     async (input: Omit<CmsFaqItem, 'id'> & { id?: string }): Promise<ActionResult> => {
       const res = await saveFaqInDb(input);
-      if (res.ok) await refreshCmsContent();
+      if (res.ok) {
+        suppressRealtimeUntilRef.current = Date.now() + 1800;
+        await refreshCmsContent();
+      }
       return res;
     },
     [refreshCmsContent]
@@ -756,7 +799,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const deleteFaq = useCallback(
     async (id: string): Promise<ActionResult> => {
       const res = await deleteFaqInDb(id);
-      if (res.ok) await refreshCmsContent();
+      if (res.ok) {
+        suppressRealtimeUntilRef.current = Date.now() + 1800;
+        await refreshCmsContent();
+      }
       return res;
     },
     [refreshCmsContent]
@@ -781,6 +827,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             void deleteStoreImageByUrl(prevHeroUrl).catch(() => {});
           }
         }
+        suppressRealtimeUntilRef.current = Date.now() + 1800;
         await refreshCmsContent();
       }
       return res;

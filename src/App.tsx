@@ -1,5 +1,5 @@
-import React, { Suspense, lazy } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import React, { Suspense, lazy, useEffect } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { StoreProvider } from './context/StoreContext';
 import { ToastProvider } from './context/ToastContext';
 import { LandingPage } from './pages/LandingPage';
@@ -51,11 +51,53 @@ const AdminHomeRedirect: React.FC = () => {
   return <Navigate to={getDefaultRouteForRole(currentUser.role)} replace />;
 };
 
+const ROUTE_TITLES: Record<string, string> = {
+  '/': 'Alfaratha Store — Kurma Pilihan & Oleh-Oleh Haji Umroh',
+  '/login': 'Login Staff — Alfaratha Store',
+  '/admin/dashboard': 'Dashboard Keuangan — Alfaratha Store',
+  '/admin/pos': 'Kasir POS — Alfaratha Store',
+  '/admin/inventory': 'Stok & Inventori — Alfaratha Store',
+  '/admin/transactions': 'Riwayat Transaksi — Alfaratha Store',
+  '/admin/profile': 'Profil Staff — Alfaratha Store',
+  '/admin/cms': 'Konten Etalase CMS — Alfaratha Store',
+};
+
+const RouteSeoManager: React.FC = () => {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const title = ROUTE_TITLES[pathname] || 'Alfaratha Store — Kurma Pilihan & Oleh-Oleh Haji Umroh';
+    document.title = title;
+
+    const isInternalRoute = pathname === '/login' || pathname.startsWith('/admin');
+    const robotsMeta = document.querySelector('meta[name="robots"]');
+    if (robotsMeta) {
+      robotsMeta.setAttribute('content', isInternalRoute ? 'noindex, nofollow' : 'index, follow');
+    }
+
+    const host = window.location.hostname;
+    const isLocalHost = host === 'localhost' || host === '127.0.0.1';
+    if (!isLocalHost && pathname === '/') {
+      const canonical = document.querySelector('link[rel="canonical"]');
+      if (canonical) {
+        canonical.setAttribute('href', `${window.location.origin}/`);
+      }
+      const ogUrl = document.querySelector('meta[property="og:url"]');
+      if (ogUrl) {
+        ogUrl.setAttribute('content', `${window.location.origin}/`);
+      }
+    }
+  }, [pathname]);
+
+  return null;
+};
+
 export const App: React.FC = () => {
   return (
     <ToastProvider>
       <StoreProvider>
         <RouteErrorBoundary>
+          <RouteSeoManager />
           <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />

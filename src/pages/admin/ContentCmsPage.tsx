@@ -230,14 +230,22 @@ export const ContentCmsPage: React.FC = () => {
 
       {/* Responsive Tab Strip */}
       <div className="bg-white border border-[#E2E8E5] p-2">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        <div
+          role="tablist"
+          aria-label="Bagian editor CMS etalase"
+          className="flex items-center gap-1.5 overflow-x-auto pb-1"
+        >
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.key;
             return (
               <button
                 key={tab.key}
+                id={`cms-tab-${tab.key}`}
                 type="button"
+                role="tab"
+                aria-selected={active}
+                aria-controls="cms-active-tabpanel"
                 onClick={() => handleRequestTabSwitch(tab.key)}
                 className={`flex items-center gap-2 px-3 py-2 text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
                   active
@@ -260,6 +268,7 @@ export const ContentCmsPage: React.FC = () => {
         </div>
       </div>
 
+      <div id="cms-active-tabpanel" role="tabpanel" aria-labelledby={`cms-tab-${activeTab}`}>
       {/* TAB 1: PACKAGE BUNDLES */}
       {activeTab === 'bundles' && (
         <section className="space-y-4">
@@ -598,6 +607,7 @@ export const ContentCmsPage: React.FC = () => {
 
       {/* TAB 6: STORE GENERAL & CONTACT */}
       {activeTab === 'general' && <GeneralContactEditor onDirtyChange={handleDirtyChange} />}
+      </div>
 
       {/* Modals */}
       <PackageBundleModal

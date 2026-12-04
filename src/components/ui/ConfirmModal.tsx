@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { AlertTriangle, LogOut, Trash2, HelpCircle, X } from 'lucide-react';
+import { useAccessibleModal } from '../../hooks/useAccessibleModal';
 
 export interface ConfirmModalProps {
   isOpen: boolean;
@@ -26,14 +27,10 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   onCancel,
   onConfirm,
 }) => {
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onCancel]);
+  const modalRef = useAccessibleModal<HTMLDivElement>({
+    isOpen,
+    onClose: onCancel,
+  });
 
   if (!isOpen) return null;
 
@@ -70,7 +67,11 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         if (e.target === e.currentTarget) onCancel();
       }}
     >
-      <div className="bg-white border border-[#E2E8E5] shadow-[0_8px_32px_rgba(24,34,30,0.16)] w-full max-w-md flex flex-col overflow-hidden">
+      <div
+        ref={modalRef}
+        tabIndex={-1}
+        className="bg-white border border-[#E2E8E5] shadow-[0_8px_32px_rgba(24,34,30,0.16)] w-full max-w-md flex flex-col overflow-hidden focus:outline-none"
+      >
         {/* Fixed Header */}
         <div className="px-5 py-3.5 bg-[#F1F5F3] border-b border-[#E2E8E5] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2 text-[#18221E]">

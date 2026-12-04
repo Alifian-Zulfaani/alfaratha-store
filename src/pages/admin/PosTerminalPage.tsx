@@ -648,9 +648,15 @@ export const PosTerminalPage: React.FC = () => {
   return (
     <div className="flex flex-col flex-1 h-[calc(100dvh-3.5rem)] sm:h-[calc(100dvh-4rem)] max-h-[calc(100dvh-3.5rem)] sm:max-h-[calc(100dvh-4rem)] overflow-hidden bg-[#F8FAF9]">
       {/* Mobile Tab Switcher (Catalog vs Cart) */}
-      <div className="lg:hidden shrink-0 z-20 bg-white border-b border-[#E2E8E5] grid grid-cols-2 p-1.5 gap-1.5">
+      <div
+        role="tablist"
+        aria-label="Navigasi terminal kasir mobile"
+        className="lg:hidden shrink-0 z-20 bg-white border-b border-[#E2E8E5] grid grid-cols-2 p-1.5 gap-1.5"
+      >
         <button
           type="button"
+          role="tab"
+          aria-selected={mobileTab === 'catalog'}
           onClick={() => setMobileTab('catalog')}
           className={`py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
             mobileTab === 'catalog'
@@ -663,6 +669,8 @@ export const PosTerminalPage: React.FC = () => {
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={mobileTab === 'cart'}
           onClick={() => setMobileTab('cart')}
           className={`py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
             mobileTab === 'cart'
@@ -743,7 +751,7 @@ export const PosTerminalPage: React.FC = () => {
                     >
                       <span>{cat.label}</span>
                       <span
-                        className={`px-1.5 py-0.2 text-[10px] font-mono ${
+                        className={`px-1.5 py-0.5 text-[10px] font-mono leading-none ${
                           isActive ? 'bg-white/20 text-white' : 'bg-white text-[#52605A]'
                         }`}
                       >
@@ -1062,6 +1070,8 @@ export const PosTerminalPage: React.FC = () => {
                         <Minus className="w-3 h-3" />
                       </button>
                       <input
+                        id={`pos-cart-qty-${item.variantId}`}
+                        name={`cartQty_${item.variantId}`}
                         type="text"
                         inputMode="numeric"
                         aria-label={`Jumlah ${item.productName} ${item.variantLabel}`}

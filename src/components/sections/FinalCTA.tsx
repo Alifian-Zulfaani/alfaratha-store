@@ -45,7 +45,6 @@ export const FinalCTA: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-[#3A6B5C] hover:bg-[#2E5649] text-white px-6 py-3.5 text-label-caps tracking-wider transition-colors shadow-sm"
-                  aria-label="Pesan paket oleh-oleh via WhatsApp Alfaratha"
                 >
                   <WhatsAppIcon className="w-4 h-4 text-white" />
                   <span>{finalCta.primaryBtnLabel}</span>
@@ -56,7 +55,6 @@ export const FinalCTA: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-white/30 text-white hover:bg-white/10 px-5 py-3.5 text-label-caps tracking-wider transition-colors"
-                  aria-label="Buka lokasi Alfaratha Kurma di Google Maps"
                 >
                   <MapPin className="w-4 h-4 text-[#E6C093]" />
                   <span>{finalCta.secondaryBtnLabel}</span>
@@ -116,7 +114,6 @@ export const FinalCTA: React.FC = () => {
                         type="button"
                         onClick={() => setIsMapLoaded(true)}
                         className="inline-flex items-center gap-2 bg-[#3A6B5C] hover:bg-[#2E5649] text-white px-4 py-2 text-label-caps tracking-wider transition-colors cursor-pointer border border-[#B9EEDA]/30"
-                        aria-label="Tampilkan Peta Interaktif Google Maps"
                       >
                         <Navigation className="w-3.5 h-3.5" />
                         <span>{finalCta.mapActionLabel}</span>
@@ -136,7 +133,6 @@ export const FinalCTA: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-[#E6C093] hover:text-white transition-colors flex items-center gap-1 font-semibold text-label-caps"
-                  aria-label="Petunjuk arah langsung ke Alfaratha di Google Maps"
                 >
                   <span>Petunjuk Arah</span>
                   <ExternalLink className="w-3 h-3" />

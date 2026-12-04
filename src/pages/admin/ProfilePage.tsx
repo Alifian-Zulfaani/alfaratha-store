@@ -198,7 +198,9 @@ export const ProfilePage: React.FC = () => {
                     <User className="w-4 h-4 text-[#7E8E87] absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       id="profile-name"
+                      name="staffName"
                       type="text"
+                      autoComplete="name"
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
@@ -218,6 +220,7 @@ export const ProfilePage: React.FC = () => {
                     <Building2 className="w-4 h-4 text-[#7E8E87] absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       id="profile-branch"
+                      name="branchName"
                       type="text"
                       required
                       value={branch}

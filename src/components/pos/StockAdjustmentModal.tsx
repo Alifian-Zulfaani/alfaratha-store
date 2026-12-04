@@ -3,6 +3,7 @@ import { X, ArrowUpCircle, ArrowDownCircle, AlertCircle } from 'lucide-react';
 import { NormalizedProduct, NormalizedProductVariant, StockAdjustmentType } from '../../types';
 import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
+import { useAccessibleModal } from '../../hooks/useAccessibleModal';
 
 interface StockAdjustmentModalProps {
   target: { product: NormalizedProduct; variant: NormalizedProductVariant } | null;
@@ -19,6 +20,12 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({ targ
   const [error, setError] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const modalRef = useAccessibleModal<HTMLDivElement>({
+    isOpen: Boolean(target),
+    isBusy: isSubmitting,
+    onClose,
+  });
+
   useEffect(() => {
     if (target) {
       setDirection('in');
@@ -29,15 +36,6 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({ targ
       setIsSubmitting(false);
     }
   }, [target]);
-
-  useEffect(() => {
-    if (!target) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isSubmitting) onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [target, isSubmitting, onClose]);
 
   if (!target) return null;
 
@@ -95,10 +93,14 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({ targ
       aria-modal="true"
       aria-labelledby="stock-adj-title"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
     >
-      <div className="bg-white border border-[#E2E8E5] shadow-[0_8px_32px_rgba(24,34,30,0.16)] w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
+      <div
+        ref={modalRef}
+        tabIndex={-1}
+        className="bg-white border border-[#E2E8E5] shadow-[0_8px_32px_rgba(24,34,30,0.16)] w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden focus:outline-none"
+      >
         {/* Fixed Header */}
         <div className="px-4 sm:px-5 py-3.5 bg-[#F1F5F3] border-b border-[#E2E8E5] flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0 flex-1">

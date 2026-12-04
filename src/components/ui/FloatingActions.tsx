@@ -4,11 +4,28 @@ import { WhatsAppIcon } from './WhatsAppIcon';
 import { generateWhatsAppUrl } from '../../utils/whatsapp';
 import { useStore } from '../../context/StoreContext';
 
+const HIDE_WA_TOOLTIP_KEY = 'alfaratha_hide_wa_tooltip';
+
 export const FloatingActions: React.FC = () => {
   const { siteContent } = useStore();
   const { general } = siteContent;
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [showTooltip, setShowTooltip] = useState(true);
+  const [showTooltip, setShowTooltip] = useState<boolean>(() => {
+    try {
+      return window.sessionStorage.getItem(HIDE_WA_TOOLTIP_KEY) !== '1';
+    } catch {
+      return true;
+    }
+  });
+
+  const handleDismissTooltip = () => {
+    setShowTooltip(false);
+    try {
+      window.sessionStorage.setItem(HIDE_WA_TOOLTIP_KEY, '1');
+    } catch {
+      // Ignore storage error
+    }
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -49,7 +66,7 @@ export const FloatingActions: React.FC = () => {
             <span>{general.floatingTooltip}</span>
             <button
               type="button"
-              onClick={() => setShowTooltip(false)}
+              onClick={handleDismissTooltip}
               className="text-[#52605A] hover:text-[#18221E] ml-1 p-0.5 rounded-full hover:bg-[#F1F5F3] cursor-pointer"
               aria-label="Tutup notifikasi"
             >

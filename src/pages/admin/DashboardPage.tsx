@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -18,7 +18,21 @@ import {
   AnalyticsPeriod,
   buildDashboardAnalytics,
 } from '../../utils/financeAnalytics';
-import { DashboardCharts } from '../../components/pos/DashboardCharts';
+
+const DashboardCharts = lazy(() =>
+  import('../../components/pos/DashboardCharts').then((m) => ({ default: m.DashboardCharts }))
+);
+
+const ChartsLoadingFallback: React.FC = () => (
+  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <div className="lg:col-span-8 bg-white border border-[#E2E8E5] h-[340px] flex items-center justify-center text-xs text-[#52605A]">
+      Memuat grafik tren keuangan...
+    </div>
+    <div className="lg:col-span-4 bg-white border border-[#E2E8E5] h-[340px] flex items-center justify-center text-xs text-[#52605A]">
+      Memuat rincian kategori...
+    </div>
+  </div>
+);
 
 export const DashboardPage: React.FC = () => {
   const { products, transactions, stockLogs } = useStore();
@@ -200,13 +214,15 @@ export const DashboardPage: React.FC = () => {
       </section>
 
       {/* Row 2: Recharts Analytics Section */}
-      <DashboardCharts
-        dailyTrend={analytics.dailyTrend}
-        categoryBreakdown={analytics.categoryBreakdown}
-        paymentBreakdown={analytics.paymentBreakdown}
-        pricingBreakdown={analytics.pricingBreakdown}
-        periodLabel={periodLabel}
-      />
+      <Suspense fallback={<ChartsLoadingFallback />}>
+        <DashboardCharts
+          dailyTrend={analytics.dailyTrend}
+          categoryBreakdown={analytics.categoryBreakdown}
+          paymentBreakdown={analytics.paymentBreakdown}
+          pricingBreakdown={analytics.pricingBreakdown}
+          periodLabel={periodLabel}
+        />
+      </Suspense>
 
       {/* Row 3: Top Products & Warehouse Action Center */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">

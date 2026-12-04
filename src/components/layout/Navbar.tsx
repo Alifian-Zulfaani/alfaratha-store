@@ -1,22 +1,71 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { WhatsAppIcon } from '../ui/WhatsAppIcon';
 import { BrandLogo } from '../ui/BrandLogo';
 import { generateWhatsAppUrl } from '../../utils/whatsapp';
 import { useStore } from '../../context/StoreContext';
 
+const NAV_LINKS = [
+  { id: 'katalog', label: 'Katalog Kurma', href: '#katalog-produk' },
+  { id: 'paket', label: 'Paket Oleh-Oleh', href: '#paket-haji' },
+  { id: 'mutu', label: 'Keunggulan Produk', href: '#standar-mutu' },
+  { id: 'testimoni-faq', label: 'Testimoni & FAQ', href: '#faq-testimoni' },
+] as const;
+
 export const Navbar: React.FC = () => {
   const { siteContent } = useStore();
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('katalog');
+  const headerRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const waPhone = siteContent.general.whatsappNumber;
 
-  const navLinks = [
-    { id: 'katalog', label: 'Katalog Kurma', href: '#katalog-produk' },
-    { id: 'paket', label: 'Paket Oleh-Oleh', href: '#paket-haji' },
-    { id: 'mutu', label: 'Keunggulan Produk', href: '#standar-mutu' },
-    { id: 'testimoni-faq', label: 'Testimoni & FAQ', href: '#faq-testimoni' },
-  ];
+  const navLinks = NAV_LINKS;
+
+  // Scroll-spy tracking visible section below sticky header
+  useEffect(() => {
+    const updateActiveOnScroll = () => {
+      const offsetTop = 140;
+      let currentActive = 'katalog';
+      for (const item of NAV_LINKS) {
+        const el = document.querySelector(item.href);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= offsetTop) {
+          currentActive = item.id;
+        }
+      }
+      setActiveTab((prev) => (prev === currentActive ? prev : currentActive));
+    };
+
+    window.addEventListener('scroll', updateActiveOnScroll, { passive: true });
+    return () => window.removeEventListener('scroll', updateActiveOnScroll);
+  }, []);
+
+  // Close mobile drawer on Escape key or outside click
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+        window.requestAnimationFrame(() => menuButtonRef.current?.focus());
+      }
+    };
+
+    const handleClickOutside = (e: MouseEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string, id: string) => {
     e.preventDefault();
@@ -31,7 +80,10 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-[#F8FAF9]/90 backdrop-blur-md border-b border-[#E2E8E5]">
+    <header
+      ref={headerRef}
+      className="fixed top-0 left-0 right-0 z-50 bg-[#F8FAF9]/90 backdrop-blur-md border-b border-[#E2E8E5]"
+    >
       <div className="h-16 lg:h-20 max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
         {/* Brand Mark & Title */}
         <a
@@ -81,11 +133,13 @@ export const Navbar: React.FC = () => {
 
           {/* Mobile Hamburger Toggle */}
           <button
+            ref={menuButtonRef}
             type="button"
             onClick={() => setIsOpen(!isOpen)}
             className="lg:hidden w-9 h-9 border border-[#E2E8E5] flex items-center justify-center text-[#18221E] bg-white hover:bg-[#F1F5F3] cursor-pointer"
             aria-label={isOpen ? 'Tutup menu' : 'Buka menu'}
             aria-expanded={isOpen}
+            aria-controls="mobile-nav-drawer"
           >
             {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>

@@ -6,7 +6,11 @@ import { PaymentMethod, TransactionRecord, TransactionStatus } from '../../types
 import { formatIDR } from '../../utils/whatsapp';
 import { getRoleCapabilities } from '../../utils/rbac';
 import { exportTransactionsToExcel } from '../../utils/excelExport';
-import { getWibDateKey } from '../../utils/financeAnalytics';
+import {
+  buildVariantCostMap,
+  computeTransactionFinancials,
+  getWibDateKey,
+} from '../../utils/financeAnalytics';
 import { ReceiptModal } from '../../components/pos/ReceiptModal';
 import { VoidTransactionModal } from '../../components/pos/VoidTransactionModal';
 import { TablePagination } from '../../components/ui/TablePagination';
@@ -22,6 +26,7 @@ export const TransactionsPage: React.FC = () => {
   const { currentUser, transactions, products, siteContent } = useStore();
   const canViewFinancials = getRoleCapabilities(currentUser?.role).canViewFinancials;
   const canVoidTransactions = currentUser?.role === 'Supervisor';
+  const variantCostMap = useMemo(() => buildVariantCostMap(products), [products]);
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState('');
   const [paymentFilter, setPaymentFilter] = useState<'all' | PaymentMethod>('all');
@@ -391,11 +396,18 @@ export const TransactionsPage: React.FC = () => {
                             Dibatalkan (Rp 0)
                           </span>
                         ) : (
-                          trx.discount > 0 && (
-                            <span className="block text-[10px] text-[#3A6B5C]">
-                              Hemat {formatIDR(trx.discount)}
-                            </span>
-                          )
+                          <>
+                            {trx.discount > 0 && (
+                              <span className="block text-[10px] text-[#3A6B5C]">
+                                Hemat {formatIDR(trx.discount)}
+                              </span>
+                            )}
+                            {canViewFinancials && (
+                              <span className="block text-[10px] font-mono text-[#2C5246]">
+                                Laba: {formatIDR(computeTransactionFinancials(trx, variantCostMap).grossProfit)}
+                              </span>
+                            )}
+                          </>
                         )}
                       </td>
 

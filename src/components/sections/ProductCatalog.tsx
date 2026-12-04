@@ -1,15 +1,21 @@
-import React, { useState } from 'react';
-import { MapPin, Star, Layers, Download, ChevronRight } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { MapPin, Star, Layers, Download, ChevronRight, Search, X, ArrowUpDown, Eye } from 'lucide-react';
 import { WhatsAppIcon } from '../ui/WhatsAppIcon';
 import { useStore } from '../../context/StoreContext';
 import { ProductCategory, NormalizedProduct } from '../../types';
 import { generateWhatsAppUrl, formatIDR } from '../../utils/whatsapp';
+import { ProductDetailModal } from './ProductDetailModal';
+
+type CatalogSortOption = 'default' | 'price-asc' | 'price-desc' | 'rating-desc';
 
 export const ProductCatalog: React.FC = () => {
   const { products, siteContent, isUsingFallbackCatalog } = useStore();
   const { catalogHeaders, general } = siteContent;
   const [activeCategory, setActiveCategory] = useState<ProductCategory>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<CatalogSortOption>('default');
   const [selectedVariants, setSelectedVariants] = useState<Record<string, number>>({});
+  const [detailProductId, setDetailProductId] = useState<string | null>(null);
 
   const categories: { key: ProductCategory; label: string }[] = [
     { key: 'all', label: 'Semua Produk' },
@@ -19,14 +25,50 @@ export const ProductCatalog: React.FC = () => {
     { key: 'zamzam-herbal', label: 'Air Zamzam & Herbal' },
   ];
 
-  const retailProducts = products.filter(
-    (item) => item.category !== 'paket' && item.variants.length > 0
+  const getActiveVariant = (product: NormalizedProduct) => {
+    const idx = selectedVariants[product.id] ?? product.defaultVariantIndex ?? 0;
+    return product.variants[idx] || product.variants[0];
+  };
+
+  const retailProducts = useMemo(
+    () => products.filter((item) => item.category !== 'paket' && item.variants.length > 0),
+    [products]
   );
 
-  const filteredProducts = retailProducts.filter((item) => {
-    if (activeCategory === 'all') return true;
-    return item.category === activeCategory;
-  });
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const matched = retailProducts.filter((item) => {
+      if (activeCategory !== 'all' && item.category !== activeCategory) return false;
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        item.origin.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q) ||
+        item.variants.some((v) => v.label.toLowerCase().includes(q))
+      );
+    });
+
+    if (sortBy === 'default') return matched;
+
+    return [...matched].sort((a, b) => {
+      const idxA = selectedVariants[a.id] ?? a.defaultVariantIndex ?? 0;
+      const idxB = selectedVariants[b.id] ?? b.defaultVariantIndex ?? 0;
+      const priceA = (a.variants[idxA] || a.variants[0]).price;
+      const priceB = (b.variants[idxB] || b.variants[0]).price;
+
+      if (sortBy === 'price-asc') return priceA - priceB;
+      if (sortBy === 'price-desc') return priceB - priceA;
+      return b.rating - a.rating || b.reviewsCount - a.reviewsCount;
+    });
+  }, [retailProducts, activeCategory, searchQuery, sortBy, selectedVariants]);
+
+  const detailProduct = useMemo(
+    () =>
+      detailProductId
+        ? retailProducts.find((p) => p.id === detailProductId) || null
+        : null,
+    [retailProducts, detailProductId]
+  );
 
   const handleSelectVariant = (productId: string, variantIndex: number) => {
     setSelectedVariants((prev) => ({
@@ -35,9 +77,10 @@ export const ProductCatalog: React.FC = () => {
     }));
   };
 
-  const getActiveVariant = (product: NormalizedProduct) => {
-    const idx = selectedVariants[product.id] ?? product.defaultVariantIndex ?? 0;
-    return product.variants[idx] || product.variants[0];
+  const resetCatalogFilters = () => {
+    setActiveCategory('all');
+    setSearchQuery('');
+    setSortBy('default');
   };
 
   return (
@@ -55,7 +98,7 @@ export const ProductCatalog: React.FC = () => {
           </div>
         )}
         {/* Catalog Header & Filter Control */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-[#E2E8E5] mb-5 sm:mb-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-[#E2E8E5] mb-4">
           <div>
             <div className="inline-flex items-center gap-1.5 text-[#3A6B5C] text-label-caps uppercase tracking-widest mb-1 font-semibold">
               <span className="w-1.5 h-1.5 bg-[#3A6B5C]" />
@@ -77,6 +120,7 @@ export const ProductCatalog: React.FC = () => {
                 <button
                   key={cat.key}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => setActiveCategory(cat.key)}
                   aria-label={`Filter kategori ${cat.label}`}
                   className={`px-2.5 lg:px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-wide transition-colors cursor-pointer shrink-0 whitespace-nowrap min-h-[34px] ${
@@ -92,6 +136,57 @@ export const ProductCatalog: React.FC = () => {
           </div>
         </div>
 
+        {/* Search & Sort Controls */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 mb-5">
+          <div className="relative flex-1 sm:max-w-sm">
+            <Search className="w-4 h-4 text-[#7E8E87] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              id="catalog-search-input"
+              name="catalogSearch"
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari kurma Ajwa, Sukkari, Madu, Zamzam..."
+              aria-label="Cari produk di katalog Alfaratha"
+              className="w-full h-9 pl-9 pr-8 bg-white border border-[#E2E8E5] focus:border-[#3A6B5C] text-xs text-[#18221E] placeholder:text-[#7E8E87] focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Bersihkan pencarian produk"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[#7E8E87] hover:text-[#18221E] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between sm:justify-end gap-2">
+            <span className="text-[11px] text-[#52605A] hidden md:inline">
+              Menampilkan {filteredProducts.length} dari {retailProducts.length} produk
+            </span>
+            <label htmlFor="catalog-sort-select" className="sr-only">
+              Urutkan katalog produk
+            </label>
+            <div className="relative flex items-center w-full sm:w-auto">
+              <ArrowUpDown className="w-3.5 h-3.5 text-[#52605A] absolute left-2.5 pointer-events-none" />
+              <select
+                id="catalog-sort-select"
+                name="catalogSort"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as CatalogSortOption)}
+                className="w-full sm:w-auto h-9 pl-8 pr-3 bg-white border border-[#E2E8E5] focus:border-[#3A6B5C] text-xs font-medium text-[#18221E] focus:outline-none cursor-pointer"
+              >
+                <option value="default">Urutan Pilihan Toko</option>
+                <option value="price-asc">Harga Termurah</option>
+                <option value="price-desc">Harga Termahal</option>
+                <option value="rating-desc">Rating Tertinggi</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
         {/* Mobile Swipe Cue Banner */}
         <div className="flex md:hidden items-center justify-between text-label-code text-[#52605A] mb-3 px-1">
           <span>{filteredProducts.length} produk pilihan</span>
@@ -102,6 +197,24 @@ export const ProductCatalog: React.FC = () => {
         </div>
 
         {/* Products Layout: Swipe Carousel on Mobile, 4-Col Grid on Desktop for Perfect Proportions */}
+        {filteredProducts.length === 0 ? (
+          <div className="bg-white border border-[#E2E8E5] p-8 text-center flex flex-col items-center gap-2.5 mb-5">
+            <Search className="w-6 h-6 text-[#7E8E87]" />
+            <p className="font-headline text-base font-semibold text-[#18221E]">
+              Produk Tidak Ditemukan
+            </p>
+            <p className="text-xs text-[#52605A] max-w-md">
+              Belum ada produk yang cocok dengan kata kunci atau kategori yang dipilih.
+            </p>
+            <button
+              type="button"
+              onClick={resetCatalogFilters}
+              className="mt-1 px-4 py-2 bg-[#18221E] hover:bg-[#3A6B5C] text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Tampilkan Semua Produk
+            </button>
+          </div>
+        ) : (
         <div className="flex md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4 lg:gap-5 overflow-x-auto snap-x snap-mandatory scrollbar-none pb-5 -mx-4 px-4 sm:mx-0 sm:px-0 items-stretch">
           {filteredProducts.map((product) => {
             const activeVariant = getActiveVariant(product);
@@ -119,7 +232,7 @@ export const ProductCatalog: React.FC = () => {
               <div
                 key={product.id}
                 className={`product-item self-stretch md:h-full flex flex-col bg-white border border-[#E2E8E5] transition-colors duration-200 hover:border-[#18221E] group w-[76vw] max-w-[280px] md:w-auto md:max-w-none shrink-0 snap-center ${
-                  isOutOfStock ? 'opacity-85' : ''
+                  isOutOfStock ? 'opacity-90' : ''
                 }`}
               >
                 {/* Top Status Strip */}
@@ -133,7 +246,7 @@ export const ProductCatalog: React.FC = () => {
                       Stok Habis
                     </span>
                   ) : isLowStock ? (
-                    <span className="border border-[#E8DCCF] px-1.5 py-0.5 bg-[#F5EFE6] text-[#8C6D46] font-semibold text-[9.5px]">
+                    <span className="border border-[#E8DCCF] px-1.5 py-0.5 bg-[#F5EFE6] text-[#6F5330] font-semibold text-[9.5px]">
                       Sisa {activeVariant.stock} Unit
                     </span>
                   ) : (
@@ -143,8 +256,13 @@ export const ProductCatalog: React.FC = () => {
                   )}
                 </div>
 
-                {/* Product Image: Explicit height avoids lazy-image CLS warnings */}
-                <div className="relative w-full h-[175px] sm:h-[190px] xl:h-[175px] bg-[#F1F5F3] overflow-hidden border-b border-[#E2E8E5] shrink-0">
+                {/* Product Image: Clickable to open full detail modal */}
+                <button
+                  type="button"
+                  onClick={() => setDetailProductId(product.id)}
+                  aria-label={`Lihat detail lengkap ${product.name}`}
+                  className="relative w-full h-[175px] sm:h-[190px] xl:h-[175px] bg-[#F1F5F3] overflow-hidden border-b border-[#E2E8E5] shrink-0 text-left cursor-pointer block focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3A6B5C]"
+                >
                   <img
                     src={product.imageUrl}
                     alt={product.name}
@@ -158,7 +276,7 @@ export const ProductCatalog: React.FC = () => {
                     <MapPin className="w-3 h-3 text-[#E6C093]" />
                     <span className="truncate max-w-[150px]">{product.origin}</span>
                   </div>
-                </div>
+                </button>
 
                 {/* Product Body: Uniform Spacing and Exact Alignment across cards */}
                 <div className="p-3 sm:p-3.5 flex flex-col flex-grow justify-between">
@@ -174,18 +292,26 @@ export const ProductCatalog: React.FC = () => {
                           ({product.reviewsCount})
                         </span>
                       </div>
-                      <span
-                        className={`text-label-code font-semibold text-[10.5px] ${
-                          isOutOfStock ? 'text-[#93000A]' : 'text-[#3A6B5C]'
-                        }`}
+                      <button
+                        type="button"
+                        onClick={() => setDetailProductId(product.id)}
+                        aria-label={`Detail ${product.name}`}
+                        className="inline-flex items-center gap-1 min-h-[28px] px-1.5 -mr-1.5 text-[11px] font-semibold text-[#2C5246] hover:text-[#18221E] hover:underline cursor-pointer"
                       >
-                        {isOutOfStock ? 'Stok Kosong' : 'Siap Kirim'}
-                      </span>
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Detail</span>
+                      </button>
                     </div>
 
                     {/* Product Name */}
                     <h3 className="font-headline text-sm sm:text-[15px] text-[#18221E] font-semibold mb-1 line-clamp-1 leading-snug">
-                      {product.name}
+                      <button
+                        type="button"
+                        onClick={() => setDetailProductId(product.id)}
+                        className="hover:text-[#3A6B5C] transition-colors text-left truncate max-w-full cursor-pointer"
+                      >
+                        {product.name}
+                      </button>
                     </h3>
 
                     {/* Description: Standardized 2-line height */}
@@ -205,19 +331,23 @@ export const ProductCatalog: React.FC = () => {
                             (selectedVariants[product.id] ??
                               product.defaultVariantIndex ??
                               0);
+                          const variantOut = v.stock <= 0 || !v.inStock;
                           return (
                             <button
                               key={v.id}
                               type="button"
                               onClick={() => handleSelectVariant(product.id, idx)}
-                              aria-label={`Pilih kemasan ${v.label} seharga ${formatIDR(v.price)}`}
-                              className={`px-2 py-0.5 text-[10.5px] border transition-colors cursor-pointer min-h-[26px] flex items-center ${
+                              aria-label={`Pilih kemasan ${v.label} seharga ${formatIDR(v.price)}${variantOut ? ' (stok habis)' : ''}`}
+                              title={variantOut ? 'Stok kemasan ini sedang habis' : undefined}
+                              className={`px-2 py-0.5 text-[10.5px] border transition-colors cursor-pointer min-h-[26px] flex items-center gap-1 ${
                                 isSelected
                                   ? 'bg-[#18221E] text-white border-[#18221E] font-semibold'
+                                  : variantOut
+                                  ? 'bg-[#FFF5F5]/60 text-[#7E8E87] border-[#E2E8E5] line-through hover:border-[#BA1A1A]/50'
                                   : 'bg-[#F1F5F3] text-[#18221E] border-[#E2E8E5] hover:border-[#18221E]'
                               }`}
                             >
-                              {v.label}
+                              <span>{v.label}</span>
                             </button>
                           );
                         })}
@@ -256,7 +386,7 @@ export const ProductCatalog: React.FC = () => {
                         href={waUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        aria-label={`Pesan ${product.name} varian ${activeVariant.label} via WhatsApp`}
+                        aria-label={`Pesan via WA — ${product.name} (${activeVariant.label})`}
                         className="w-full inline-flex items-center justify-center gap-1.5 bg-[#18221E] hover:bg-[#3A6B5C] text-white py-2 text-label-caps tracking-wider transition-colors text-xs min-h-[36px]"
                       >
                         <WhatsAppIcon className="w-3.5 h-3.5 text-white" />
@@ -269,6 +399,7 @@ export const ProductCatalog: React.FC = () => {
             );
           })}
         </div>
+        )}
 
         {/* Wholesale Strip */}
         <div className="mt-5 sm:mt-6 bg-[#F1F5F3] border border-[#E2E8E5] p-3.5 sm:p-5 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4">
@@ -293,7 +424,6 @@ export const ProductCatalog: React.FC = () => {
             })}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Unduh daftar harga grosir kurma kartonan via WhatsApp"
             className="shrink-0 w-full md:w-auto inline-flex items-center justify-center gap-2 bg-[#18221E] hover:bg-[#3A6B5C] text-white px-4 py-2 text-label-caps tracking-wider transition-colors min-h-[38px] text-xs"
           >
             <WhatsAppIcon className="w-3.5 h-3.5 text-white" />
@@ -302,6 +432,18 @@ export const ProductCatalog: React.FC = () => {
           </a>
         </div>
       </div>
+
+      <ProductDetailModal
+        product={detailProduct}
+        selectedVariantIndex={
+          detailProduct
+            ? selectedVariants[detailProduct.id] ?? detailProduct.defaultVariantIndex ?? 0
+            : 0
+        }
+        whatsappNumber={general.whatsappNumber}
+        onSelectVariant={handleSelectVariant}
+        onClose={() => setDetailProductId(null)}
+      />
     </section>
   );
 };

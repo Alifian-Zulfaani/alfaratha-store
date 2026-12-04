@@ -5,8 +5,31 @@ import { generateWhatsAppUrl } from '../../utils/whatsapp';
 import { useStore } from '../../context/StoreContext';
 
 export const HeroSection: React.FC = () => {
-  const { siteContent } = useStore();
+  const { siteContent, products } = useStore();
   const { hero, general } = siteContent;
+
+  const matchedShowcaseProduct = products.find((p) => {
+    const title = hero.showcaseTitle.trim().toLowerCase();
+    const pName = p.name.trim().toLowerCase();
+    return Boolean(title && (pName === title || pName.includes(title) || title.includes(pName)));
+  });
+
+  const liveShowcaseStatus = (() => {
+    if (!matchedShowcaseProduct || matchedShowcaseProduct.variants.length === 0) {
+      return { text: hero.showcaseStatus, tone: 'default' as const };
+    }
+    const totalStock = matchedShowcaseProduct.variants.reduce((sum, v) => sum + v.stock, 0);
+    if (totalStock <= 0) {
+      return { text: 'STOK HABIS', tone: 'out' as const };
+    }
+    const refVariant =
+      matchedShowcaseProduct.variants[matchedShowcaseProduct.defaultVariantIndex ?? 0] ||
+      matchedShowcaseProduct.variants[0];
+    if (refVariant && refVariant.stock > 0 && refVariant.stock <= refVariant.minStock) {
+      return { text: `SISA ${refVariant.stock} UNIT`, tone: 'low' as const };
+    }
+    return { text: hero.showcaseStatus, tone: 'default' as const };
+  })();
 
   const scrollToCatalog = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
@@ -100,8 +123,16 @@ export const HeroSection: React.FC = () => {
                   <Star className="w-3.5 h-3.5 fill-[#3A6B5C]" />
                   {hero.showcaseBadge}
                 </span>
-                <span className="text-label-code bg-white px-2 py-0.5 border border-[#E2E8E5] text-[#52605A] text-[10px]">
-                  {hero.showcaseStatus}
+                <span
+                  className={`text-label-code px-2 py-0.5 border text-[10px] ${
+                    liveShowcaseStatus.tone === 'out'
+                      ? 'bg-[#FFF5F5] border-[#BA1A1A]/30 text-[#93000A] font-semibold'
+                      : liveShowcaseStatus.tone === 'low'
+                      ? 'bg-[#F5EFE6] border-[#E8DCCF] text-[#8C6D46] font-semibold'
+                      : 'bg-white border-[#E2E8E5] text-[#52605A]'
+                  }`}
+                >
+                  {liveShowcaseStatus.text}
                 </span>
               </div>
 
