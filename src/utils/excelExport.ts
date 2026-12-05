@@ -53,7 +53,7 @@ const MUTATION_LABELS: Record<StockAdjustmentType, string> = {
   penjualan: 'Penjualan POS',
   restock: 'Restock Masuk',
   rusak: 'Stok Rusak',
-  retur: 'Retur Barang',
+  retur: 'Retur / Void',
   koreksi: 'Koreksi Opname',
 };
 

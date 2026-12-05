@@ -1,28 +1,36 @@
 # Alfaratha Store — E-Catalog, POS Kasir, Inventori, Analitik & CMS Terintegrasi Supabase
 
-Aplikasi web terpadu untuk toko kurma premium dan oleh-oleh Haji/Umroh **Alfaratha Store**. Menggabungkan **Landing Page / Katalog Publik** dengan **Workspace Internal Staff (Dashboard Keuangan, POS Kasir, Manajemen Stok Multi-Varian & Mutasi, Riwayat Transaksi, dan CMS Konten Etalase)** dalam satu aplikasi React + TypeScript yang terhubung *realtime* ke PostgreSQL & Storage **Supabase**.
+Aplikasi web terpadu untuk toko kurma pilihan dan oleh-oleh Haji/Umroh **Alfaratha Store**. Menggabungkan **Landing Page / Katalog Publik** dengan **Workspace Internal Staff (Dashboard Keuangan, POS Kasir, Manajemen Stok Multi-Varian & Mutasi, Riwayat Transaksi + Void, dan CMS Konten Etalase)** dalam satu aplikasi React + TypeScript yang terhubung *realtime* ke PostgreSQL & Storage **Supabase**.
 
 ---
 
 ## Ringkasan Fitur Utama
 
 ### 1. Etalase Publik (`/`)
-- **Katalog Produk Multi-Varian & Pencarian Instan:** Filter kategori retail, pemilih kemasan per produk (`product_variants`), info stok realtime, dan tombol order langsung ke **WhatsApp** dengan format pesan otomatis.
-- **Paket Oleh-Oleh Haji & Umroh:** Toggle perbandingan harga satuan vs grosir jamaah (≥ 20 box) dengan batas aman maksimal **3 kartu aktif** agar grid 3 kolom selalu sejajar.
-- **Konten Dinamis Berbasis CMS:** Seluruh teks Hero (beserta gambar showcase dari Supabase Storage), 4 Metrik Kepercayaan, 4 Bento Keunggulan, 3 Langkah Pemesanan, 2 Testimoni teratas, 4 FAQ teratas, CTA + Peta Google Maps *on-demand*, hingga nomor WhatsApp tujuan ditarik langsung dari Supabase.
+- **Hero & Showcase Live:** Hero editorial dengan kartu sorotan utama yang menyinkronkan status stok secara *realtime* dari inventori (`STOK SEGAR`, `SISA X UNIT`, atau `STOK HABIS`).
+- **Katalog Produk Multi-Varian, Pencarian & Detail Modal:** Pencarian instan, filter kategori retail, pengurutan (*Urutan Pilihan Toko*, *Harga Termurah*, *Harga Termahal*, *Rating Tertinggi*), empty state + reset filter, pemilih kemasan per produk (`product_variants`), modal detail lengkap (`ProductDetailModal`), status stok menipis/habis, dan tombol order langsung ke **WhatsApp**.
+- **Paket Oleh-Oleh Haji & Umroh:** Toggle perbandingan harga satuan vs Paket Jamaah (membaca `minBulkUnits` & persentase hemat secara dinamis, default `≥ 20 dus`), deskripsi target audiens (`targetAudience`), dan batas tampil aman **3 kartu aktif** agar grid 3 kolom tetap sejajar.
+- **Konten Dinamis Berbasis CMS:** Seluruh teks Hero (beserta gambar showcase dari Supabase Storage), 4 Metrik Kepercayaan, 4 Bento Keunggulan, 3 Langkah Pemesanan, 2 Testimoni teratas (disertai badge `purchasedProduct`), 4 FAQ teratas (disertai `faq.badge`), CTA + Peta Google Maps *on-demand*, hingga nomor WhatsApp tujuan ditarik langsung dari Supabase (dengan banner fallback jika gagal sinkron).
 
-### 2. Workspace Admin & Kasir (`/admin/*`, diproteksi Login Staff)
-- **Dashboard Keuangan & Operasional (`/admin/dashboard`):**
-  - Filter periode (`Hari Ini`, `7 Hari`, `30 Hari`, `Bulan Ini`, `Semua`).
-  - 4 KPI inti: **Omzet Penjualan Bersih**, **Keuntungan Kotor & Margin (%)** berbasis snapshot HPP (`cost_price`), **Kerugian Penyusutan Stok** (dari mutasi `rusak` & `koreksi` negatif), dan **Laba Bersih Barang**.
-  - Grafik interaktif **Recharts** (*Tren Omzet/Modal/Laba Kotor/Kerugian Harian* & *Donut Komposisi Kategori + Pembayaran*), **Top 5 Produk Margin Tertinggi**, valuasi aset gudang, serta peringatan **Stok Menipis** dan **Kadaluarsa (`≤ 90 hari`)**.
-- **Kasir / POS Terminal (`/admin/pos`):** Keranjang transaksi cepat, mode harga **Eceran** vs **Paket Jamaah** (diskon otomatis **15%** atau **20%** untuk total ≥ 20 unit), metode bayar `Cash / QRIS / Transfer / EDC`, shortcut keyboard `F2` (cari) & `F9` (checkout), serta cetak/kirim struk digital WhatsApp.
-- **Stok & Inventori (`/admin/inventory`):**
-  - **Manajemen Multi-Varian Penuh:** Buat produk baru beserta SKU awal, tambah varian kemasan baru pada produk yang sudah ada, edit detail induk/varian, serta hapus varian spesifik (dengan pengaman minimal 1 varian) atau hapus seluruh produk induk.
-  - **Filter & Monitoring:** Filter lokasi simpan (`Ruang Pendingin`, `Gudang Kering`, `Gudang Palet`, `Etalase Toko`), status stok, tanggal kadaluarsa, penyesuaian stok (`restock`, `rusak`, `retur`, `koreksi`), tab **Riwayat Mutasi (`?tab=mutasi`)**, upload foto terkompresi WebP ke **Supabase Storage (`store-media`)**, dan **Export Excel (`.xlsx`)**.
-- **Riwayat Transaksi (`/admin/transactions`):** Pencarian faktur (`TRX-YYYY-XXXX`), filter metode bayar, pratinjau ulang struk transaksi, serta **Export Excel Penjualan (`.xlsx`)** 2 sheet (*Rekap Transaksi* lengkap dengan HPP/Laba Kotor/Margin + *Detail Item Terjual*).
-- **Konten Etalase CMS (`/admin/cms`):** 6 tab manajemen konten publik (*Paket Oleh-Oleh*, *Testimoni*, *FAQ*, *Hero & Keunggulan*, *Alur & Header*, *Toko & Kontak*) dengan validasi panjang teks, upload foto showcase Hero ke Supabase Storage, dan kunci slot tampil agar layout tetap konsisten.
-- **Profil Staff (`/admin/profile`):** Pembaruan nama tampilan & cabang petugas yang login serta ringkasan statistik faktur yang ditangani.
+### 2. Workspace Admin & Kasir (`/admin/*`, diproteksi Login Staff & RBAC)
+Aplikasi membedakan hak akses ke dalam 3 peran (**`Supervisor`**, **`Admin Gudang`**, dan **`Kasir`**) terpusat di `src/utils/rbac.ts` dan database RLS:
+- **Dashboard Keuangan & Operasional (`/admin/dashboard` — Khusus `Supervisor`):**
+  - Filter periode kalender berbasis **WIB (UTC+7)**: `Hari Ini`, `7 Hari`, `30 Hari`, `Bulan Ini`, dan `Semua`.
+  - 4 KPI inti: **Omzet Penjualan Bersih** (mengecualikan transaksi berstatus `voided`), **Keuntungan Kotor & Margin (%)** berbasis snapshot HPP (`cost_price`), **Kerugian Penyusutan Stok** (dari mutasi `rusak` & `koreksi` negatif berbasis snapshot HPP), dan **Laba Bersih Barang**.
+  - Grafik interaktif **Recharts** (*lazy-loaded* lewat `DashboardCharts.tsx`), **Top 5 Produk Margin Tertinggi**, valuasi aset gudang, serta peringatan **Stok Menipis** dan **Kadaluarsa (`≤ 90 hari`)**.
+- **Kasir / POS Terminal (`/admin/pos` — Semua Role Staff):**
+  - Keranjang transaksi cepat dengan **draft otomatis di `sessionStorage`** per kasir, input kuantitas angka manual maupun `+` / `-`, nomor WhatsApp pelanggan opsional, serta shortcut keyboard `F2` / `/` (cari) dan `F9` (checkout, nonaktif saat keranjang kosong).
+  - Mode harga **Eceran** vs **Paket Jamaah**: diskon otomatis **flat `-20%`** hanya untuk item reguler (`!isGrosirFixed`) ketika total unit *eligible* `≥ 20`. Item bertarif grosir tetap (`is_grosir_fixed = true`, seperti paket 20 dus/kartonan) tidak mendapat diskon ganda.
+  - Pembayaran `Cash / QRIS / Transfer / EDC` serta cetak struk termal (`≤ 82mm`) atau kirim struk digital WhatsApp.
+- **Stok & Inventori (`/admin/inventory` — `Supervisor` & `Admin Gudang`):**
+  - **Manajemen Multi-Varian Penuh:** Tambah produk baru beserta SKU awal, tambah varian kemasan baru pada produk yang sudah ada, edit detail produk/varian (termasuk flag `is_grosir_fixed`), serta hapus varian/produk (**hapus hanya untuk `Supervisor`**). Informasi HPP (`cost_price`) & valuasi aset modal disembunyikan dari `Admin Gudang` dan `Kasir`.
+  - **Monitoring & Audit:** Filter kategori dan status stok, highlight kadaluarsa berbasis WIB, penyesuaian stok (`restock`, `rusak`, `retur`, `koreksi`), tab **Riwayat Mutasi (`?tab=mutasi`)**, upload foto terkompresi WebP ke **Supabase Storage (`store-media`)**, dan **Export Excel (`.xlsx`)** dengan tanggal WIB asli (`Date` cell).
+- **Riwayat Transaksi (`/admin/transactions` — Semua Role Staff):**
+  - Pencarian faktur (`INV-YYMMDD-XXXXX`), nama/WA pelanggan, atau kasir; filter metode bayar dan status transaksi (`Semua`, `Selesai`, `Void`); pratinjau ulang & cetak struk; estimasi **`Laba`** dan aksi **Batalkan / Void Transaksi** (`void_pos_transaction`, **khusus `Supervisor`** dengan alasan wajib dan pengembalian stok atomik); serta **Export Excel Penjualan (`.xlsx`)** 2 sheet (*Rekap Transaksi* & *Detail Item Terjual*, kolom finansial HPP/Laba hanya diekspor untuk Supervisor).
+- **Konten Etalase CMS (`/admin/cms` — Khusus `Supervisor`):**
+  - 6 tab manajemen konten publik (*Paket Oleh-Oleh*, *Testimoni*, *FAQ*, *Hero & Keunggulan*, *Alur & Header*, *Toko & Kontak*) dilengkapi fitur **Tarik Data Katalog** untuk sinkronisasi Hero Showcase, validasi panjang teks, upload foto ke Supabase Storage, dan proteksi perubahan belum disimpan (*beforeunload* + konfirmasi pindah tab).
+- **Profil Staff (`/admin/profile` — Semua Role Staff):**
+  - Pembaruan nama tampilan & cabang petugas aktif (kolom `email`, `username`, dan `role` dikunci read-only di UI & trigger database) serta statistik faktur aktif petugas.
 
 ---
 
@@ -31,11 +39,11 @@ Aplikasi web terpadu untuk toko kurma premium dan oleh-oleh Haji/Umroh **Alfarat
 | Layer | Teknologi | Keterangan |
 | :--- | :--- | :--- |
 | **Frontend** | React `^19.0.0`, TypeScript `^5.7.3` | Strict typing terpusat di `src/types/index.ts` |
-| **Bundler** | Vite `^6.2.0` | Route lazy-loading, manual chunk splitting, inline CSS build |
-| **Routing** | React Router DOM `^7.18.7` | Public routes (`/`, `/login`) & guarded routes (`/admin/*`) |
-| **Styling & UI** | Tailwind CSS `^3.4.17`, Lucide React, Framer Motion | Desain *Calm Organic Modernism* responsif (`375px`, `768px`, `1440px`) |
-| **Charts & Export** | Recharts `^3.11.3`, ExcelJS `^4.4.0` | Grafik analitik dashboard & export workbook `.xlsx` berformat |
-| **Backend & DB** | Supabase (`@supabase/supabase-js` `2.119.2`) | PostgreSQL, PostgREST API, Auth, RLS, PL/pgSQL RPC, Realtime, Storage (`store-media`) |
+| **Bundler** | Vite `^6.2.0` | Route lazy-loading, code-splitting (`ToastViewport`, `DashboardCharts`), inline CSS build |
+| **Routing & SEO** | React Router DOM `^7.18.7` | Public routes (`/`), guarded routes (`/admin/*`), `RouteSeoManager` (`noindex` admin), PWA manifest |
+| **Styling & UI** | Tailwind CSS `^3.4.17`, Lucide React, Framer Motion | Desain *Calm Organic Modernism* responsif (`375px`, `768px`, `1440px`), *lazy-loaded toast animations* |
+| **Charts & Export** | Recharts `^3.11.3`, ExcelJS `^4.4.0` | Grafik analitik dashboard & export workbook `.xlsx` berformat tanggal WIB |
+| **Backend & DB** | Supabase (`@supabase/supabase-js` `2.119.2`) | PostgreSQL, PostgREST API, Auth, RBAC RLS, PL/pgSQL `SECURITY DEFINER` RPC, Realtime, Storage (`store-media`) |
 
 ---
 
@@ -44,36 +52,38 @@ Aplikasi web terpadu untuk toko kurma premium dan oleh-oleh Haji/Umroh **Alfarat
 ```mermaid
 flowchart LR
     UI["Landing Page & Admin UI"] <--> CTX["StoreContext (React State)"]
-    CTX -->|SELECT Batch & Mutasi| API["storeApi.ts / cmsApi.ts / storageApi.ts"]
-    API -->|HTTPS + JWT / RPC / Storage| SB["Supabase PostgreSQL + RLS + store-media"]
+    CTX -->|SELECT Batch & RPC| API["storeApi.ts / cmsApi.ts / storageApi.ts"]
+    API -->|HTTPS + JWT / RPC / Storage| SB["Supabase PostgreSQL + RBAC RLS + store-media"]
     SB -->|WebSocket postgres_changes| CTX
 ```
 
-### 1. Manajemen State & Fetch Paginasi Batch (Tanpa Cache Basi di `localStorage`)
-- **Penyimpanan Data:** Seluruh data produk, paket, testimoni, FAQ, transaksi, mutasi stok, dan konfigurasi etalase disimpan di **React Context State (`StoreContext`)** — **tidak di-cache di `localStorage`**. Satu-satunya yang tersimpan di `localStorage` adalah token sesi login Supabase Auth (`persistSession: true` di `src/lib/supabase.ts`).
-- **Initial Load:** Saat aplikasi dibuka, UI langsung menampilkan data fallback bawaan (`buildOptimisticProducts` & `cmsDefaults.ts`) sesaat agar tidak kosong, sambil memanggil API Supabase secara paralel (`refreshProducts()` dan `refreshCmsContent()`). Begitu respons tiba, state langsung diganti dengan data database. Data sensitif (`transactions`, `stock_logs`) hanya di-fetch jika ada sesi staff yang valid.
-- **Paginasi Batch Tanpa Batas 500 Baris:** Pada `src/services/storeApi.ts`, helper `fetchAllBatched()` mengambil data `products`, `transactions`, dan `stock_logs` dalam batch `1000` baris via `.range()` dengan pengurutan deterministik `(created_at DESC, id DESC)` serta deduplikasi ID. Dataset di bawah 1.000 baris selesai dalam 1 request, sedangkan dataset lebih besar digabung otomatis tanpa terpotong batas default PostgREST.
+### 1. Manajemen State & Fetch Paginasi Batch
+- **Penyimpanan Data:** Seluruh data katalog, CMS, transaksi, dan mutasi stok disimpan di **React Context State (`StoreContext`)** — tidak disimpan sebagai cache basi di `localStorage`. `localStorage` hanya menyimpan sesi Supabase Auth, sedangkan `sessionStorage` dipakai sementara di POS kasir untuk draft keranjang dan di landing page untuk status penutupan pill bantuan WA.
+- **Initial Load:** UI langsung merender data fallback bersih (`buildOptimisticProducts` & `cmsDefaults.ts`) sambil memuat data Supabase secara paralel (`refreshProducts()` dan `refreshCmsContent()`). Jika gagal memuat dari database, katalog menampilkan banner pemberitahuan non-mengganggu agar pengguna tahu data sedang memakai katalog bawaan.
+- **Paginasi Batch:** Helper `fetchAllBatched()` di `src/services/storeApi.ts` mengambil data dalam batch `1000` baris via `.range()` dengan pengurutan deterministik serta deduplikasi ID. Data internal (`transactions`, `stock_logs`) hanya diambil bila sesi staff terautentikasi.
 
 ### 2. Sinkronisasi Realtime & Upload Media Storage
-- `StoreContext` membuka koneksi WebSocket ke channel `alfaratha-realtime-sync` (`postgres_changes`) yang memantau seluruh tabel inti pada publikasi `supabase_realtime` dengan debounce `250 ms`.
-- **Upload Media (`store-media`):** `src/services/storageApi.ts` bersama komponen `ImagePickerField` mengonversi dan mengecilkan gambar (JPG/PNG/WebP) di browser ke format WebP (maksimal `1200px`, kualitas `0.85`) sebelum diunggah ke bucket publik Supabase Storage `store-media` (batas `5 MB`, akses tulis dibatasi untuk staff terautentikasi).
+- `StoreContext` membuka channel WebSocket `alfaratha-realtime-sync` (`postgres_changes`) dengan debounce `250 ms` untuk memantau perubahan pada tabel katalog, CMS, transaksi, dan mutasi stok.
+- **Upload Media (`store-media`):** `src/services/storageApi.ts` bersama `ImagePickerField` mengonversi dan mengecilkan gambar (JPG/PNG/WebP) di browser ke format WebP (`≤ 1200px`, kualitas `0.85`) sebelum diunggah ke bucket `store-media` (maks `5 MB`, akses tulis hanya `Supervisor` & `Admin Gudang`).
 
-### 3. Keamanan (Supabase Auth & Row Level Security)
-- Staff login menggunakan email atau username (username otomatis dipetakan ke `@alfaratha.store` oleh `resolveStaffEmail()`) melalui `supabase.auth.signInWithPassword`.
-- Seluruh 10 tabel dan bucket `store-media` mengaktifkan **RLS (`ENABLE ROW LEVEL SECURITY`)** dengan fungsi helper `private.is_staff()` (`SECURITY DEFINER`) yang mengecek keberadaan `auth.uid()` di `staff_profiles`:
-  - **Publik (`anon`):** Hanya diberi hak `SELECT` pada katalog, konten etalase (`products`, `product_variants`, `package_bundles`, `testimonials`, `faqs`, `site_contents`), dan objek bucket `store-media`.
-  - **Staff Terautentikasi:** Dapat menulis data sesuai kebijakan tabel; `transactions`, `transaction_items`, `stock_logs`, dan `staff_profiles` tertutup total bagi pengunjung anonim.
+### 3. Keamanan (Supabase Auth, RBAC & Column/Trigger Lockdown)
+- Staff login menggunakan email atau username (dipetakan ke `@alfaratha.store` oleh `resolveStaffEmail()`) via `supabase.auth.signInWithPassword`.
+- Seluruh 10 tabel dan bucket `store-media` dilindungi **RLS** menggunakan `private.has_role(allowed_roles text[])` dan `private.is_staff()` (`SECURITY DEFINER`):
+  - **Publik (`anon`):** Hanya dapat `SELECT` katalog produk & CMS. Akses kolom sensitif `cost_price` pada `product_variants` dicabut total dari `anon` (grant kolom eksplisit); tabel `transactions`, `transaction_items`, `stock_logs`, dan `staff_profiles` tertutup total bagi `anon`.
+  - **Proteksi Anti-Eskalasi & Integritas:** Trigger `guard_staff_profile_immutable_columns` mencegah perubahan kolom `id`, `username`, `email`, maupun `role` lewat aplikasi; trigger `guard_variant_sensitive_columns` mencegah perubahan langsung `stock` serta membatasi perubahan `cost_price` hanya untuk `Supervisor`. Penulisan langsung ke `transactions`, `transaction_items`, dan `stock_logs` dari client ditutup seluruhnya.
 
-### 4. Transaksi, Snapshot HPP & Manajemen Varian Atomik via PostgreSQL RPC
-Operasi kritis dieksekusi di sisi database menggunakan fungsi PL/pgSQL (`SECURITY INVOKER`):
-- `process_pos_checkout`: Mengunci baris varian dengan `FOR UPDATE OF pv`, memvalidasi stok, menghitung subtotal + diskon mode `jamaah` di server, membuat nomor faktur (`TRX-YYYY-XXXX`), mengurangi stok, menyimpan **snapshot `cost_price`** di `transaction_items` demi akurasi laba kotor historis, serta menulis `stock_logs` dalam satu transaksi atomik.
-- `adjust_variant_stock`: Mengunci varian, memvalidasi stok akhir tidak negatif, memperbarui `stock`, dan menulis riwayat ke `stock_logs`.
-- `create_product_with_variant`: Membuat entri `products`, `product_variants` awal, serta log restock awal secara atomik.
-- `add_product_variant` & `delete_product_variant`: Menambah varian SKU baru ke produk induk yang sudah ada (beserta log restock awal jika stok > 0) dan menghapus satu varian spesifik secara aman sambil menjaga minimal 1 varian aktif pada setiap produk.
+### 4. Operasi Kritis Atomik via PL/pgSQL RPC (`SECURITY DEFINER`)
+Seluruh mutasi POS dan inventori berjalan atomik di server melalui fungsi `SECURITY DEFINER` dengan validasi role internal (`auth.uid()`):
+- `process_pos_checkout` (`Kasir`, `Admin Gudang`, `Supervisor`): Mengunci varian dengan `FOR UPDATE OF pv`, memvalidasi stok & metode bayar, menghitung diskon `-20%` khusus item `!is_grosir_fixed` jika unit *eligible* `≥ 20`, membuat nomor faktur **`INV-YYMMDD-XXXXX`**, menyimpan `cashier_id` dan **snapshot `cost_price` + `category`** di `transaction_items` & `stock_logs`, lalu memotong stok.
+- `void_pos_transaction` (**Khusus `Supervisor`**): Membatalkan faktur secara atomik (`status = 'voided'`), mencatat metadata pembatalan & alasan wajib, mengembalikan stok seluruh item faktur, dan menulis log `stock_logs` bertipe `retur`.
+- `update_product_with_variant` (`Admin Gudang`, `Supervisor`): Memperbarui induk produk & detail varian dalam satu transaksi atomik; pembaruan `cost_price` hanya dieksekusi jika pemanggil ber-role `Supervisor`.
+- `adjust_variant_stock`, `create_product_with_variant`, `add_product_variant` (`Admin Gudang`, `Supervisor`): Penyesuaian stok dengan validasi anti-negatif, pembuatan produk/varian baru, serta pencatatan snapshot `cost_price` + `category` di `stock_logs`.
+- `delete_product_variant` (**Khusus `Supervisor`**): Menghapus varian secara aman sambil menjaga minimal 1 varian aktif per produk induk.
 
-### 5. Optimasi Build Produksi (`vite.config.ts`)
-- **Code Splitting & Lazy Loading:** Halaman admin (`/login`, `/admin/*`) di-*lazy load* via `React.lazy()` di `src/App.tsx`, dan section bawah di `LandingPage.tsx` dimuat bertahap setelah interaksi pengguna (atau fallback 6 detik).
-- **Manual Chunks & Inline CSS:** Vendor `react`/`react-dom` dipisah ke `vendor-react`, ikon ke `vendor-icons`, dan plugin `inlineCssPlugin()` menyematkan CSS build langsung ke `<head>` pada HTML.
+### 5. Optimasi Build & Aksesibilitas
+- **Code Splitting & Lazy Loading:** Rute admin (`/login`, `/admin/*`), animasi notifikasi (`ToastViewport` / `framer-motion`), dan grafik (`DashboardCharts` / `recharts`) di-*lazy load*. Section bawah di `LandingPage.tsx` dimuat saat interaksi pengguna, navigasi `#hash`, atau fallback 6 detik.
+- **Aksesibilitas Modal:** Seluruh 10 modal menggunakan hook `useAccessibleModal` (focus trap, tombol `Escape`, serta pemulihan fokus ke elemen pemicu saat ditutup).
+- **SEO & PWA Metadata:** `RouteSeoManager` mengatur `document.title` per rute serta `meta[name="robots"]` menjadi `noindex, nofollow` di `/login` dan `/admin/*`, dilengkapi `public/manifest.webmanifest`, `public/robots.txt`, dan `public/sitemap.xml`.
 
 ---
 
@@ -83,24 +93,25 @@ Operasi kritis dieksekusi di sisi database menggunakan fungsi PL/pgSQL (`SECURIT
 | Path | Akses | Halaman |
 | :--- | :--- | :--- |
 | `/` | Publik | Landing Page & Katalog Produk |
-| `/login` | Publik | Portal Login Staff |
-| `/admin/dashboard` | Staff | Dashboard Keuangan, Grafik & Peringatan Stok |
-| `/admin/pos` | Staff | Terminal Kasir POS |
-| `/admin/inventory` | Staff | Manajemen Stok, Multi-Varian SKU & Riwayat Mutasi |
-| `/admin/transactions` | Staff | Riwayat Transaksi, Struk & Export Excel |
-| `/admin/cms` | Staff | CMS Konten Etalase Publik |
-| `/admin/profile` | Staff | Profil Akun Staff |
+| `/login` | Publik (`noindex`) | Portal Login Staff |
+| `/admin` | Staff (Terautentikasi) | Auto-redirect sesuai role (`Supervisor → dashboard`, `Admin Gudang → inventory`, `Kasir → pos`) |
+| `/admin/dashboard` | `Supervisor` | Dashboard Keuangan, Grafik & Peringatan Stok |
+| `/admin/pos` | `Kasir`, `Admin Gudang`, `Supervisor` | Terminal Kasir POS |
+| `/admin/inventory` | `Admin Gudang`, `Supervisor` | Manajemen Stok, Multi-Varian SKU & Riwayat Mutasi |
+| `/admin/transactions` | `Kasir`, `Admin Gudang`, `Supervisor` | Riwayat Transaksi, Struk, Void (Supervisor) & Export Excel |
+| `/admin/cms` | `Supervisor` | CMS Konten Etalase Publik |
+| `/admin/profile` | `Kasir`, `Admin Gudang`, `Supervisor` | Profil Akun Staff |
 
-### Tabel Database (`supabase/migrations/`)
-| Tabel / Bucket | File Migrasi | Fungsi |
+### Tabel Database & Migrasi (`supabase/migrations/`) — 7 File
+| Ruang Lingkup | File Migrasi | Fungsi |
 | :--- | :--- | :--- |
-| `products`, `product_variants` | `20261126000001_initial_schema.sql` | Data produk induk dan detail multi-varian SKU/harga/modal/stok/lokasi |
-| `staff_profiles` | `20261126000001_initial_schema.sql` | Profil petugas kasir/gudang terhubung `auth.users` |
-| `transactions`, `transaction_items` | `20261126000001_initial_schema.sql` & `20261129000001_transaction_cost_snapshot.sql` | Header faktur dan snapshot item + `cost_price` saat checkout |
-| `stock_logs` | `20261126000001_initial_schema.sql` | Jejak audit setiap perubahan stok |
+| `products`, `product_variants`, `staff_profiles`, `transactions`, `transaction_items`, `stock_logs` | `20261126000001_initial_schema.sql` | Skema awal katalog, staf, transaksi POS, mutasi stok, RLS, & realtime |
 | `package_bundles`, `testimonials`, `faqs`, `site_contents` | `20261127000001_cms_tables.sql` | Data dinamis seluruh section Landing Page dari CMS |
-| `storage.buckets` (`store-media`) | `20261128000001_storage_media.sql` | Penyimpanan foto produk & showcase Hero publik |
-| RPC `add_product_variant`, `delete_product_variant` | `20261130000001_variant_management_rpcs.sql` | Operasi atomik tambah & hapus varian tunggal |
+| `storage.buckets` (`store-media`) | `20261128000001_storage_media.sql` | Bucket publik penyimpanan foto produk & showcase Hero |
+| Snapshot HPP Transaksi | `20261129000001_transaction_cost_snapshot.sql` | Kolom `cost_price` pada `transaction_items` & snapshot saat checkout |
+| Manajemen Multi-Varian | `20261130000001_variant_management_rpcs.sql` | RPC atomik `add_product_variant` dan `delete_product_variant` |
+| **RBAC, Privilege Lockdown & Diskon Jamaah** | `20261204000001_priority1_security_rbac_pos.sql` | `private.has_role()`, kolom `is_grosir_fixed`, penguncian `cost_price` dari `anon`, trigger anti-eskalasi, RLS & RPC `SECURITY DEFINER` |
+| **Integritas Data, Void & Snapshot Historis** | `20261204000002_priority2_integrity_void_and_snapshots.sql` | Kolom & RPC `void_pos_transaction`, `update_product_with_variant`, snapshot `cost_price` & `category` di `stock_logs`/`transaction_items`, trigger `updated_at`, & perbaikan `cashier_id` |
 
 ---
 
@@ -108,26 +119,29 @@ Operasi kritis dieksekusi di sisi database menggunakan fungsi PL/pgSQL (`SECURIT
 
 ```text
 alfaratha/
-├── docs/                # PRD, PRD_POS & DESIGN_SYSTEM.md
-├── public/images/       # Aset gambar WebP produk bawaan
+├── docs/                # PRD.md, PRD_POS.md & DESIGN_SYSTEM.md
+├── public/
+│   ├── images/          # Aset gambar WebP produk bawaan
+│   ├── manifest.webmanifest, robots.txt, sitemap.xml & favicons
 ├── src/
 │   ├── components/
-│   │   ├── auth/        # ProtectedRoute untuk proteksi rute admin
+│   │   ├── auth/        # ProtectedRoute untuk proteksi rute & RBAC admin
 │   │   ├── cms/         # Modal & editor form Konten Etalase (/admin/cms)
 │   │   ├── layout/      # Navbar, Footer, AdminLayout sidebar
-│   │   ├── pos/         # DashboardCharts, modal produk/varian, hapus, stok, mutasi & struk
-│   │   ├── sections/    # Section Landing Page (Hero, Katalog, Paket, FAQ, dll.)
-│   │   └── ui/          # ConfirmModal, ImagePickerField, RouteErrorBoundary, TablePagination, ToastViewport, FloatingActions
-│   ├── context/         # StoreContext (state, auth, Supabase realtime) & ToastContext (notifikasi kanan atas)
-│   ├── data/            # Fallback defaults (cmsDefaults.ts & data awal)
+│   │   ├── pos/         # DashboardCharts, modal produk/varian, hapus, void, stok, mutasi & struk
+│   │   ├── sections/    # Section Landing Page (Hero, Katalog, ProductDetailModal, Paket, FAQ, dll.)
+│   │   └── ui/          # BrandLogo, ConfirmModal, ImagePickerField, RouteErrorBoundary, TablePagination, ToastViewport, FloatingActions
+│   ├── context/         # StoreContext (state, auth, Supabase realtime) & ToastContext (lazy viewport)
+│   ├── data/            # Fallback defaults bersih (products.ts, packages.ts, testimonials.ts, faqs.ts, cmsDefaults.ts)
+│   ├── hooks/           # useAccessibleModal.ts (focus trap, Escape, pemulihan fokus)
 │   ├── lib/             # Inisialisasi client Supabase (supabase.ts)
-│   ├── pages/           # LandingPage, LoginPage, & pages/admin/* (Dashboard, POS, Inventory, dll.)
+│   ├── pages/           # LandingPage, LoginPage, & pages/admin/* (Dashboard, POS, Inventory, Transactions, CMS, Profile)
 │   ├── services/        # storeApi.ts, cmsApi.ts, storageApi.ts
 │   ├── types/           # Kontrak interface TypeScript terpusat
-│   └── utils/           # financeAnalytics.ts, excelExport.ts, whatsapp.ts
+│   └── utils/           # rbac.ts, pricing.ts, financeAnalytics.ts, excelExport.ts, whatsapp.ts
 └── supabase/
-    ├── migrations/      # 5 file skema DDL, RLS policies, storage bucket, PL/pgSQL RPC & realtime
-    └── seed.sql         # Data awal 26 produk induk & 53 varian SKU
+    ├── migrations/      # 7 file skema DDL, RBAC RLS, storage bucket, PL/pgSQL SECURITY DEFINER RPC & realtime
+    └── seed.sql         # Data awal 26 produk, 53 varian SKU (dengan is_grosir_fixed), paket, testimoni & FAQ
 ```
 
 ---
@@ -143,6 +157,7 @@ Isi `.env` dengan kredensial proyek Supabase Anda:
 ```env
 VITE_SUPABASE_URL=https://your-project-ref.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key_here
+VITE_SITE_URL=https://alfaratha.store
 ```
 
 ### 2. Setup Database Supabase
@@ -152,8 +167,10 @@ Jalankan file SQL berikut secara berurutan di **Supabase SQL Editor** pada proye
 3. `supabase/migrations/20261128000001_storage_media.sql` — bucket publik `store-media` & policy RLS storage.
 4. `supabase/migrations/20261129000001_transaction_cost_snapshot.sql` — kolom snapshot `cost_price` di `transaction_items` & pembaruan `process_pos_checkout`.
 5. `supabase/migrations/20261130000001_variant_management_rpcs.sql` — fungsi RPC atomik `add_product_variant` dan `delete_product_variant`.
-6. `supabase/seed.sql` — mengisi data awal 26 produk dan 53 varian SKU *(bagian teks `site_contents` otomatis fallback per-section ke `src/data/cmsDefaults.ts` jika baris belum ada; paket, testimoni, dan FAQ dapat ditambah langsung melalui `/admin/cms`)*.
-7. Buat akun user di **Authentication → Users** lalu daftarkan UUID-nya ke tabel `public.staff_profiles` agar akun memiliki izin akses staff (`private.is_staff()`).
+6. `supabase/migrations/20261204000001_priority1_security_rbac_pos.sql` — RBAC 3 role (`private.has_role`), `is_grosir_fixed`, penguncian `cost_price`, trigger anti-eskalasi, & RPC `SECURITY DEFINER`.
+7. `supabase/migrations/20261204000002_priority2_integrity_void_and_snapshots.sql` — sistem pembatalan faktur `void_pos_transaction`, `update_product_with_variant`, snapshot `cost_price`/`category` di `stock_logs`, & trigger `updated_at`.
+8. `supabase/seed.sql` — mengisi data awal 26 produk, 53 varian SKU (termasuk `is_grosir_fixed`), paket oleh-oleh, testimoni, dan FAQ *(bagian teks `site_contents` otomatis fallback per-section ke `src/data/cmsDefaults.ts` jika baris belum ada)*.
+9. Buat akun staff di **Authentication → Users** lalu daftarkan UUID serta role-nya (`Supervisor`, `Admin Gudang`, atau `Kasir`) ke tabel `public.staff_profiles`.
 
 ### 3. Script Perintah
 | Perintah | Fungsi |
@@ -162,7 +179,10 @@ Jalankan file SQL berikut secara berurutan di **Supabase SQL Editor** pada proye
 | `npm run build` | Type-check TypeScript (`tsc -b`) dan build produksi ke `dist/` |
 | `npm run preview` | Pratinjau lokal hasil build produksi di port `5173` |
 
-### Akun Demo (Lingkungan Development / Portofolio)
-Pada halaman `/login` tersedia tombol **"Isi Akun Demo"** untuk pengujian cepat:
-- **Email / Username:** `kasir@alfaratha.store` (atau ketik `kasir`)
-- **Password:** `alfaratha2025`
+### Login Pengujian Lokal (Opsional, Khusus Mode Development)
+Tombol pengisian akun demo sudah **dihapus dari build produksi**. Untuk kemudahan pengujian lokal di `npm run dev`, Anda dapat mengaktifkan variabel lingkungan berikut di `.env` (jangan aktifkan di production):
+```env
+VITE_ENABLE_DEMO_LOGIN=true
+VITE_DEMO_EMAIL=staff@alfaratha.store
+VITE_DEMO_PASSWORD=kata-sandi-dev-anda
+```

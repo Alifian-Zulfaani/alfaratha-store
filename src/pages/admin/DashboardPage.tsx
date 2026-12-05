@@ -340,7 +340,7 @@ export const DashboardPage: React.FC = () => {
           <div className="bg-white border border-[#E2E8E5] shadow-[0_4px_20px_-2px_rgba(24,34,30,0.03)]">
             <div className="px-4 py-3 bg-[#F1F5F3] border-b border-[#E2E8E5] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-[#8C6D46]" />
+                <AlertTriangle className="w-4 h-4 text-[#6F5330]" />
                 <h3 className="font-headline text-sm font-semibold text-[#18221E]">
                   Perhatian Stok &amp; Kadaluarsa
                 </h3>
@@ -377,7 +377,7 @@ export const DashboardPage: React.FC = () => {
                         className={`px-2 py-0.5 text-[10.5px] font-mono font-bold shrink-0 ${
                           item.stock <= 0
                             ? 'bg-[#FFF5F5] text-[#BA1A1A]'
-                            : 'bg-[#F5EFE6] text-[#8C6D46]'
+                            : 'bg-[#F5EFE6] text-[#6F5330]'
                         }`}
                       >
                         {item.stock <= 0 ? 'HABIS' : `Sisa ${item.stock}/${item.minStock}`}
@@ -395,7 +395,7 @@ export const DashboardPage: React.FC = () => {
                           {item.productName} ({item.variantLabel})
                         </p>
                         <p className="text-[10.5px] text-[#52605A] flex items-center gap-1">
-                          <CalendarClock className="w-3 h-3 text-[#8C6D46]" />
+                          <CalendarClock className="w-3 h-3 text-[#6F5330]" />
                           Exp: <span className="font-mono">{item.expiredDate}</span>
                         </p>
                       </div>

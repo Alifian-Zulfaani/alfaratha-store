@@ -32,9 +32,9 @@ const TOAST_STYLES: Record<
     Icon: AlertCircle,
   },
   warning: {
-    accentBar: 'border-l-[4px] border-l-[#8C6D46]',
-    iconWrap: 'bg-[#F5EFE6] text-[#8C6D46]',
-    titleText: 'text-[#755935]',
+    accentBar: 'border-l-[4px] border-l-[#6F5330]',
+    iconWrap: 'bg-[#F5EFE6] text-[#6F5330]',
+    titleText: 'text-[#6F5330]',
     Icon: AlertTriangle,
   },
   info: {

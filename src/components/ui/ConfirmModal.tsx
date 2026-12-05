@@ -47,14 +47,14 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
     variant === 'danger'
       ? 'text-[#BA1A1A]'
       : variant === 'warning'
-      ? 'text-[#8C6D46]'
+      ? 'text-[#6F5330]'
       : 'text-[#3A6B5C]';
 
   const confirmButtonClass =
     variant === 'danger'
       ? 'bg-[#BA1A1A] hover:bg-[#93000A] text-white'
       : variant === 'warning'
-      ? 'bg-[#8C6D46] hover:bg-[#755935] text-white'
+      ? 'bg-[#6F5330] hover:bg-[#594225] text-white'
       : 'bg-[#3A6B5C] hover:bg-[#2E5649] text-white';
 
   return (

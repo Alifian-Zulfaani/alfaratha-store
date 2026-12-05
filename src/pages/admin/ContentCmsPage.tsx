@@ -320,7 +320,7 @@ export const ContentCmsPage: React.FC = () => {
                             className={`px-1.5 py-0.5 text-[10px] font-semibold ${
                               isVisibleOnLanding
                                 ? 'bg-[#E6EFEA] text-[#2C5246]'
-                                : 'bg-[#F5EFE6] text-[#8C6D46]'
+                                : 'bg-[#F5EFE6] text-[#6F5330]'
                             }`}
                           >
                             {isVisibleOnLanding ? 'Tampil di Etalase' : pkg.isActive ? 'Cadangan (>3)' : 'Draft'}
@@ -446,7 +446,7 @@ export const ContentCmsPage: React.FC = () => {
                           className={`px-1.5 py-0.5 text-[10px] font-semibold ${
                             isVisibleOnLanding
                               ? 'bg-[#E6EFEA] text-[#2C5246]'
-                              : 'bg-[#F5EFE6] text-[#8C6D46]'
+                              : 'bg-[#F5EFE6] text-[#6F5330]'
                           }`}
                         >
                           {isVisibleOnLanding ? 'Tampil di Etalase' : rev.isPublished ? 'Arsip (>2)' : 'Draft'}
@@ -548,7 +548,7 @@ export const ContentCmsPage: React.FC = () => {
                           className={`px-1.5 py-0.5 text-[10px] font-semibold ${
                             isVisibleOnLanding
                               ? 'bg-[#E6EFEA] text-[#2C5246]'
-                              : 'bg-[#F5EFE6] text-[#8C6D46]'
+                              : 'bg-[#F5EFE6] text-[#6F5330]'
                           }`}
                         >
                           {isVisibleOnLanding ? 'Tampil di Etalase' : faq.isPublished ? 'Arsip (>4)' : 'Draft'}

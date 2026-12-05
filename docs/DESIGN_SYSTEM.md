@@ -13,7 +13,7 @@
 - **Canvas / Background Primary:** `#F8FAF9` (`bg-[#F8FAF9]`) — Cool Off-White bersih dan nyaman di mata.
 - **Surface Kartu / Lowest:** `#FFFFFF` (`bg-white`).
 - **Surface Sekunder / Tint:** `#F1F5F3` (`bg-[#F1F5F3]`) untuk selang-seling section, header tabel, dan panel showcase.
-- **Border Subtle & Variant:** `#E2E8E5` (`border-[#E2E8E5]`) dan `#C3C8C4` untuk garis putus-putus struk.
+- **Border Subtle & Variant:** `#E2E8E5` (`border-[#E2E8E5]`) dan `#C3C8C4` untuk garis putus-putus struk & kontrol segmented.
 - **Text Primary (Deep Charcoal-Forest):** `#18221E` (`text-[#18221E]`).
 - **Text Secondary (Muted Slate-Sage):** `#52605A` (`text-[#52605A]`).
 - **Text Muted / Placeholder:** `#7E8E87` (`text-[#7E8E87]`).
@@ -25,38 +25,44 @@
   - Soft Pill / Highlight Surface: `#E6EFEA` (`bg-[#E6EFEA]`) dengan teks `#2C5246`
   - Soft Mint Highlights (di atas latar gelap): `#B9EEDA`, `#9ED1BF`, dan teks `#DAE5DE`
 - **Brand Tertiary / Soft Sand & Gold Accents:**
-  - Aksen badge/peringatan ringan/star: `#8C6D46`, `#C4841D` (ikon bintang), `#F5EFE6` (surface sand), `#E6C093` (ikon pin pada latar gelap), dan border `#E8DCCF`.
+  - **Teks Peringatan & Badge Sand (WCAG AA `>= 4.5:1`):** **`#6F5330`** (`text-[#6F5330]` atau `bg-[#6F5330]` dengan teks putih) digunakan untuk seluruh teks status stok menipis, label `Grosir Tetap`, peringatan mutasi/kadaluarsa, dan toast warning di atas latar terang (`#FFFFFF`, `#F5EFE6`, `#FBF7F0`).
+  - **Aksen Grafik & Ikon Dekoratif:** `#8C6D46` (garis/slice grafik Recharts HPP & kategori), `#C4841D` (ikon bintang), `#F5EFE6` / `#FBF7F0` (surface sand lembut), `#E6C093` (ikon pin pada latar gelap), dan border `#E8DCCF`.
 - **Dark Sidebar & Footer Surfaces:** `#18221E` (`bg-[#18221E]`) dan `#0F1714` (header logo sidebar admin).
-- **Semantic Alert / Danger / Out-of-Stock:** `#BA1A1A`, teks `#93000A`, dan surface lembut `#FFF5F5`.
+- **Semantic Alert / Danger / Out-of-Stock / Void:** `#BA1A1A` (`hover:bg-[#93000A]`), teks `#93000A` / `#BA1A1A`, dan surface lembut `#FFF5F5`.
 
-## 3. Brand Identity & Favicons
+## 3. Brand Identity, Manifest & Favicons
 
-- **Komponen Logo Reusable:** `BrandLogo` (`src/components/ui/BrandLogo.tsx`) menampilkan aset `public/logo-mark.webp` (diolah dari master `public/logo.png` dengan sudut luar transparan dan interior krem tetap tajam).
+- **Komponen Logo Reusable:** `BrandLogo` (`src/components/ui/BrandLogo.tsx`) menampilkan aset **`public/logo-mark.webp`** (sudut luar transparan dengan interior krem tetap tajam).
   - `surface="light"`: dirender langsung di atas latar terang (`Navbar`, `LoginPage`, `ReceiptModal`).
   - `surface="dark"`: dibungkus kontainer `bg-[#F8FAF9] border border-white/15 p-0.5` agar tepi hijau Rub el Hizb tetap kontras pada latar gelap (`Footer` `#18221E` dan `AdminLayout` sidebar `#0F1714`).
-- **Set Favicon & Metadata (`public/` & `index.html`):** `/favicon.ico`, `/favicon.svg` (`256×256`), `/favicon-32x32.png`, `/favicon-16x16.png`, `/apple-touch-icon.png` (`180×180`), serta `logo-192.png` / `logo-512.png`.
+- **Set Favicon & Metadata (`public/` & `index.html`):** `/favicon.ico`, `/favicon.svg`, `/favicon-32x32.png`, `/favicon-16x16.png`, `/apple-touch-icon.png` (`180×180`), `/logo-192.png`, `/logo-512.png`, serta `/manifest.webmanifest` (`theme_color: #3A6B5C`).
 
 ## 4. Typography
 
 - **Font Families (`index.html` Google Fonts non-blocking + `tailwind.config.js`):**
   - **Headline:** `'Epilogue', sans-serif` (`font-headline`) untuk H1, H2, H3, judul produk, nama brand, dan angka KPI.
   - **Body & UI:** `'Inter', system-ui, -apple-system, sans-serif` (`font-sans`).
-  - **Monospace:** `font-mono` (`tabular` feel) untuk kode SKU, nomor faktur (`TRX-...`), tanggal kadaluarsa, dan nominal mata uang.
+  - **Monospace:** `font-mono` (`tabular` feel) untuk kode SKU, nomor faktur (`INV-YYMMDD-XXXXX`), tanggal kadaluarsa, dan nominal mata uang.
 - **Custom Type Tokens (`tailwind.config.js` & `src/index.css`):**
   - `.text-label-caps`: `Inter`, `0.6875rem` (`11px`), `font-semibold`, `tracking-[0.08em]`, `uppercase`.
   - `.text-label-code`: `Inter`, `0.75rem` (`12px`), `font-medium`, `tracking-[0.02em]`.
   - Scale tambahan: `display`, `headline-lg`, `headline-lg-mobile`, `headline-md`, `headline-sm`.
 
-## 5. Layout, Responsiveness & Performance Patterns
+## 5. Layout, Aksesibilitas, Responsivitas & Performance Patterns
 
-- **Container & Spacing:** `max-w-7xl mx-auto px-4 sm:px-6` pada storefront dengan padding section `py-8 lg:py-12` (atau `py-10 lg:py-16`) agar proporsional tanpa ruang kosong berlebih.
+- **Container & Spacing:** `max-w-7xl mx-auto px-4 sm:px-6` pada storefront dengan padding section rapat `py-8 lg:py-12` (atau `py-6 sm:py-8` pada trust metrics) agar ritme antar section ringkas tanpa ruang kosong berlebih.
 - **Header & Footer Polish:**
-  - Navbar menggunakan `.glass-header` (`rgba(248, 250, 249, 0.88)` + `backdrop-filter: blur(12px)` + `border-bottom: 1px solid #E2E8E5`).
+  - Navbar menggunakan efek kaca buram (`bg-[#F8FAF9]/90 backdrop-blur-md border-b border-[#E2E8E5]`, atau utilitas `.glass-header`) dengan *scroll-spy* link aktif dan penutupan drawer mobile via tombol `Escape` / klik luar.
   - Footer memberi ruang bawah (`pb-20 lg:pb-16`) agar tautan `"Login Staff"` tidak tertutup tombol mengambang `FloatingActions`.
+- **Pola Modal, Toast & Tabel Konsisten:**
+  - Seluruh dialog (`ProductDetailModal`, `ProductFormModal`, `StockAdjustmentModal`, `DeleteInventoryModal`, `VoidTransactionModal`, `ReceiptModal`, `ConfirmModal`, serta modal CMS) menerapkan `useAccessibleModal` (`role="dialog"`, `aria-modal="true"`, focus trap `Tab`/`Shift+Tab`, penutupan `Escape`, dan pemulihan fokus trigger).
+  - Notifikasi global (`ToastViewport`) di-*lazy load* dan mendukung `prefers-reduced-motion` (`useReducedMotion`).
+  - Kontrol pencarian + sort katalog serta paginasi admin (`TablePagination`) melengkapi `id`, `name`, dan `<label htmlFor>` eksplisit.
 - **Responsive Breakpoints (`375px` Mobile, `768px` Tablet, `1440px` Desktop):**
-  - Katalog Produk: swipe carousel horizontal (`snap-x snap-mandatory scrollbar-none`) di mobile dan grid `md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4` di desktop.
-  - Tabel Admin (mis. `Top 5 Produk Margin Tertinggi` di Dashboard & tabel Inventori): memakai `min-w-0` agar aman dari page overflow di `375px`.
-- **Image Sizing & Print Isolation:**
-  - Kartu gambar memakai `object-cover` dengan dimensi tinggi CSS eksplisit dan atribut `width`/`height` HTML (`w-full h-[175px] sm:h-[190px] xl:h-[175px]` di katalog; `w-full h-28 sm:h-32` di POS) untuk meminimalkan CLS.
-  - `.product-item` memakai `content-visibility: auto; contain-intrinsic-size: 280px 450px`.
+  - Katalog Produk: swipe carousel horizontal (`snap-x snap-mandatory scrollbar-none`) di mobile dan grid `md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4` di desktop dengan ketinggian kartu seragam.
+  - Kartu Paket Oleh-Oleh: swipe carousel di bawah `lg` dan grid `lg:grid-cols-3` simetris (`items-stretch`, maks 3 paket aktif).
+  - Tabel Admin (mis. `Top 5 Produk Margin Tertinggi` di Dashboard, `Transaksi`, & `Inventori`): memakai `min-w-0` dan scroll kontainer internal agar bebas page overflow di `375px`.
+- **Image Sizing, Content-Visibility & Print Isolation:**
+  - Kartu gambar memakai `object-cover` dengan dimensi tinggi CSS eksplisit dan atribut `width`/`height` HTML (`w-full h-[175px] sm:h-[190px] xl:h-[175px]` di katalog; `w-full h-28 sm:h-32` di POS) untuk menekan CLS.
+  - `.product-item` memakai `content-visibility: auto; contain-intrinsic-size: 280px 450px` hanya pada `@media (min-width: 768px)` agar carousel mobile tetap menyamakan tinggi seluruh kartu.
   - Cetak struk memakai isolasi `@media print` pada `#receipt-print-root` (`max-width: 82mm`) di `src/index.css`.

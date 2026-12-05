@@ -257,26 +257,28 @@ export const ProductCatalog: React.FC = () => {
                 </div>
 
                 {/* Product Image: Clickable to open full detail modal */}
-                <button
-                  type="button"
-                  onClick={() => setDetailProductId(product.id)}
-                  aria-label={`Lihat detail lengkap ${product.name}`}
-                  className="relative w-full h-[175px] sm:h-[190px] xl:h-[175px] bg-[#F1F5F3] overflow-hidden border-b border-[#E2E8E5] shrink-0 text-left cursor-pointer block focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3A6B5C]"
-                >
-                  <img
-                    src={product.imageUrl}
-                    alt={product.name}
-                    width={280}
-                    height={175}
-                    className="w-full h-[175px] sm:h-[190px] xl:h-[175px] object-cover transition-transform duration-300 group-hover:scale-105"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <div className="absolute bottom-1.5 left-1.5 bg-[#18221E]/90 text-white px-2 py-0.5 text-label-code flex items-center gap-1 text-[10px]">
+                <div className="relative w-full h-[175px] sm:h-[190px] xl:h-[175px] bg-[#F1F5F3] overflow-hidden border-b border-[#E2E8E5] shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setDetailProductId(product.id)}
+                    aria-label={`Lihat detail lengkap ${product.name}`}
+                    className="w-full h-full block text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3A6B5C]"
+                  >
+                    <img
+                      src={product.imageUrl}
+                      alt={product.name}
+                      width={280}
+                      height={175}
+                      className="w-full h-[175px] sm:h-[190px] xl:h-[175px] object-cover transition-transform duration-300 group-hover:scale-105"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </button>
+                  <div className="pointer-events-none absolute bottom-1.5 left-1.5 bg-[#18221E]/90 text-white px-2 py-0.5 text-label-code flex items-center gap-1 text-[10px]">
                     <MapPin className="w-3 h-3 text-[#E6C093]" />
                     <span className="truncate max-w-[150px]">{product.origin}</span>
                   </div>
-                </button>
+                </div>
 
                 {/* Product Body: Uniform Spacing and Exact Alignment across cards */}
                 <div className="p-3 sm:p-3.5 flex flex-col flex-grow justify-between">

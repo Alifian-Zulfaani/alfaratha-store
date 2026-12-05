@@ -128,7 +128,7 @@ export const HeroSection: React.FC = () => {
                     liveShowcaseStatus.tone === 'out'
                       ? 'bg-[#FFF5F5] border-[#BA1A1A]/30 text-[#93000A] font-semibold'
                       : liveShowcaseStatus.tone === 'low'
-                      ? 'bg-[#F5EFE6] border-[#E8DCCF] text-[#8C6D46] font-semibold'
+                      ? 'bg-[#F5EFE6] border-[#E8DCCF] text-[#6F5330] font-semibold'
                       : 'bg-white border-[#E2E8E5] text-[#52605A]'
                   }`}
                 >

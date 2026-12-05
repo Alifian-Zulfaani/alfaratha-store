@@ -202,7 +202,7 @@ export const PackageBundles: React.FC = () => {
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`Pesan ${pkg.name} via WhatsApp`}
+                  aria-label={`Pesan ${pkg.name} via WA di WhatsApp`}
                   className={`w-full inline-flex items-center justify-center gap-2 py-2.5 text-label-caps tracking-wider transition-colors min-h-[40px] text-xs mt-auto ${
                     isFeatured
                       ? 'bg-[#18221E] hover:bg-[#3A6B5C] text-white'

@@ -89,7 +89,7 @@ const TYPE_TABS: { key: 'all' | StockAdjustmentType; label: string }[] = [
   { key: 'penjualan', label: 'Penjualan POS' },
   { key: 'restock', label: 'Restock Masuk' },
   { key: 'rusak', label: 'Stok Rusak' },
-  { key: 'retur', label: 'Retur Barang' },
+  { key: 'retur', label: 'Retur / Void' },
   { key: 'koreksi', label: 'Koreksi Opname' },
 ];
 
@@ -260,13 +260,13 @@ export const StockMutationsView: React.FC<StockMutationsViewProps> = ({
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
               Total Unit Keluar
             </span>
-            <div className="w-8 h-8 bg-[#F5EFE6] flex items-center justify-center text-[#8C6D46]">
+            <div className="w-8 h-8 bg-[#F5EFE6] flex items-center justify-center text-[#6F5330]">
               <ArrowDownRight className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-4">
             <div className="flex items-baseline gap-2">
-              <span className="font-headline text-2xl font-bold text-[#8C6D46]">
+              <span className="font-headline text-2xl font-bold text-[#6F5330]">
                 -{kpis.unitsOut.toLocaleString('id-ID')}
               </span>
               <span className="text-xs text-[#52605A] font-medium">
@@ -440,13 +440,13 @@ export const StockMutationsView: React.FC<StockMutationsViewProps> = ({
                     ? 'bg-[#FFF5F5] text-[#93000A] border border-[#BA1A1A]/20'
                     : isPositive
                     ? 'bg-[#E6EFEA] text-[#2C5246]'
-                    : 'bg-[#F5EFE6] text-[#8C6D46]';
+                    : 'bg-[#F5EFE6] text-[#6F5330]';
 
                   const deltaColorClass = isDamaged
                     ? 'text-[#BA1A1A]'
                     : isPositive
                     ? 'text-[#3A6B5C]'
-                    : 'text-[#8C6D46]';
+                    : 'text-[#6F5330]';
 
                   return (
                     <tr key={log.id} className="hover:bg-[#F8FAF9] transition-colors">

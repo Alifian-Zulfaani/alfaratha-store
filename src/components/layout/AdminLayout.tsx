@@ -190,7 +190,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                 </span>
 
                 {!collapsed && item.badge !== undefined && (
-                  <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#F5EFE6] text-[#8C6D46]">
+                  <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#F5EFE6] text-[#6F5330]">
                     {item.badge}
                   </span>
                 )}

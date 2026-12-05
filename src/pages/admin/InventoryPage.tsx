@@ -434,7 +434,7 @@ export const InventoryPage: React.FC = () => {
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
               Peringatan Stok Menipis
             </span>
-            <span className="px-2 py-0.5 bg-[#F5EFE6] text-[#8C6D46] text-[10px] font-semibold uppercase">
+            <span className="px-2 py-0.5 bg-[#F5EFE6] text-[#6F5330] text-[10px] font-semibold uppercase">
               Perlu Restock
             </span>
           </div>
@@ -634,7 +634,7 @@ export const InventoryPage: React.FC = () => {
                           }
                           if (daysLeft !== null && daysLeft <= 90) {
                             return (
-                              <span className="text-[#8C6D46] font-semibold">
+                              <span className="text-[#6F5330] font-semibold">
                                 {variant.expiredDate}
                                 <span className="block text-[9.5px] font-sans">
                                   {daysLeft} hr lagi
@@ -655,7 +655,7 @@ export const InventoryPage: React.FC = () => {
                       <td className="py-3 px-2 text-right font-mono font-semibold text-[#18221E] whitespace-nowrap">
                         <span>{formatIDR(variant.price)}</span>
                         {variant.isGrosirFixed && (
-                          <span className="block text-[9.5px] font-sans font-semibold text-[#8C6D46] uppercase">
+                          <span className="block text-[9.5px] font-sans font-semibold text-[#6F5330] uppercase">
                             Grosir Tetap
                           </span>
                         )}
@@ -670,7 +670,7 @@ export const InventoryPage: React.FC = () => {
                                 isOut
                                   ? 'text-[#BA1A1A]'
                                   : isLow
-                                  ? 'text-[#8C6D46]'
+                                  ? 'text-[#6F5330]'
                                   : 'text-[#3A6B5C]'
                               }`}
                             >

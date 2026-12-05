@@ -219,7 +219,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({ targ
                   projectedStock < 0
                     ? 'text-[#BA1A1A]'
                     : projectedStock <= variant.minStock
-                    ? 'text-[#8C6D46]'
+                    ? 'text-[#6F5330]'
                     : 'text-[#3A6B5C]'
                 }`}
               >

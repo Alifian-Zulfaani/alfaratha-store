@@ -199,7 +199,7 @@ export const TransactionsPage: React.FC = () => {
         <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.03)]">
           <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
             <span>Total Faktur</span>
-            <ReceiptText className="w-4 h-4 text-[#8C6D46]" />
+            <ReceiptText className="w-4 h-4 text-[#6F5330]" />
           </div>
           <p className="font-headline text-2xl font-bold text-[#18221E] mt-3">
             {stats.activeCount} Faktur
@@ -325,7 +325,7 @@ export const TransactionsPage: React.FC = () => {
                             </span>
                           )}
                         </div>
-                        <span className="block text-[10px] font-sans uppercase text-[#8C6D46]">
+                        <span className="block text-[10px] font-sans uppercase text-[#6F5330]">
                           {trx.pricingMode === 'jamaah' ? 'Paket Jamaah' : 'Eceran'}
                         </span>
                       </td>

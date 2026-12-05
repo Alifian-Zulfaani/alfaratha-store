@@ -832,7 +832,7 @@ export const PosTerminalPage: React.FC = () => {
                       </div>
 
                       <div className="flex items-center justify-between gap-1.5">
-                        <p className="min-w-0 truncate text-[10px] font-mono font-semibold uppercase tracking-wider text-[#8C6D46]">
+                        <p className="min-w-0 truncate text-[10px] font-mono font-semibold uppercase tracking-wider text-[#6F5330]">
                           {item.sku}
                         </p>
                         {item.isGrosirFixed && (
@@ -853,7 +853,7 @@ export const PosTerminalPage: React.FC = () => {
                             isOutOfStock
                               ? 'text-[#BA1A1A]'
                               : isLowStock
-                              ? 'text-[#8C6D46]'
+                              ? 'text-[#6F5330]'
                               : 'text-[#3A6B5C]'
                           }`}
                         >
@@ -1041,7 +1041,7 @@ export const PosTerminalPage: React.FC = () => {
                           {item.variantLabel} • {formatIDR(item.unitPrice)} (Sisa: {item.maxStock})
                         </span>
                         {item.isGrosirFixed && (
-                          <span className="px-1.5 py-0.5 bg-[#F5EFE6] text-[#8C6D46] text-[9.5px] font-semibold uppercase">
+                          <span className="px-1.5 py-0.5 bg-[#F5EFE6] text-[#6F5330] text-[9.5px] font-semibold uppercase">
                             Tarif Grosir Tetap
                           </span>
                         )}

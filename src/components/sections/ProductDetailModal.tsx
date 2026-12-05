@@ -116,7 +116,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     isOutOfStock
                       ? 'text-[#BA1A1A]'
                       : isLowStock
-                      ? 'text-[#8C6D46]'
+                      ? 'text-[#6F5330]'
                       : 'text-[#3A6B5C]'
                   }`}
                 >
@@ -213,7 +213,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                             className={`text-[9px] font-semibold uppercase px-1.5 py-0.5 shrink-0 ${
                               isSelected
                                 ? 'bg-white/15 text-white'
-                                : 'bg-[#F5EFE6] text-[#8C6D46]'
+                                : 'bg-[#F5EFE6] text-[#6F5330]'
                             }`}
                           >
                             Grosir
