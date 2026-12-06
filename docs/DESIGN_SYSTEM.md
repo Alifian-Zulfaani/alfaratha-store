@@ -32,7 +32,7 @@
 
 ## 3. Brand Identity, Manifest & Favicons
 
-- **Komponen Logo Reusable:** `BrandLogo` (`src/components/ui/BrandLogo.tsx`) menampilkan aset **`public/logo-mark.webp`** (sudut luar transparan dengan interior krem tetap tajam).
+- **Komponen Logo Reusable:** `BrandLogo` (`src/components/ui/BrandLogo.tsx`) menampilkan aset **`public/logo-mark.webp`** (`96×96` WebP bertransparansi dengan interior krem tetap tajam untuk dukungan 2× Retina hingga slot `48×48`).
   - `surface="light"`: dirender langsung di atas latar terang (`Navbar`, `LoginPage`, `ReceiptModal`).
   - `surface="dark"`: dibungkus kontainer `bg-[#F8FAF9] border border-white/15 p-0.5` agar tepi hijau Rub el Hizb tetap kontras pada latar gelap (`Footer` `#18221E` dan `AdminLayout` sidebar `#0F1714`).
 - **Set Favicon & Metadata (`public/` & `index.html`):** `/favicon.ico`, `/favicon.svg`, `/favicon-32x32.png`, `/favicon-16x16.png`, `/apple-touch-icon.png` (`180×180`), `/logo-192.png`, `/logo-512.png`, serta `/manifest.webmanifest` (`theme_color: #3A6B5C`).
@@ -62,7 +62,7 @@
   - Katalog Produk: swipe carousel horizontal (`snap-x snap-mandatory scrollbar-none`) di mobile dan grid `md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4` di desktop dengan ketinggian kartu seragam.
   - Kartu Paket Oleh-Oleh: swipe carousel di bawah `lg` dan grid `lg:grid-cols-3` simetris (`items-stretch`, maks 3 paket aktif).
   - Tabel Admin (mis. `Top 5 Produk Margin Tertinggi` di Dashboard, `Transaksi`, & `Inventori`): memakai `min-w-0` dan scroll kontainer internal agar bebas page overflow di `375px`.
-- **Image Sizing, Content-Visibility & Print Isolation:**
-  - Kartu gambar memakai `object-cover` dengan dimensi tinggi CSS eksplisit dan atribut `width`/`height` HTML (`w-full h-[175px] sm:h-[190px] xl:h-[175px]` di katalog; `w-full h-28 sm:h-32` di POS) untuk menekan CLS.
-  - `.product-item` memakai `content-visibility: auto; contain-intrinsic-size: 280px 450px` hanya pada `@media (min-width: 768px)` agar carousel mobile tetap menyamakan tinggi seluruh kartu.
+- **Image Sizing, Progressive Render & Print Isolation:**
+  - Kartu gambar memakai `object-cover` dengan dimensi tinggi CSS eksplisit dan atribut `width`/`height` HTML (`w-full h-[175px] sm:h-[190px] xl:h-[175px]` di katalog; `w-full h-28 sm:h-32` di POS) untuk menekan CLS. Gambar Hero (`/images/ajwa.webp`) menggunakan `loading="eager"`, `fetchPriority="high"`, serta `<link rel="preload" as="image" ... fetchpriority="high">` di `index.html`.
+  - Katalog produk membatasi tampilan awal default ke `12` kartu (kelipatan bersih 2/3/4 kolom + tombol *Tampilkan Semua*) dan menunda mount `ProductCatalog` satu frame pasca-paint Hero (`requestAnimationFrame`) sehingga seluruh kartu ter-render penuh di screenshot maupun accessibility tree tanpa menunda Hero LCP.
   - Cetak struk memakai isolasi `@media print` pada `#receipt-print-root` (`max-width: 82mm`) di `src/index.css`.

@@ -59,9 +59,9 @@ export const FloatingActions: React.FC = () => {
 
       {/* WhatsApp Action Row (Aligned to right edge so WhatsApp button aligns vertically with Scroll to Top) */}
       <div className="flex items-center gap-2.5">
-        {/* Desktop Tooltip Pill (Extends to the left) */}
-        {showTooltip && (
-          <div className="hidden lg:flex items-center gap-2 bg-white px-3.5 py-1.5 rounded-full border border-[#E2E8E5] text-xs font-medium text-[#18221E] shadow-md">
+        {/* Desktop Tooltip Pill (Shown on xl+ after scroll so above-the-fold filter pills are never overlapped) */}
+        {showTooltip && showScrollTop && (
+          <div className="hidden xl:flex items-center gap-2 bg-white px-3.5 py-1.5 rounded-full border border-[#E2E8E5] text-xs font-medium text-[#18221E] shadow-md">
             <span className="w-2 h-2 rounded-full bg-[#25D366]" />
             <span>{general.floatingTooltip}</span>
             <button

@@ -43,11 +43,11 @@ export const PackageBundles: React.FC = () => {
           </p>
 
           {/* Segmented Pricing Switch */}
-          <div className="inline-grid grid-cols-2 sm:inline-flex items-center bg-[#E2E8E5] p-1 border border-[#C3C8C4] w-full max-w-md mx-auto">
+          <div className="inline-grid grid-cols-2 sm:inline-flex items-stretch bg-[#E2E8E5] p-1 border border-[#C3C8C4] w-fit max-w-full mx-auto">
             <button
               type="button"
               onClick={() => setIsBulk(true)}
-              className={`px-3 sm:px-4 py-2 text-label-caps uppercase tracking-wider transition-colors cursor-pointer text-center min-h-[36px] ${
+              className={`px-3 sm:px-5 py-2 text-label-caps uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center whitespace-nowrap min-h-[36px] ${
                 isBulk
                   ? 'bg-[#18221E] text-white font-semibold'
                   : 'text-[#52605A] hover:text-[#18221E]'
@@ -55,7 +55,7 @@ export const PackageBundles: React.FC = () => {
             >
               <span className="hidden sm:inline">
                 Paket Jamaah (Min. {minBulkUnits} Dus
-                {maxSavingsPct > 0 ? ` — Hemat s.d. ${maxSavingsPct}%` : ''})
+                {maxSavingsPct > 0 ? ` • -${maxSavingsPct}%` : ''})
               </span>
               <span className="sm:hidden">
                 Paket Jamaah{maxSavingsPct > 0 ? ` (-${maxSavingsPct}%)` : ''}
@@ -64,7 +64,7 @@ export const PackageBundles: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsBulk(false)}
-              className={`px-3 sm:px-4 py-2 text-label-caps uppercase tracking-wider transition-colors cursor-pointer text-center min-h-[36px] ${
+              className={`px-3 sm:px-4 py-2 text-label-caps uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center whitespace-nowrap min-h-[36px] ${
                 !isBulk
                   ? 'bg-[#18221E] text-white font-semibold'
                   : 'text-[#52605A] hover:text-[#18221E]'

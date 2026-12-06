@@ -1,5 +1,14 @@
 import { supabase } from '../lib/supabase';
-import { DEFAULT_SITE_CONTENT } from '../data/cmsDefaults';
+import {
+  buildSiteContentBundle,
+  DbFaqRow,
+  DbPackageBundleRow,
+  DbSiteContentRow,
+  DbTestimonialRow,
+  mapFaqRow,
+  mapPackageBundleRow,
+  mapTestimonialRow,
+} from '../utils/cmsMappers';
 import {
   CmsFaqItem,
   CmsPackageBundle,
@@ -7,49 +16,6 @@ import {
   SiteContentBundle,
   SiteSectionKey,
 } from '../types';
-
-interface DbPackageBundleRow {
-  id: string;
-  name: string;
-  subtitle: string;
-  box_description: string;
-  single_price: number;
-  bulk_price: number;
-  min_bulk_units: number;
-  is_popular: boolean;
-  items: string[] | null;
-  bonuses: string[] | null;
-  target_audience: string;
-  is_active: boolean;
-  sort_order: number;
-}
-
-interface DbTestimonialRow {
-  id: string;
-  author: string;
-  role: string;
-  city: string;
-  rating: number;
-  content: string;
-  purchased_product: string;
-  initials: string;
-  is_published: boolean;
-  sort_order: number;
-}
-
-interface DbFaqRow {
-  id: string;
-  question: string;
-  answer: string;
-  badge: string | null;
-  is_published: boolean;
-  sort_order: number;
-}
-
-interface DbSiteContentRow {
-  id: string;
-  content: Record<string, unknown>;
-}
 
 function makeSlugId(prefix: string, label: string): string {
   const clean = label
@@ -76,21 +42,7 @@ export async function fetchPackageBundlesFromDb(): Promise<CmsPackageBundle[]> {
 
   if (error) throw new Error(error.message);
 
-  return ((data || []) as DbPackageBundleRow[]).map((row) => ({
-    id: row.id,
-    name: row.name,
-    subtitle: row.subtitle,
-    boxDescription: row.box_description,
-    singlePrice: row.single_price,
-    bulkPrice: row.bulk_price,
-    minBulkUnits: row.min_bulk_units,
-    isPopular: row.is_popular,
-    items: row.items ?? [],
-    bonuses: row.bonuses ?? [],
-    targetAudience: row.target_audience,
-    isActive: row.is_active,
-    sortOrder: row.sort_order,
-  }));
+  return ((data || []) as DbPackageBundleRow[]).map(mapPackageBundleRow);
 }
 
 export async function savePackageBundleInDb(
@@ -145,18 +97,7 @@ export async function fetchTestimonialsFromDb(): Promise<CmsTestimonial[]> {
 
   if (error) throw new Error(error.message);
 
-  return ((data || []) as DbTestimonialRow[]).map((row) => ({
-    id: row.id,
-    author: row.author,
-    role: row.role,
-    city: row.city,
-    rating: row.rating,
-    content: row.content,
-    purchasedProduct: row.purchased_product,
-    initials: row.initials,
-    isPublished: row.is_published,
-    sortOrder: row.sort_order,
-  }));
+  return ((data || []) as DbTestimonialRow[]).map(mapTestimonialRow);
 }
 
 export async function saveTestimonialInDb(
@@ -198,14 +139,7 @@ export async function fetchFaqsFromDb(): Promise<CmsFaqItem[]> {
 
   if (error) throw new Error(error.message);
 
-  return ((data || []) as DbFaqRow[]).map((row) => ({
-    id: row.id,
-    question: row.question,
-    answer: row.answer,
-    badge: row.badge ?? undefined,
-    isPublished: row.is_published,
-    sortOrder: row.sort_order,
-  }));
+  return ((data || []) as DbFaqRow[]).map(mapFaqRow);
 }
 
 export async function saveFaqInDb(
@@ -239,29 +173,7 @@ export async function fetchSiteContentFromDb(): Promise<SiteContentBundle> {
 
   if (error) throw new Error(error.message);
 
-  const byKey = new Map<string, Record<string, unknown>>();
-  for (const row of (data || []) as DbSiteContentRow[]) {
-    byKey.set(row.id, row.content || {});
-  }
-
-  const mergeSection = <K extends SiteSectionKey>(key: K): SiteContentBundle[K] => {
-    const raw = byKey.get(key);
-    if (!raw) return DEFAULT_SITE_CONTENT[key];
-    return {
-      ...DEFAULT_SITE_CONTENT[key],
-      ...raw,
-    } as SiteContentBundle[K];
-  };
-
-  return {
-    general: mergeSection('general'),
-    hero: mergeSection('hero'),
-    trustMetrics: mergeSection('trustMetrics'),
-    bentoAdvantages: mergeSection('bentoAdvantages'),
-    orderSteps: mergeSection('orderSteps'),
-    finalCta: mergeSection('finalCta'),
-    catalogHeaders: mergeSection('catalogHeaders'),
-  };
+  return buildSiteContentBundle((data || []) as DbSiteContentRow[]);
 }
 
 export async function saveSiteSectionInDb<K extends SiteSectionKey>(

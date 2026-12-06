@@ -22,7 +22,7 @@
 
 ## 3. Arsitektur Halaman & Urutan Section (`src/pages/LandingPage.tsx`)
 
-Untuk menjaga performa initial load tetap ringan, bagian di bawah *fold* (`PackageBundles`, `BentoAdvantages`, `OrderSteps`, `Testimonials`, `FAQSection`, `FinalCTA`, `Footer`, `FloatingActions`) dimuat secara *lazy* saat pengguna berinteraksi (scroll/sentuh/gerak mouse/keyboard), saat halaman diakses dengan `#hash` di URL atau klik menu anchor navbar (`alfaratha:scroll-to-anchor`), atau fallback setelah 6 detik. Notifikasi toast (`ToastViewport` dengan `framer-motion`) juga dimuat *lazy* hanya ketika notifikasi dipicu.
+Untuk menjaga performa initial load tetap ringan dan memastikan Hero LCP langsung ter-render pada Frame 1 (`<link rel="preload" as="image" href="/images/ajwa.webp" fetchpriority="high" />`), `ProductCatalog` di-mount pasca-paint Frame 1 (`requestAnimationFrame`, langsung aktif bila URL memiliki `#hash`), sedangkan bagian di bawah *fold* (`PackageBundles`, `BentoAdvantages`, `OrderSteps`, `Testimonials`, `FAQSection`, `FinalCTA`, `Footer`, `FloatingActions`) dimuat secara *lazy* saat pengguna menggulir/menyentuh layar (`scroll`, `touchstart`, `keydown`), mengakses `#hash` / klik menu anchor navbar, atau fallback 10 detik. Selain itu, halaman publik menggunakan `publicApi.ts` (REST `fetch` ringan) tanpa memuat SDK penuh `@supabase/supabase-js` ke bundle awal, dan notifikasi toast (`ToastViewport`) serta `ProductDetailModal` di-*lazy-load* saat dibutuhkan.
 
 ### 1. Sticky Glassmorphic Navbar (`src/components/layout/Navbar.tsx`)
 - **Kiri:** Logo emblem `BrandLogo` (`logo-mark.webp`) & wordmark **Alfaratha Store**.
@@ -52,7 +52,7 @@ Untuk menjaga performa initial load tetap ringan, bagian di bawah *fold* (`Packa
   - Search bar instan (nama produk, asal, deskripsi, atau label kemasan) dengan tombol clear, penghitung hasil, dan dropdown urutkan (`Urutan Pilihan Toko`, `Harga Termurah`, `Harga Termahal`, `Rating Tertinggi`).
   - *Empty state* informatif dilengkapi tombol reset filter `"Tampilkan Semua Produk"` saat pencarian tidak memiliki kecocokan.
   - Banner pemberitahuan non-blokir jika aplikasi menggunakan katalog fallback karena sinkronisasi DB gagal.
-- **Layout Kartu:** Swipe carousel di mobile (`h-[175px]`/`sm:h-[190px]`) dan grid hingga `4` kolom (`xl:grid-cols-4`) di desktop dengan penyelarasan tinggi sejajar.
+- **Layout & Kapasitas Awal Ringan:** Swipe carousel di mobile (`h-[175px]`/`sm:h-[190px]`) dan grid hingga `4` kolom (`xl:grid-cols-4`) di desktop. Pada tampilan default (*Semua Produk*, tanpa pencarian/pengurutan), etalase menampilkan `12` produk pilihan teratas terlebih dahulu disertai tombol *"Tampilkan Semua X Produk"* agar DOM awal tetap ringan, sementara filter kategori/pencarian/pengurutan langsung menampilkan seluruh kecocokan.
 - **Isi Kartu Produk & Modal Detail (`ProductDetailModal.tsx`):**
   - Header kartu: `badgeText` produk dari DB (fallback `"PILIHAN TOKO"`) + badge stok real-time (`Stok Tersedia`, `Sisa X Unit` dengan kontras `#6F5330` di `#F5EFE6`, atau `Stok Habis`).
   - Tombol gambar (`<button>` membungkus `<img>` sementara pin asal `{product.origin}` berada di luar button sebagai overlay non-interaktif) + tombol **"Detail"** + judul produk semuanya membuka **`ProductDetailModal`** yang mendukung focus trap & tombol `Escape` (`useAccessibleModal`).

@@ -1,12 +1,17 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { MapPin, Star, Layers, Download, ChevronRight, Search, X, ArrowUpDown, Eye } from 'lucide-react';
 import { WhatsAppIcon } from '../ui/WhatsAppIcon';
 import { useStore } from '../../context/StoreContext';
 import { ProductCategory, NormalizedProduct } from '../../types';
 import { generateWhatsAppUrl, formatIDR } from '../../utils/whatsapp';
-import { ProductDetailModal } from './ProductDetailModal';
+
+const ProductDetailModal = lazy(() =>
+  import('./ProductDetailModal').then((m) => ({ default: m.ProductDetailModal }))
+);
 
 type CatalogSortOption = 'default' | 'price-asc' | 'price-desc' | 'rating-desc';
+
+const INITIAL_VISIBLE_PRODUCTS = 12;
 
 export const ProductCatalog: React.FC = () => {
   const { products, siteContent, isUsingFallbackCatalog } = useStore();
@@ -14,6 +19,7 @@ export const ProductCatalog: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState<ProductCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<CatalogSortOption>('default');
+  const [showAllProducts, setShowAllProducts] = useState(false);
   const [selectedVariants, setSelectedVariants] = useState<Record<string, number>>({});
   const [detailProductId, setDetailProductId] = useState<string | null>(null);
 
@@ -62,6 +68,17 @@ export const ProductCatalog: React.FC = () => {
     });
   }, [retailProducts, activeCategory, searchQuery, sortBy, selectedVariants]);
 
+  const isDefaultBrowseView =
+    activeCategory === 'all' && searchQuery.trim() === '' && sortBy === 'default';
+
+  const displayedProducts = useMemo(() => {
+    if (!isDefaultBrowseView || showAllProducts) return filteredProducts;
+    return filteredProducts.slice(0, INITIAL_VISIBLE_PRODUCTS);
+  }, [filteredProducts, isDefaultBrowseView, showAllProducts]);
+
+  const hasHiddenProducts =
+    isDefaultBrowseView && !showAllProducts && filteredProducts.length > INITIAL_VISIBLE_PRODUCTS;
+
   const detailProduct = useMemo(
     () =>
       detailProductId
@@ -81,6 +98,7 @@ export const ProductCatalog: React.FC = () => {
     setActiveCategory('all');
     setSearchQuery('');
     setSortBy('default');
+    setShowAllProducts(false);
   };
 
   return (
@@ -164,7 +182,7 @@ export const ProductCatalog: React.FC = () => {
 
           <div className="flex items-center justify-between sm:justify-end gap-2">
             <span className="text-[11px] text-[#52605A] hidden md:inline">
-              Menampilkan {filteredProducts.length} dari {retailProducts.length} produk
+              Menampilkan {displayedProducts.length} dari {filteredProducts.length} produk
             </span>
             <label htmlFor="catalog-sort-select" className="sr-only">
               Urutkan katalog produk
@@ -216,7 +234,7 @@ export const ProductCatalog: React.FC = () => {
           </div>
         ) : (
         <div className="flex md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4 lg:gap-5 overflow-x-auto snap-x snap-mandatory scrollbar-none pb-5 -mx-4 px-4 sm:mx-0 sm:px-0 items-stretch">
-          {filteredProducts.map((product) => {
+          {displayedProducts.map((product) => {
             const activeVariant = getActiveVariant(product);
             const isOutOfStock = activeVariant.stock <= 0 || !activeVariant.inStock;
             const isLowStock =
@@ -274,9 +292,11 @@ export const ProductCatalog: React.FC = () => {
                       decoding="async"
                     />
                   </button>
-                  <div className="pointer-events-none absolute bottom-1.5 left-1.5 bg-[#18221E]/90 text-white px-2 py-0.5 text-label-code flex items-center gap-1 text-[10px]">
-                    <MapPin className="w-3 h-3 text-[#E6C093]" />
-                    <span className="truncate max-w-[150px]">{product.origin}</span>
+                  <div className="pointer-events-none absolute bottom-1.5 left-1.5 right-1.5 flex">
+                    <div className="bg-[#18221E]/90 text-white px-2 py-0.5 text-label-code flex items-center gap-1 text-[10px] max-w-full">
+                      <MapPin className="w-3 h-3 text-[#E6C093] shrink-0" />
+                      <span className="truncate">{product.origin}</span>
+                    </div>
                   </div>
                 </div>
 
@@ -403,6 +423,19 @@ export const ProductCatalog: React.FC = () => {
         </div>
         )}
 
+        {hasHiddenProducts && (
+          <div className="mt-1 mb-5 flex justify-center">
+            <button
+              type="button"
+              onClick={() => setShowAllProducts(true)}
+              className="px-5 py-2.5 bg-white hover:bg-[#18221E] text-[#18221E] hover:text-white border border-[#18221E] text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer min-h-[38px]"
+            >
+              Tampilkan Semua {filteredProducts.length} Produk (+
+              {filteredProducts.length - displayedProducts.length} Lainnya)
+            </button>
+          </div>
+        )}
+
         {/* Wholesale Strip */}
         <div className="mt-5 sm:mt-6 bg-[#F1F5F3] border border-[#E2E8E5] p-3.5 sm:p-5 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-center gap-3">
@@ -435,17 +468,19 @@ export const ProductCatalog: React.FC = () => {
         </div>
       </div>
 
-      <ProductDetailModal
-        product={detailProduct}
-        selectedVariantIndex={
-          detailProduct
-            ? selectedVariants[detailProduct.id] ?? detailProduct.defaultVariantIndex ?? 0
-            : 0
-        }
-        whatsappNumber={general.whatsappNumber}
-        onSelectVariant={handleSelectVariant}
-        onClose={() => setDetailProductId(null)}
-      />
+      {detailProduct && (
+        <Suspense fallback={null}>
+          <ProductDetailModal
+            product={detailProduct}
+            selectedVariantIndex={
+              selectedVariants[detailProduct.id] ?? detailProduct.defaultVariantIndex ?? 0
+            }
+            whatsappNumber={general.whatsappNumber}
+            onSelectVariant={handleSelectVariant}
+            onClose={() => setDetailProductId(null)}
+          />
+        </Suspense>
+      )}
     </section>
   );
 };

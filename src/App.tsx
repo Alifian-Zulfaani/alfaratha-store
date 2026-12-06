@@ -41,7 +41,10 @@ const RouteFallback: React.FC = () => (
 );
 
 const AdminHomeRedirect: React.FC = () => {
-  const { currentUser, isAuthLoading } = useStore();
+  const { currentUser, isAuthLoading, ensureAuthSession } = useStore();
+  useEffect(() => {
+    void ensureAuthSession();
+  }, [ensureAuthSession]);
   if (isAuthLoading) {
     return <RouteFallback />;
   }

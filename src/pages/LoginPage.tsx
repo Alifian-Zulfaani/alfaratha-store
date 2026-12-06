@@ -18,10 +18,14 @@ const SHOW_DEV_QUICK_FILL =
   Boolean(DEV_DEMO_EMAIL && DEV_DEMO_PASSWORD);
 
 export const LoginPage: React.FC = () => {
-  const { login, currentUser, isAuthLoading } = useStore();
+  const { login, currentUser, isAuthLoading, ensureAuthSession } = useStore();
   const { toast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
+
+  useEffect(() => {
+    void ensureAuthSession();
+  }, [ensureAuthSession]);
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');

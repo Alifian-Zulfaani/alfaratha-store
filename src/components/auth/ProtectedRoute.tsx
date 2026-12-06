@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useStore } from '../../context/StoreContext';
 import { StaffRole } from '../../types';
@@ -13,8 +13,12 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   children,
   allowedRoles,
 }) => {
-  const { currentUser, isAuthLoading } = useStore();
+  const { currentUser, isAuthLoading, ensureAuthSession } = useStore();
   const location = useLocation();
+
+  useEffect(() => {
+    void ensureAuthSession();
+  }, [ensureAuthSession]);
 
   if (isAuthLoading) {
     return (

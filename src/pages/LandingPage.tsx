@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, Suspense, lazy, startTransition } from 'react';
 import { Navbar } from '../components/layout/Navbar';
 import { HeroSection } from '../components/sections/HeroSection';
 import { TrustMetrics } from '../components/sections/TrustMetrics';
@@ -32,6 +32,10 @@ const FloatingActions = lazy(() =>
 );
 
 export const LandingPage: React.FC = () => {
+  const [catalogReady, setCatalogReady] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    return Boolean(window.location.hash && window.location.hash !== '#');
+  });
   const [renderBelowFold, setRenderBelowFold] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return Boolean(window.location.hash && window.location.hash !== '#');
@@ -44,12 +48,31 @@ export const LandingPage: React.FC = () => {
   });
 
   useEffect(() => {
+    if (catalogReady) return;
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        startTransition(() => {
+          setCatalogReady(true);
+        });
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [catalogReady]);
+
+  useEffect(() => {
     const handleUserInteraction = () => {
+      setCatalogReady(true);
       setRenderBelowFold(true);
     };
 
     const handleHashChange = () => {
       if (window.location.hash && window.location.hash !== '#') {
+        setCatalogReady(true);
         setRenderBelowFold(true);
         setPendingAnchor(window.location.hash);
       }
@@ -59,6 +82,7 @@ export const LandingPage: React.FC = () => {
       const custom = e as CustomEvent<{ href?: string }>;
       const href = custom.detail?.href;
       if (href && href.startsWith('#')) {
+        setCatalogReady(true);
         setRenderBelowFold(true);
         setPendingAnchor(href);
       }
@@ -66,18 +90,16 @@ export const LandingPage: React.FC = () => {
 
     window.addEventListener('scroll', handleUserInteraction, { passive: true, once: true });
     window.addEventListener('touchstart', handleUserInteraction, { passive: true, once: true });
-    window.addEventListener('mousemove', handleUserInteraction, { passive: true, once: true });
     window.addEventListener('keydown', handleUserInteraction, { passive: true, once: true });
     window.addEventListener('hashchange', handleHashChange);
     window.addEventListener('alfaratha:scroll-to-anchor', handleAnchorEvent);
 
-    // Fallback: render after 6s of complete inactivity
-    const timer = setTimeout(handleUserInteraction, 6000);
+    // Fallback: mount bottom sections well after initial critical render
+    const timer = setTimeout(handleUserInteraction, 10000);
 
     return () => {
       window.removeEventListener('scroll', handleUserInteraction);
       window.removeEventListener('touchstart', handleUserInteraction);
-      window.removeEventListener('mousemove', handleUserInteraction);
       window.removeEventListener('keydown', handleUserInteraction);
       window.removeEventListener('hashchange', handleHashChange);
       window.removeEventListener('alfaratha:scroll-to-anchor', handleAnchorEvent);
@@ -121,7 +143,15 @@ export const LandingPage: React.FC = () => {
       <main className="flex-grow">
         <HeroSection />
         <TrustMetrics />
-        <ProductCatalog />
+        {catalogReady ? (
+          <ProductCatalog />
+        ) : (
+          <section
+            id="katalog-produk"
+            aria-label="Memuat katalog produk Alfaratha"
+            className="w-full border-b border-[#E2E8E5] bg-[#F8FAF9] py-8 lg:py-12 min-h-[520px]"
+          />
+        )}
 
         {/* 2. Deep Below-The-Fold Sections Mounted On Demand */}
         {renderBelowFold && (

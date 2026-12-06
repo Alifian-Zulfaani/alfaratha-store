@@ -34,38 +34,17 @@ import {
   DEFAULT_SITE_CONTENT,
   DEFAULT_TESTIMONIALS,
 } from '../data/cmsDefaults';
-import { supabase } from '../lib/supabase';
+import { hasStoredSupabaseSession } from '../lib/supabaseEnv';
 import {
-  addProductVariantInDb,
-  adjustVariantStockInDb,
-  createProductInDb,
-  deleteProductInDb,
-  deleteProductVariantInDb,
-  fetchProductsFromDb,
-  fetchStaffProfileById,
-  fetchStockLogsFromDb,
-  fetchTransactionsFromDb,
-  processPosCheckoutInDb,
-  resolveStaffEmail,
-  updateProductVariantInDb,
-  updateStaffProfileInDb,
-  voidPosTransactionInDb,
-} from '../services/storeApi';
-import { deleteStoreImageByUrl, isSupabaseStorageUrl } from '../services/storageApi';
-import {
-  deleteFaqInDb,
-  deletePackageBundleInDb,
-  deleteTestimonialInDb,
-  fetchFaqsFromDb,
-  fetchPackageBundlesFromDb,
-  fetchSiteContentFromDb,
-  fetchTestimonialsFromDb,
-  saveFaqInDb,
-  savePackageBundleInDb,
-  saveSiteSectionInDb,
-  saveTestimonialInDb,
-} from '../services/cmsApi';
-import { calculatePosPricing } from '../utils/pricing';
+  fetchPublicCmsBundle,
+  fetchPublicProducts,
+} from '../services/publicApi';
+
+const loadSupabaseClient = () => import('../lib/supabase');
+const loadStoreApi = () => import('../services/storeApi');
+const loadCmsApi = () => import('../services/cmsApi');
+const loadStorageApi = () => import('../services/storageApi');
+const loadPricing = () => import('../utils/pricing');
 
 const FIXED_GROSIR_VARIANT_IDS = new Set([
   'pkt-barokah-jamaah',
@@ -180,6 +159,7 @@ interface StoreContextValue {
   isAuthLoading: boolean;
   isCatalogLoading: boolean;
   isUsingFallbackCatalog: boolean;
+  ensureAuthSession: () => Promise<void>;
   login: (identifier: string, password: string) => Promise<ActionResult>;
   logout: () => Promise<void>;
   updateProfile: (updates: { name: string; branch: string }) => Promise<ActionResult>;
@@ -244,7 +224,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [faqs, setFaqs] = useState<CmsFaqItem[]>(DEFAULT_FAQS);
   const [siteContent, setSiteContent] = useState<SiteContentBundle>(DEFAULT_SITE_CONTENT);
   const [currentUser, setCurrentUser] = useState<StaffUser | null>(null);
-  const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
+  const [isAuthLoading, setIsAuthLoading] = useState<boolean>(hasStoredSupabaseSession);
   const [isCatalogLoading, setIsCatalogLoading] = useState<boolean>(true);
   const [isUsingFallbackCatalog, setIsUsingFallbackCatalog] = useState<boolean>(false);
 
@@ -254,31 +234,40 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const activeUserIdRef = useRef<string | null>(null);
   const isSupervisorRef = useRef<boolean>(false);
   const canViewStockLogsRef = useRef<boolean>(false);
+  const authInitPromiseRef = useRef<Promise<void> | null>(null);
+  const authSubscriptionRef = useRef<{ unsubscribe: () => void } | null>(null);
+  const mountedRef = useRef<boolean>(true);
+
   isSupervisorRef.current = currentUser?.role === 'Supervisor';
   canViewStockLogsRef.current =
     currentUser?.role === 'Supervisor' || currentUser?.role === 'Admin Gudang';
 
   const refreshProducts = useCallback(async (includeCostPrice = isSupervisorRef.current) => {
     try {
-      const dbProducts = await fetchProductsFromDb({ includeCostPrice });
+      const dbProducts = includeCostPrice
+        ? await (await loadStoreApi()).fetchProductsFromDb({ includeCostPrice: true })
+        : await fetchPublicProducts();
+      if (!mountedRef.current) return;
       setProducts(dbProducts);
       setIsUsingFallbackCatalog(false);
     } catch (err) {
       console.error('Gagal memuat katalog produk dari Supabase:', err);
-      setIsUsingFallbackCatalog(true);
+      if (mountedRef.current) {
+        setIsUsingFallbackCatalog(true);
+      }
     } finally {
-      setIsCatalogLoading(false);
+      if (mountedRef.current) {
+        setIsCatalogLoading(false);
+      }
     }
   }, []);
 
   const refreshCmsContent = useCallback(async () => {
     try {
-      const [dbBundles, dbTestimonials, dbFaqs, dbSiteContent] = await Promise.all([
-        fetchPackageBundlesFromDb(),
-        fetchTestimonialsFromDb(),
-        fetchFaqsFromDb(),
-        fetchSiteContentFromDb(),
-      ]);
+      const { packageBundles: dbBundles, testimonials: dbTestimonials, faqs: dbFaqs, siteContent: dbSiteContent } =
+        await fetchPublicCmsBundle();
+      if (!mountedRef.current) return;
+
       const isCompletelyEmptyUnseededDb =
         dbBundles.length === 0 && dbTestimonials.length === 0 && dbFaqs.length === 0;
       if (!isCompletelyEmptyUnseededDb) {
@@ -298,12 +287,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       includeStockLogs = canViewStockLogsRef.current
     ) => {
       try {
+        const { fetchStockLogsFromDb, fetchTransactionsFromDb } = await loadStoreApi();
         const [dbTransactions, dbLogs] = await Promise.all([
           fetchTransactionsFromDb({ includeCostPrice }),
           includeStockLogs
             ? fetchStockLogsFromDb({ includeCostPrice })
             : Promise.resolve<StockLog[]>([]),
         ]);
+        if (!mountedRef.current) return;
         setTransactions(dbTransactions);
         setStockLogs(dbLogs);
       } catch (err) {
@@ -313,37 +304,34 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     []
   );
 
-  const refreshStoreData = useCallback(async () => {
-    const canViewCost = currentUser?.role === 'Supervisor';
-    const canViewLogs =
-      currentUser?.role === 'Supervisor' || currentUser?.role === 'Admin Gudang';
-    await Promise.all([refreshProducts(canViewCost), refreshCmsContent()]);
-    if (currentUser) {
-      await refreshAdminRecords(canViewCost, canViewLogs);
+  const suppressAndResetRealtimeQueue = useCallback(() => {
+    suppressRealtimeUntilRef.current = Date.now() + 1800;
+    pendingRealtimeScopesRef.current = { catalog: false, cms: false, admin: false };
+    if (realtimeTimerRef.current) {
+      window.clearTimeout(realtimeTimerRef.current);
+      realtimeTimerRef.current = null;
     }
-  }, [refreshProducts, refreshCmsContent, refreshAdminRecords, currentUser]);
+  }, []);
 
-  // Hydrate initial public catalog & CMS + restore active Supabase Auth session
-  useEffect(() => {
-    let active = true;
-
-    void refreshProducts(false);
-    void refreshCmsContent();
-
-    const loadSessionAndProfile = async (userId: string | null) => {
-      if (!active) return;
+  const loadSessionAndProfile = useCallback(
+    async (userId: string | null) => {
+      if (!mountedRef.current) return;
       if (!userId) {
+        const wasLoggedIn = Boolean(activeUserIdRef.current);
         activeUserIdRef.current = null;
         setCurrentUser(null);
         setTransactions([]);
         setStockLogs([]);
-        void refreshProducts(false);
+        if (wasLoggedIn) {
+          void refreshProducts(false);
+        }
         setIsAuthLoading(false);
         return;
       }
 
+      const { fetchStaffProfileById } = await loadStoreApi();
       const profile = await fetchStaffProfileById(userId);
-      if (!active) return;
+      if (!mountedRef.current) return;
 
       if (profile) {
         activeUserIdRef.current = profile.id;
@@ -359,134 +347,221 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setCurrentUser(null);
         setTransactions([]);
         setStockLogs([]);
-        void refreshProducts(false);
       }
-      if (active) {
+      if (mountedRef.current) {
         setIsAuthLoading(false);
       }
-    };
+    },
+    [refreshProducts, refreshAdminRecords]
+  );
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      void loadSessionAndProfile(session?.user?.id ?? null);
-    });
+  const ensureAuthSession = useCallback(async () => {
+    if (authInitPromiseRef.current) {
+      return authInitPromiseRef.current;
+    }
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT') {
-        if (!active) return;
-        activeUserIdRef.current = null;
-        setCurrentUser(null);
-        setTransactions([]);
-        setStockLogs([]);
-        void refreshProducts(false);
-        setIsAuthLoading(false);
-        return;
-      }
-
-      const uid = session?.user?.id ?? null;
-      // Avoid tearing down/reloading on hourly TOKEN_REFRESHED for an already-hydrated session
-      if (event === 'TOKEN_REFRESHED' && uid && uid === activeUserIdRef.current) {
-        return;
-      }
-
-      if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
-        if (event === 'SIGNED_IN' && uid && uid === activeUserIdRef.current) {
-          return;
+    authInitPromiseRef.current = (async () => {
+      try {
+        if (!activeUserIdRef.current && hasStoredSupabaseSession() && mountedRef.current) {
+          setIsAuthLoading(true);
         }
-        window.setTimeout(() => {
-          void loadSessionAndProfile(uid);
-        }, 0);
+        const { supabase } = await loadSupabaseClient();
+        if (!mountedRef.current) return;
+
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        await loadSessionAndProfile(session?.user?.id ?? null);
+
+        if (!mountedRef.current || authSubscriptionRef.current) return;
+        const {
+          data: { subscription },
+        } = supabase.auth.onAuthStateChange((event, nextSession) => {
+          if (event === 'SIGNED_OUT') {
+            if (!mountedRef.current) return;
+            const wasLoggedIn = Boolean(activeUserIdRef.current);
+            activeUserIdRef.current = null;
+            setCurrentUser(null);
+            setTransactions([]);
+            setStockLogs([]);
+            if (wasLoggedIn) {
+              void refreshProducts(false);
+            }
+            setIsAuthLoading(false);
+            return;
+          }
+
+          const uid = nextSession?.user?.id ?? null;
+          if (event === 'TOKEN_REFRESHED' && uid && uid === activeUserIdRef.current) {
+            return;
+          }
+
+          if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+            if (event === 'SIGNED_IN' && uid && uid === activeUserIdRef.current) {
+              return;
+            }
+            window.setTimeout(() => {
+              void loadSessionAndProfile(uid);
+            }, 0);
+          }
+        });
+        authSubscriptionRef.current = subscription;
+      } finally {
+        if (mountedRef.current) {
+          setIsAuthLoading(false);
+        }
       }
-    });
+    })();
+
+    return authInitPromiseRef.current;
+  }, [loadSessionAndProfile, refreshProducts]);
+
+  const refreshStoreData = useCallback(async () => {
+    const canViewCost = currentUser?.role === 'Supervisor';
+    const canViewLogs =
+      currentUser?.role === 'Supervisor' || currentUser?.role === 'Admin Gudang';
+    await Promise.all([refreshProducts(canViewCost), refreshCmsContent()]);
+    if (currentUser) {
+      await refreshAdminRecords(canViewCost, canViewLogs);
+    }
+  }, [refreshProducts, refreshCmsContent, refreshAdminRecords, currentUser]);
+
+  // Hydrate public catalog & CMS once via lightweight fetch; only load full Supabase Auth immediately if a session exists
+  useEffect(() => {
+    mountedRef.current = true;
+    void refreshProducts(false);
+    void refreshCmsContent();
+
+    if (hasStoredSupabaseSession()) {
+      void ensureAuthSession();
+    } else {
+      setIsAuthLoading(false);
+    }
 
     return () => {
-      active = false;
-      subscription.unsubscribe();
+      mountedRef.current = false;
+      authSubscriptionRef.current?.unsubscribe();
+      authSubscriptionRef.current = null;
+      authInitPromiseRef.current = null;
     };
-  }, [refreshProducts, refreshCmsContent, refreshAdminRecords]);
+  }, [refreshProducts, refreshCmsContent, ensureAuthSession]);
 
-  // Realtime DB sync for catalog, CMS landing content & admin records (keyed by stable id/role)
+  // Realtime DB sync: immediate for authenticated staff, deferred after idle for anonymous storefront visitors
   const currentUserId = currentUser?.id ?? null;
   const currentUserRole = currentUser?.role ?? null;
 
   useEffect(() => {
-    const triggerSync = (scope: 'catalog' | 'cms' | 'admin') => {
-      if (Date.now() < suppressRealtimeUntilRef.current) {
-        return;
-      }
-      pendingRealtimeScopesRef.current[scope] = true;
-      if (realtimeTimerRef.current) {
-        window.clearTimeout(realtimeTimerRef.current);
-      }
-      realtimeTimerRef.current = window.setTimeout(() => {
-        const scopes = { ...pendingRealtimeScopesRef.current };
-        pendingRealtimeScopesRef.current = { catalog: false, cms: false, admin: false };
-        realtimeTimerRef.current = null;
+    let cancelled = false;
+    let activeChannel: { unsubscribe?: () => unknown } | null = null;
+    let removeRealtimeChannel: ((ch: unknown) => Promise<unknown>) | null = null;
+    let idleTimeoutId: number | null = null;
 
-        if (scopes.admin) {
-          void refreshProducts(isSupervisorRef.current);
-          if (currentUserId) {
-            void refreshAdminRecords(
-              currentUserRole === 'Supervisor',
-              currentUserRole === 'Supervisor' || currentUserRole === 'Admin Gudang'
-            );
+    const attachRealtime = async () => {
+      const { supabase } = await loadSupabaseClient();
+      if (cancelled) return;
+
+      const triggerSync = (scope: 'catalog' | 'cms' | 'admin') => {
+        if (Date.now() < suppressRealtimeUntilRef.current) {
+          return;
+        }
+        pendingRealtimeScopesRef.current[scope] = true;
+        if (realtimeTimerRef.current) {
+          window.clearTimeout(realtimeTimerRef.current);
+        }
+        realtimeTimerRef.current = window.setTimeout(() => {
+          const scopes = { ...pendingRealtimeScopesRef.current };
+          pendingRealtimeScopesRef.current = { catalog: false, cms: false, admin: false };
+          realtimeTimerRef.current = null;
+
+          if (scopes.admin) {
+            void refreshProducts(isSupervisorRef.current);
+            if (currentUserId) {
+              void refreshAdminRecords(
+                currentUserRole === 'Supervisor',
+                currentUserRole === 'Supervisor' || currentUserRole === 'Admin Gudang'
+              );
+            }
+          } else if (scopes.catalog) {
+            void refreshProducts(isSupervisorRef.current);
           }
-        } else if (scopes.catalog) {
-          void refreshProducts(isSupervisorRef.current);
-        }
 
-        if (scopes.cms) {
-          void refreshCmsContent();
-        }
-      }, 280);
+          if (scopes.cms) {
+            void refreshCmsContent();
+          }
+        }, 280);
+      };
+
+      const channel = supabase
+        .channel('alfaratha-realtime-sync')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () =>
+          triggerSync('catalog')
+        )
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'product_variants' }, () =>
+          triggerSync('catalog')
+        )
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'package_bundles' }, () =>
+          triggerSync('cms')
+        )
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'testimonials' }, () =>
+          triggerSync('cms')
+        )
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'faqs' }, () =>
+          triggerSync('cms')
+        )
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'site_contents' }, () =>
+          triggerSync('cms')
+        );
+
+      if (currentUserId) {
+        channel
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, () =>
+            triggerSync('admin')
+          )
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_logs' }, () =>
+            triggerSync('admin')
+          );
+      }
+
+      channel.subscribe();
+      activeChannel = channel;
+      removeRealtimeChannel = (ch) =>
+        supabase.removeChannel(ch as Parameters<typeof supabase.removeChannel>[0]);
     };
 
-    const channel = supabase
-      .channel('alfaratha-realtime-sync')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () =>
-        triggerSync('catalog')
-      )
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'product_variants' }, () =>
-        triggerSync('catalog')
-      )
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'package_bundles' }, () =>
-        triggerSync('cms')
-      )
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'testimonials' }, () =>
-        triggerSync('cms')
-      )
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'faqs' }, () =>
-        triggerSync('cms')
-      )
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'site_contents' }, () =>
-        triggerSync('cms')
-      );
-
     if (currentUserId) {
-      channel
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, () =>
-          triggerSync('admin')
-        )
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_logs' }, () =>
-          triggerSync('admin')
-        );
+      void attachRealtime();
+    } else {
+      idleTimeoutId = window.setTimeout(() => {
+        if (!cancelled) {
+          void attachRealtime();
+        }
+      }, 12000);
     }
 
-    channel.subscribe();
-
     return () => {
+      cancelled = true;
+      if (idleTimeoutId !== null) {
+        window.clearTimeout(idleTimeoutId);
+      }
       if (realtimeTimerRef.current) {
         window.clearTimeout(realtimeTimerRef.current);
         realtimeTimerRef.current = null;
       }
       pendingRealtimeScopesRef.current = { catalog: false, cms: false, admin: false };
-      void supabase.removeChannel(channel);
+      if (activeChannel && removeRealtimeChannel) {
+        void removeRealtimeChannel(activeChannel);
+      }
     };
   }, [currentUserId, currentUserRole, refreshProducts, refreshCmsContent, refreshAdminRecords]);
 
   const login = useCallback(
     async (identifier: string, password: string): Promise<ActionResult> => {
+      await ensureAuthSession();
+      const [{ supabase }, { fetchStaffProfileById, resolveStaffEmail }] = await Promise.all([
+        loadSupabaseClient(),
+        loadStoreApi(),
+      ]);
+
       const email = resolveStaffEmail(identifier);
       if (!email || !password) {
         return { ok: false, error: 'Masukkan email/username dan kata sandi staff.' };
@@ -526,11 +601,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       ]);
       return { ok: true };
     },
-    [refreshProducts, refreshAdminRecords]
+    [ensureAuthSession, refreshProducts, refreshAdminRecords]
   );
 
   const logout = useCallback(async () => {
     activeUserIdRef.current = null;
+    const { supabase } = await loadSupabaseClient();
     await supabase.auth.signOut();
     setCurrentUser(null);
     setTransactions([]);
@@ -544,6 +620,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return { ok: false, error: 'Sesi staff tidak ditemukan.' };
       }
 
+      const { updateStaffProfileInDb } = await loadStoreApi();
       const res = await updateStaffProfileInDb(currentUser.id, updates);
       if (!res.ok || !res.user) {
         return { ok: false, error: res.error || 'Gagal memperbarui profil.' };
@@ -561,6 +638,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return { ok: false, error: 'Keranjang belanja masih kosong.' };
       }
 
+      const { calculatePosPricing } = await loadPricing();
       const pricing = calculatePosPricing(payload.items, payload.pricingMode);
       const total = pricing.grandTotal;
 
@@ -573,43 +651,31 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         };
       }
 
-      const markMutationSynced = () => {
-        suppressRealtimeUntilRef.current = Date.now() + 1800;
-        pendingRealtimeScopesRef.current = { catalog: false, cms: false, admin: false };
-        if (realtimeTimerRef.current) {
-          window.clearTimeout(realtimeTimerRef.current);
-          realtimeTimerRef.current = null;
-        }
-      };
-
+      const { processPosCheckoutInDb } = await loadStoreApi();
       const res = await processPosCheckoutInDb(payload);
       if (!res.ok || !res.transaction) {
         return { ok: false, error: res.error || 'Transaksi gagal diproses.' };
       }
 
-      markMutationSynced();
+      suppressAndResetRealtimeQueue();
       await Promise.all([refreshProducts(), refreshAdminRecords()]);
       return { ok: true, transaction: res.transaction };
     },
-    [refreshProducts, refreshAdminRecords]
+    [suppressAndResetRealtimeQueue, refreshProducts, refreshAdminRecords]
   );
 
   const voidTransaction = useCallback(
     async (transactionId: string, reason: string): Promise<ActionResult> => {
+      const { voidPosTransactionInDb } = await loadStoreApi();
       const res = await voidPosTransactionInDb(transactionId, reason);
       if (!res.ok) {
         return res;
       }
-      suppressRealtimeUntilRef.current = Date.now() + 1800;
-      pendingRealtimeScopesRef.current = { catalog: false, cms: false, admin: false };
-      if (realtimeTimerRef.current) {
-        window.clearTimeout(realtimeTimerRef.current);
-        realtimeTimerRef.current = null;
-      }
+      suppressAndResetRealtimeQueue();
       await Promise.all([refreshProducts(), refreshAdminRecords()]);
       return { ok: true };
     },
-    [refreshProducts, refreshAdminRecords]
+    [suppressAndResetRealtimeQueue, refreshProducts, refreshAdminRecords]
   );
 
   const adjustStock = useCallback(
@@ -620,41 +686,44 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       type: Exclude<StockAdjustmentType, 'penjualan'>,
       reason: string
     ): Promise<ActionResult> => {
+      const { adjustVariantStockInDb } = await loadStoreApi();
       const res = await adjustVariantStockInDb(productId, variantId, delta, type, reason);
       if (!res.ok) {
         return res;
       }
-      suppressRealtimeUntilRef.current = Date.now() + 1800;
+      suppressAndResetRealtimeQueue();
       await Promise.all([refreshProducts(), refreshAdminRecords()]);
       return { ok: true };
     },
-    [refreshProducts, refreshAdminRecords]
+    [suppressAndResetRealtimeQueue, refreshProducts, refreshAdminRecords]
   );
 
   const addProduct = useCallback(
     async (input: NewProductInput): Promise<ActionResult> => {
+      const { createProductInDb } = await loadStoreApi();
       const res = await createProductInDb(input);
       if (!res.ok) {
         return res;
       }
-      suppressRealtimeUntilRef.current = Date.now() + 1800;
+      suppressAndResetRealtimeQueue();
       await Promise.all([refreshProducts(), refreshAdminRecords()]);
       return { ok: true };
     },
-    [refreshProducts, refreshAdminRecords]
+    [suppressAndResetRealtimeQueue, refreshProducts, refreshAdminRecords]
   );
 
   const addProductVariant = useCallback(
     async (input: NewVariantInput): Promise<ActionResult> => {
+      const { addProductVariantInDb } = await loadStoreApi();
       const res = await addProductVariantInDb(input);
       if (!res.ok) {
         return res;
       }
-      suppressRealtimeUntilRef.current = Date.now() + 1800;
+      suppressAndResetRealtimeQueue();
       await Promise.all([refreshProducts(), refreshAdminRecords()]);
       return { ok: true };
     },
-    [refreshProducts, refreshAdminRecords]
+    [suppressAndResetRealtimeQueue, refreshProducts, refreshAdminRecords]
   );
 
   const updateProductVariant = useCallback(
@@ -684,6 +753,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         prevUrl && products.some((p) => p.id !== productId && p.imageUrl === prevUrl)
       );
 
+      const { updateProductVariantInDb } = await loadStoreApi();
       const res = await updateProductVariantInDb(productId, variantId, updates, {
         canUpdateCostPrice: currentUser?.role === 'Supervisor',
         cleanupUnusedImageUrl:
@@ -692,24 +762,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!res.ok) {
         return res;
       }
-      suppressRealtimeUntilRef.current = Date.now() + 1800;
+      suppressAndResetRealtimeQueue();
       await refreshProducts();
       return { ok: true };
     },
-    [products, refreshProducts, currentUser?.role]
+    [products, suppressAndResetRealtimeQueue, refreshProducts, currentUser?.role]
   );
 
   const deleteProductVariant = useCallback(
     async (productId: string, variantId: string): Promise<ActionResult> => {
+      const { deleteProductVariantInDb } = await loadStoreApi();
       const res = await deleteProductVariantInDb(productId, variantId);
       if (!res.ok) {
         return res;
       }
-      suppressRealtimeUntilRef.current = Date.now() + 1800;
+      suppressAndResetRealtimeQueue();
       await refreshProducts();
       return { ok: true };
     },
-    [refreshProducts]
+    [suppressAndResetRealtimeQueue, refreshProducts]
   );
 
   const deleteProduct = useCallback(
@@ -721,91 +792,98 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           (products.some((p) => p.id !== productId && p.imageUrl === oldUrl) ||
             siteContent.hero.showcaseImageUrl === oldUrl)
       );
+      const { deleteProductInDb } = await loadStoreApi();
       const res = await deleteProductInDb(productId, {
         cleanupUnusedImageUrl: oldUrl && !isShared ? oldUrl : undefined,
       });
       if (!res.ok) {
         return res;
       }
-      suppressRealtimeUntilRef.current = Date.now() + 1800;
+      suppressAndResetRealtimeQueue();
       await refreshProducts();
       return { ok: true };
     },
-    [products, siteContent.hero.showcaseImageUrl, refreshProducts]
+    [products, siteContent.hero.showcaseImageUrl, suppressAndResetRealtimeQueue, refreshProducts]
   );
 
   const savePackageBundle = useCallback(
     async (input: Omit<CmsPackageBundle, 'id'> & { id?: string }): Promise<ActionResult> => {
+      const { savePackageBundleInDb } = await loadCmsApi();
       const res = await savePackageBundleInDb(input);
       if (res.ok) {
-        suppressRealtimeUntilRef.current = Date.now() + 1800;
+        suppressAndResetRealtimeQueue();
         await refreshCmsContent();
       }
       return res;
     },
-    [refreshCmsContent]
+    [suppressAndResetRealtimeQueue, refreshCmsContent]
   );
 
   const deletePackageBundle = useCallback(
     async (id: string): Promise<ActionResult> => {
+      const { deletePackageBundleInDb } = await loadCmsApi();
       const res = await deletePackageBundleInDb(id);
       if (res.ok) {
-        suppressRealtimeUntilRef.current = Date.now() + 1800;
+        suppressAndResetRealtimeQueue();
         await refreshCmsContent();
       }
       return res;
     },
-    [refreshCmsContent]
+    [suppressAndResetRealtimeQueue, refreshCmsContent]
   );
 
   const saveTestimonial = useCallback(
     async (
       input: Omit<CmsTestimonial, 'id' | 'initials'> & { id?: string; initials?: string }
     ): Promise<ActionResult> => {
+      const { saveTestimonialInDb } = await loadCmsApi();
       const res = await saveTestimonialInDb(input);
       if (res.ok) {
-        suppressRealtimeUntilRef.current = Date.now() + 1800;
+        suppressAndResetRealtimeQueue();
         await refreshCmsContent();
       }
       return res;
     },
-    [refreshCmsContent]
+    [suppressAndResetRealtimeQueue, refreshCmsContent]
   );
 
   const deleteTestimonial = useCallback(
     async (id: string): Promise<ActionResult> => {
+      const { deleteTestimonialInDb } = await loadCmsApi();
       const res = await deleteTestimonialInDb(id);
       if (res.ok) {
-        suppressRealtimeUntilRef.current = Date.now() + 1800;
+        suppressAndResetRealtimeQueue();
         await refreshCmsContent();
       }
       return res;
     },
-    [refreshCmsContent]
+    [suppressAndResetRealtimeQueue, refreshCmsContent]
   );
 
   const saveFaq = useCallback(
     async (input: Omit<CmsFaqItem, 'id'> & { id?: string }): Promise<ActionResult> => {
+      const { saveFaqInDb } = await loadCmsApi();
       const res = await saveFaqInDb(input);
       if (res.ok) {
-        suppressRealtimeUntilRef.current = Date.now() + 1800;
+        suppressAndResetRealtimeQueue();
         await refreshCmsContent();
       }
       return res;
     },
-    [refreshCmsContent]
+    [suppressAndResetRealtimeQueue, refreshCmsContent]
   );
 
   const deleteFaq = useCallback(
     async (id: string): Promise<ActionResult> => {
+      const { deleteFaqInDb } = await loadCmsApi();
       const res = await deleteFaqInDb(id);
       if (res.ok) {
-        suppressRealtimeUntilRef.current = Date.now() + 1800;
+        suppressAndResetRealtimeQueue();
         await refreshCmsContent();
       }
       return res;
     },
-    [refreshCmsContent]
+    [suppressAndResetRealtimeQueue, refreshCmsContent]
   );
 
   const saveSiteSection = useCallback(
@@ -814,25 +892,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       content: SiteContentBundle[K]
     ): Promise<ActionResult> => {
       const prevHeroUrl = key === 'hero' ? siteContent.hero.showcaseImageUrl : undefined;
+      const { saveSiteSectionInDb } = await loadCmsApi();
       const res = await saveSiteSectionInDb(key, content);
       if (res.ok) {
         if (key === 'hero' && prevHeroUrl) {
           const nextHeroUrl = (content as SiteContentBundle['hero']).showcaseImageUrl;
           const usedByProduct = products.some((p) => p.imageUrl === prevHeroUrl);
-          if (
-            prevHeroUrl !== nextHeroUrl &&
-            isSupabaseStorageUrl(prevHeroUrl) &&
-            !usedByProduct
-          ) {
-            void deleteStoreImageByUrl(prevHeroUrl).catch(() => {});
+          if (prevHeroUrl !== nextHeroUrl && !usedByProduct) {
+            const { deleteStoreImageByUrl, isSupabaseStorageUrl } = await loadStorageApi();
+            if (isSupabaseStorageUrl(prevHeroUrl)) {
+              void deleteStoreImageByUrl(prevHeroUrl).catch(() => {});
+            }
           }
         }
-        suppressRealtimeUntilRef.current = Date.now() + 1800;
+        suppressAndResetRealtimeQueue();
         await refreshCmsContent();
       }
       return res;
     },
-    [refreshCmsContent, siteContent.hero.showcaseImageUrl, products]
+    [suppressAndResetRealtimeQueue, refreshCmsContent, siteContent.hero.showcaseImageUrl, products]
   );
 
   return (
@@ -849,6 +927,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         isAuthLoading,
         isCatalogLoading,
         isUsingFallbackCatalog,
+        ensureAuthSession,
         login,
         logout,
         updateProfile,

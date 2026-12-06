@@ -8,7 +8,7 @@ Aplikasi web terpadu untuk toko kurma pilihan dan oleh-oleh Haji/Umroh **Alfarat
 
 ### 1. Etalase Publik (`/`)
 - **Hero & Showcase Live:** Hero editorial dengan kartu sorotan utama yang menyinkronkan status stok secara *realtime* dari inventori (`STOK SEGAR`, `SISA X UNIT`, atau `STOK HABIS`).
-- **Katalog Produk Multi-Varian, Pencarian & Detail Modal:** Pencarian instan, filter kategori retail, pengurutan (*Urutan Pilihan Toko*, *Harga Termurah*, *Harga Termahal*, *Rating Tertinggi*), empty state + reset filter, pemilih kemasan per produk (`product_variants`), modal detail lengkap (`ProductDetailModal`), status stok menipis/habis, dan tombol order langsung ke **WhatsApp**.
+- **Katalog Produk Multi-Varian, Pencarian & Detail Modal:** Pencarian instan, filter kategori retail, pengurutan (*Urutan Pilihan Toko*, *Harga Termurah*, *Harga Termahal*, *Rating Tertinggi*), tampilan awal 12 produk pilihan beserta tombol *Tampilkan Semua* agar render ringan, empty state + reset filter, modal detail lengkap (`ProductDetailModal` *lazy-loaded*), serta order langsung ke **WhatsApp**.
 - **Paket Oleh-Oleh Haji & Umroh:** Toggle perbandingan harga satuan vs Paket Jamaah (membaca `minBulkUnits` & persentase hemat secara dinamis, default `≥ 20 dus`), deskripsi target audiens (`targetAudience`), dan batas tampil aman **3 kartu aktif** agar grid 3 kolom tetap sejajar.
 - **Konten Dinamis Berbasis CMS:** Seluruh teks Hero (beserta gambar showcase dari Supabase Storage), 4 Metrik Kepercayaan, 4 Bento Keunggulan, 3 Langkah Pemesanan, 2 Testimoni teratas (disertai badge `purchasedProduct`), 4 FAQ teratas (disertai `faq.badge`), CTA + Peta Google Maps *on-demand*, hingga nomor WhatsApp tujuan ditarik langsung dari Supabase (dengan banner fallback jika gagal sinkron).
 
@@ -81,7 +81,8 @@ Seluruh mutasi POS dan inventori berjalan atomik di server melalui fungsi `SECUR
 - `delete_product_variant` (**Khusus `Supervisor`**): Menghapus varian secara aman sambil menjaga minimal 1 varian aktif per produk induk.
 
 ### 5. Optimasi Build & Aksesibilitas
-- **Code Splitting & Lazy Loading:** Rute admin (`/login`, `/admin/*`), animasi notifikasi (`ToastViewport` / `framer-motion`), dan grafik (`DashboardCharts` / `recharts`) di-*lazy load*. Section bawah di `LandingPage.tsx` dimuat saat interaksi pengguna, navigasi `#hash`, atau fallback 6 detik.
+- **Initial Load Ringan Tanpa Client Auth Penuh:** Pengunjung publik (`/`) hanya mengunduh `publicApi.ts` (~`3 KB` berbasis `fetch` REST read-only), tidak memuat SDK penuh `@supabase/supabase-js` (`GoTrueClient`/`RealtimeClient`) ke bundle awal utama. Modul auth & realtime dimuat dinamis hanya bila terdapat sesi login tersimpan, saat membuka `/login` atau `/admin/*`, maupun setelah idle (`12 detik`).
+- **Preload LCP & Optimasi Bundle:** Gambar hero `/images/ajwa.webp` dipreload dari `index.html` (`fetchpriority="high"`), `vite.config.ts` menyematkan `<link rel="preconnect">` ke host Supabase dari `.env`, logo `public/logo-mark.webp` dioptimalkan ke `96×96` WebP, dan section katalog di-mount pasca-paint Frame 1 (`requestAnimationFrame`) + section bawah dimuat bertahap (`scroll`/`touchstart`/`keydown`/`#hash` atau fallback `10 detik`).
 - **Aksesibilitas Modal:** Seluruh 10 modal menggunakan hook `useAccessibleModal` (focus trap, tombol `Escape`, serta pemulihan fokus ke elemen pemicu saat ditutup).
 - **SEO & PWA Metadata:** `RouteSeoManager` mengatur `document.title` per rute serta `meta[name="robots"]` menjadi `noindex, nofollow` di `/login` dan `/admin/*`, dilengkapi `public/manifest.webmanifest`, `public/robots.txt`, dan `public/sitemap.xml`.
 
@@ -134,11 +135,11 @@ alfaratha/
 │   ├── context/         # StoreContext (state, auth, Supabase realtime) & ToastContext (lazy viewport)
 │   ├── data/            # Fallback defaults bersih (products.ts, packages.ts, testimonials.ts, faqs.ts, cmsDefaults.ts)
 │   ├── hooks/           # useAccessibleModal.ts (focus trap, Escape, pemulihan fokus)
-│   ├── lib/             # Inisialisasi client Supabase (supabase.ts)
+│   ├── lib/             # Konfigurasi env ringan (supabaseEnv.ts) & lazy Supabase client (supabase.ts)
 │   ├── pages/           # LandingPage, LoginPage, & pages/admin/* (Dashboard, POS, Inventory, Transactions, CMS, Profile)
-│   ├── services/        # storeApi.ts, cmsApi.ts, storageApi.ts
+│   ├── services/        # publicApi.ts (read-only fetch publik), storeApi.ts, cmsApi.ts, storageApi.ts
 │   ├── types/           # Kontrak interface TypeScript terpusat
-│   └── utils/           # rbac.ts, pricing.ts, financeAnalytics.ts, excelExport.ts, whatsapp.ts
+│   └── utils/           # rbac.ts, pricing.ts, catalogMappers.ts, cmsMappers.ts, financeAnalytics.ts, excelExport.ts, whatsapp.ts
 └── supabase/
     ├── migrations/      # 7 file skema DDL, RBAC RLS, storage bucket, PL/pgSQL SECURITY DEFINER RPC & realtime
     └── seed.sql         # Data awal 26 produk, 53 varian SKU (dengan is_grosir_fixed), paket, testimoni & FAQ

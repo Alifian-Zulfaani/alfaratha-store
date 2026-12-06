@@ -3,8 +3,17 @@ import react from '@vitejs/plugin-react'
 
 // Custom plugin to inline critical CSS directly into HTML <head>
 // Completely eliminates render-blocking stylesheet requests (170ms latency savings)
-function inlineCssPlugin(configuredSiteUrl = ''): Plugin {
+function inlineCssPlugin(configuredSiteUrl = '', configuredSupabaseUrl = ''): Plugin {
   const cleanUrl = configuredSiteUrl.trim().replace(/\/+$/, '');
+  let supabasePreconnect = '';
+  try {
+    if (configuredSupabaseUrl.trim()) {
+      const origin = new URL(configuredSupabaseUrl.trim()).origin;
+      supabasePreconnect = `<link rel="preconnect" href="${origin}" crossorigin />\n    `;
+    }
+  } catch {
+    // Ignore invalid URL
+  }
   return {
     name: 'inline-css-plugin',
     apply: 'build',
@@ -13,6 +22,12 @@ function inlineCssPlugin(configuredSiteUrl = ''): Plugin {
       let nextHtml = html;
       if (cleanUrl && /^https?:\/\//i.test(cleanUrl)) {
         nextHtml = nextHtml.replace(/https:\/\/alfaratha\.store/gi, cleanUrl);
+      }
+      if (supabasePreconnect) {
+        nextHtml = nextHtml.replace(
+          '<!-- Preconnect & Preload Critical Hero LCP Image -->',
+          `<!-- Preconnect & Preload Critical Hero LCP Image -->\n    ${supabasePreconnect}`.trimEnd()
+        );
       }
       if (!bundle) return nextHtml;
       let css = '';
@@ -39,7 +54,7 @@ function inlineCssPlugin(configuredSiteUrl = ''): Plugin {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
-    plugins: [react(), inlineCssPlugin(env.VITE_SITE_URL || '')],
+    plugins: [react(), inlineCssPlugin(env.VITE_SITE_URL || '', env.VITE_SUPABASE_URL || '')],
     optimizeDeps: {
       include: ['framer-motion', 'recharts', 'exceljs'],
     },
@@ -51,11 +66,20 @@ export default defineConfig(({ mode }) => {
         output: {
           manualChunks(id) {
             if (
-              id.includes('node_modules/react') ||
-              id.includes('node_modules/react-dom') ||
-              id.includes('node_modules/scheduler')
+              id.includes('/node_modules/react/') ||
+              id.includes('\\node_modules\\react\\') ||
+              id.includes('/node_modules/react-dom/') ||
+              id.includes('\\node_modules\\react-dom\\') ||
+              id.includes('/node_modules/scheduler/') ||
+              id.includes('\\node_modules\\scheduler\\')
             ) {
               return 'vendor-react';
+            }
+            if (
+              id.includes('node_modules/react-router') ||
+              id.includes('node_modules/@remix-run')
+            ) {
+              return 'vendor-router';
             }
             if (id.includes('node_modules/lucide-react')) {
               return 'vendor-icons';
