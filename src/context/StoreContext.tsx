@@ -530,9 +530,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     if (currentUserId) {
       void attachRealtime();
-    } else {
+    } else if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
       idleTimeoutId = window.setTimeout(() => {
-        if (!cancelled) {
+        if (!cancelled && window.location.pathname !== '/login') {
           void attachRealtime();
         }
       }, 12000);

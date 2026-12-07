@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { StockAdjustmentType, StockLog } from '../../types';
+import { formatWibDateTime } from '../../utils/dateFormat';
 import { getWibTodayStartMs } from '../../utils/financeAnalytics';
 import { TablePagination } from '../ui/TablePagination';
 
@@ -450,11 +451,8 @@ export const StockMutationsView: React.FC<StockMutationsViewProps> = ({
 
                   return (
                     <tr key={log.id} className="hover:bg-[#F8FAF9] transition-colors">
-                      <td className="py-3 px-4 whitespace-nowrap font-mono text-[11px] text-[#52605A]">
-                        {new Date(log.timestamp).toLocaleString('id-ID', {
-                          dateStyle: 'short',
-                          timeStyle: 'short',
-                        })}
+                      <td className="py-3 px-4 whitespace-nowrap text-[11px] text-[#52605A]">
+                        {formatWibDateTime(log.timestamp)}
                       </td>
 
                       <td className="py-3 px-3">

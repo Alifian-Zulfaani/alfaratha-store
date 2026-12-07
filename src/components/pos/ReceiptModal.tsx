@@ -2,6 +2,7 @@ import React from 'react';
 import { X, Printer, CheckCircle2, Ban } from 'lucide-react';
 import { TransactionRecord } from '../../types';
 import { formatIDR, normalizeWhatsAppPhone } from '../../utils/whatsapp';
+import { formatWibDateTime } from '../../utils/dateFormat';
 import { WhatsAppIcon } from '../ui/WhatsAppIcon';
 import { BrandLogo } from '../ui/BrandLogo';
 import { useStore } from '../../context/StoreContext';
@@ -33,17 +34,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
   if (!transaction) return null;
 
   const isVoided = transaction.status === 'voided';
-  const formattedDate = `${new Date(transaction.timestamp).toLocaleString('id-ID', {
-    timeZone: 'Asia/Jakarta',
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  })} WIB`;
+  const formattedDate = formatWibDateTime(transaction.timestamp);
   const formattedVoidDate = transaction.voidedAt
-    ? `${new Date(transaction.voidedAt).toLocaleString('id-ID', {
-        timeZone: 'Asia/Jakarta',
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      })} WIB`
+    ? formatWibDateTime(transaction.voidedAt)
     : null;
   const normalizedCustomerWa = normalizeWhatsAppPhone(transaction.customerPhone);
 

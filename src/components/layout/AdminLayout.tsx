@@ -20,6 +20,7 @@ import { useToast } from '../../context/ToastContext';
 import { ConfirmModal } from '../ui/ConfirmModal';
 import { BrandLogo } from '../ui/BrandLogo';
 import { StaffRole } from '../../types';
+import { formatWibTodayBanner } from '../../utils/dateFormat';
 import { ROUTE_ALLOWED_ROLES } from '../../utils/rbac';
 
 interface AdminLayoutProps {
@@ -120,12 +121,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     (item) => !item.allowedRoles || (currentUser && item.allowedRoles.includes(currentUser.role))
   );
 
-  const todayLabel = new Date().toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  const todayLabel = formatWibTodayBanner();
 
   const renderSidebarContent = (collapsed: boolean) => (
     <div className="flex flex-col h-full justify-between select-none">

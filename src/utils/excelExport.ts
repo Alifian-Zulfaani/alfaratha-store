@@ -14,6 +14,7 @@ import {
   computeTransactionFinancials,
   getWibDateKey,
 } from './financeAnalytics';
+import { formatWibDateTime } from './dateFormat';
 
 export interface InventoryExcelRow {
   product: NormalizedProduct;
@@ -138,11 +139,7 @@ function appendStyledTableSheet<Row>(
 
   const lastColIndex = columns.length;
   const lastColLetter = columnIndexToLetter(lastColIndex);
-  const printedAt = new Date().toLocaleString('id-ID', {
-    timeZone: 'Asia/Jakarta',
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
+  const printedAt = formatWibDateTime(new Date().toISOString());
 
   // Row 1: Report Title Banner
   sheet.mergeCells(`A1:${lastColLetter}1`);
@@ -156,7 +153,7 @@ function appendStyledTableSheet<Row>(
   // Row 2: Metadata Strip
   sheet.mergeCells(`A2:${lastColLetter}2`);
   const metaCell = sheet.getCell('A2');
-  metaCell.value = `Dicetak: ${printedAt} WIB   •   Jumlah Data: ${rows.length} baris`;
+  metaCell.value = `Dicetak: ${printedAt}   •   Jumlah Data: ${rows.length} baris`;
   metaCell.font = { name: 'Calibri', size: 9.5, italic: true, color: { argb: 'FF52605A' } };
   metaCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAF9' } };
   metaCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
@@ -355,9 +352,9 @@ export async function exportInventoryToExcel(
     {
       header: 'Expired Date',
       key: 'expiredDate',
-      minWidth: 14,
+      minWidth: 18,
       align: 'center',
-      numFmt: 'dd/mm/yyyy',
+      numFmt: 'dd mmmm yyyy',
       value: (r) => toExcelDateOnly(r.variant.expiredDate),
     },
   ];

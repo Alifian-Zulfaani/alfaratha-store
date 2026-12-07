@@ -4,6 +4,7 @@ import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
 import { PaymentMethod, TransactionRecord, TransactionStatus } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
+import { formatWibDateTime } from '../../utils/dateFormat';
 import { getRoleCapabilities } from '../../utils/rbac';
 import { exportTransactionsToExcel } from '../../utils/excelExport';
 import {
@@ -330,13 +331,8 @@ export const TransactionsPage: React.FC = () => {
                         </span>
                       </td>
 
-                      <td className="py-3 px-3 text-[#52605A]">
-                        {new Date(trx.timestamp).toLocaleString('id-ID', {
-                          timeZone: 'Asia/Jakarta',
-                          dateStyle: 'medium',
-                          timeStyle: 'short',
-                        })}{' '}
-                        WIB
+                      <td className="py-3 px-3 text-[#52605A] whitespace-nowrap">
+                        {formatWibDateTime(trx.timestamp)}
                       </td>
 
                       <td className="py-3 px-3">

@@ -139,7 +139,7 @@ alfaratha/
 │   ├── pages/           # LandingPage, LoginPage, & pages/admin/* (Dashboard, POS, Inventory, Transactions, CMS, Profile)
 │   ├── services/        # publicApi.ts (read-only fetch publik), storeApi.ts, cmsApi.ts, storageApi.ts
 │   ├── types/           # Kontrak interface TypeScript terpusat
-│   └── utils/           # rbac.ts, pricing.ts, catalogMappers.ts, cmsMappers.ts, financeAnalytics.ts, excelExport.ts, whatsapp.ts
+│   └── utils/           # rbac.ts, pricing.ts, dateFormat.ts, catalogMappers.ts, cmsMappers.ts, financeAnalytics.ts, excelExport.ts, whatsapp.ts
 └── supabase/
     ├── migrations/      # 7 file skema DDL, RBAC RLS, storage bucket, PL/pgSQL SECURITY DEFINER RPC & realtime
     └── seed.sql         # Data awal 26 produk, 53 varian SKU (dengan is_grosir_fixed), paket, testimoni & FAQ

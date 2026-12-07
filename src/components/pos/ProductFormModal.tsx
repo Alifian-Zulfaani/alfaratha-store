@@ -10,6 +10,7 @@ import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
 import { ImagePickerField } from '../ui/ImagePickerField';
 import { formatIDR } from '../../utils/whatsapp';
+import { formatIndonesianDate } from '../../utils/dateFormat';
 import { getRoleCapabilities } from '../../utils/rbac';
 import { useAccessibleModal } from '../../hooks/useAccessibleModal';
 
@@ -666,6 +667,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                     onChange={(e) => setExpiredDate(e.target.value)}
                     className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
                   />
+                  <p className="text-[10.5px] text-[#52605A] mt-1">
+                    Format tampilan: <span className="font-medium text-[#18221E]">{formatIndonesianDate(expiredDate)}</span>
+                  </p>
                 </div>
 
                 {!editTarget && (

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { formatIDR } from '../../utils/whatsapp';
+import { formatIndonesianDate } from '../../utils/dateFormat';
 import {
   ANALYTICS_PERIOD_OPTIONS,
   AnalyticsPeriod,
@@ -396,7 +397,7 @@ export const DashboardPage: React.FC = () => {
                         </p>
                         <p className="text-[10.5px] text-[#52605A] flex items-center gap-1">
                           <CalendarClock className="w-3 h-3 text-[#6F5330]" />
-                          Exp: <span className="font-mono">{item.expiredDate}</span>
+                          Exp: <span className="font-medium text-[#18221E]">{formatIndonesianDate(item.expiredDate)}</span>
                         </p>
                       </div>
                       <span className="px-2 py-0.5 bg-[#FFF5F5] text-[#93000A] text-[10.5px] font-semibold shrink-0">

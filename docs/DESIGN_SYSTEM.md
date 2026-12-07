@@ -42,7 +42,7 @@
 - **Font Families (`index.html` Google Fonts non-blocking + `tailwind.config.js`):**
   - **Headline:** `'Epilogue', sans-serif` (`font-headline`) untuk H1, H2, H3, judul produk, nama brand, dan angka KPI.
   - **Body & UI:** `'Inter', system-ui, -apple-system, sans-serif` (`font-sans`).
-  - **Monospace:** `font-mono` (`tabular` feel) untuk kode SKU, nomor faktur (`INV-YYMMDD-XXXXX`), tanggal kadaluarsa, dan nominal mata uang.
+  - **Monospace:** `font-mono` (`tabular` feel) untuk kode SKU, nomor faktur (`INV-YYMMDD-XXXXX`), dan nominal mata uang; sedangkan tampilan tanggal baca di tabel admin menggunakan `font-sans` dengan format Indonesia panjang (`30 Agustus 2027`) atau waktu WIB (`6 Des 2026, 20.06 WIB`).
 - **Custom Type Tokens (`tailwind.config.js` & `src/index.css`):**
   - `.text-label-caps`: `Inter`, `0.6875rem` (`11px`), `font-semibold`, `tracking-[0.08em]`, `uppercase`.
   - `.text-label-code`: `Inter`, `0.75rem` (`12px`), `font-medium`, `tracking-[0.02em]`.

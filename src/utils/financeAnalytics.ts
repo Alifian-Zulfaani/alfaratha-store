@@ -1,3 +1,4 @@
+import { getWibDaysRemaining, getWibTodayStartMs } from './dateFormat';
 import {
   NormalizedProduct,
   PaymentMethod,
@@ -5,6 +6,8 @@ import {
   StockLog,
   TransactionRecord,
 } from '../types';
+
+export { getWibTodayStartMs };
 
 export type AnalyticsPeriod = 'today' | '7d' | '30d' | 'month' | 'all';
 export type AnalyticsCategoryKey = Exclude<ProductCategory, 'all'> | 'lainnya';
@@ -46,21 +49,6 @@ export function getWibDateKey(input: string | Date = new Date()): string {
 
 /** @deprecated Use getWibDateKey for deterministic WIB (UTC+7) day grouping */
 export const getLocalDateKey = getWibDateKey;
-
-export function getWibTodayStartMs(): number {
-  const shifted = new Date(Date.now() + WIB_OFFSET_MS);
-  return (
-    Date.UTC(
-      shifted.getUTCFullYear(),
-      shifted.getUTCMonth(),
-      shifted.getUTCDate(),
-      0,
-      0,
-      0,
-      0
-    ) - WIB_OFFSET_MS
-  );
-}
 
 export function getWibMonthStartMs(): number {
   const shifted = new Date(Date.now() + WIB_OFFSET_MS);
@@ -444,23 +432,18 @@ export function buildDashboardAnalytics(
         });
       }
 
-      if (variant.expiredDate) {
-        const expMs = new Date(`${variant.expiredDate}T00:00:00+07:00`).getTime();
-        if (!Number.isNaN(expMs)) {
-          const daysRemaining = Math.ceil((expMs - todayMidnightMs) / 86_400_000);
-          if (daysRemaining <= 90) {
-            expiringSoonAlerts.push({
-              productId: product.id,
-              productName: product.name,
-              variantId: variant.id,
-              sku: variant.sku,
-              variantLabel: variant.label,
-              stock: variant.stock,
-              expiredDate: variant.expiredDate,
-              daysRemaining,
-            });
-          }
-        }
+      const daysRemaining = getWibDaysRemaining(variant.expiredDate, todayMidnightMs);
+      if (daysRemaining !== null && daysRemaining <= 90) {
+        expiringSoonAlerts.push({
+          productId: product.id,
+          productName: product.name,
+          variantId: variant.id,
+          sku: variant.sku,
+          variantLabel: variant.label,
+          stock: variant.stock,
+          expiredDate: variant.expiredDate,
+          daysRemaining,
+        });
       }
     }
   }

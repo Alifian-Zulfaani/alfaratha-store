@@ -23,12 +23,12 @@ import {
   ProductCategory,
 } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
+import { formatIndonesianDate, getWibDaysRemaining } from '../../utils/dateFormat';
 import { getRoleCapabilities } from '../../utils/rbac';
 import {
   exportInventoryToExcel,
   exportMutationsToExcel,
 } from '../../utils/excelExport';
-import { getWibTodayStartMs } from '../../utils/financeAnalytics';
 import { StockAdjustmentModal } from '../../components/pos/StockAdjustmentModal';
 import {
   ProductFormCreateMode,
@@ -538,7 +538,7 @@ export const InventoryPage: React.FC = () => {
               <tr className="text-[10.5px] font-semibold uppercase tracking-wider text-[#52605A]">
                 <th className="py-3 px-3 min-w-[205px]">Item &amp; Varian Spesifikasi</th>
                 <th className="py-3 px-2 min-w-[105px]">Kategori</th>
-                <th className="py-3 px-2 min-w-[82px]">Expired</th>
+                <th className="py-3 px-2 min-w-[128px]">Expired</th>
                 {roleCaps.canViewFinancials && (
                   <th className="py-3 px-2 text-right min-w-[88px]">Harga Modal</th>
                 )}
@@ -614,19 +614,15 @@ export const InventoryPage: React.FC = () => {
                         </span>
                       </td>
 
-                      <td className="py-3 px-2 font-mono text-[11px] whitespace-nowrap">
+                      <td className="py-3 px-2 text-[11px] whitespace-nowrap">
                         {(() => {
-                          const expMs = variant.expiredDate
-                            ? new Date(`${variant.expiredDate}T00:00:00+07:00`).getTime()
-                            : NaN;
-                          const daysLeft = Number.isNaN(expMs)
-                            ? null
-                            : Math.ceil((expMs - getWibTodayStartMs()) / 86_400_000);
+                          const daysLeft = getWibDaysRemaining(variant.expiredDate);
+                          const formattedExpiry = formatIndonesianDate(variant.expiredDate);
                           if (daysLeft !== null && daysLeft <= 0) {
                             return (
                               <span className="text-[#BA1A1A] font-semibold">
-                                {variant.expiredDate}
-                                <span className="block text-[9.5px] font-sans uppercase">
+                                {formattedExpiry}
+                                <span className="block text-[9.5px] uppercase">
                                   Kedaluwarsa
                                 </span>
                               </span>
@@ -635,14 +631,14 @@ export const InventoryPage: React.FC = () => {
                           if (daysLeft !== null && daysLeft <= 90) {
                             return (
                               <span className="text-[#6F5330] font-semibold">
-                                {variant.expiredDate}
-                                <span className="block text-[9.5px] font-sans">
+                                {formattedExpiry}
+                                <span className="block text-[9.5px]">
                                   {daysLeft} hr lagi
                                 </span>
                               </span>
                             );
                           }
-                          return <span className="text-[#52605A]">{variant.expiredDate}</span>;
+                          return <span className="text-[#52605A] font-medium">{formattedExpiry}</span>;
                         })()}
                       </td>
 
