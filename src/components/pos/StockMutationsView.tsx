@@ -12,6 +12,7 @@ import { StockAdjustmentType, StockLog } from '../../types';
 import { formatWibDateTime } from '../../utils/dateFormat';
 import { getWibTodayStartMs } from '../../utils/financeAnalytics';
 import { TablePagination } from '../ui/TablePagination';
+import { computePaginationSlice } from '../../hooks/usePagination';
 
 export type MutationPeriodFilter = 'all' | 'today' | '7d' | '30d';
 
@@ -180,27 +181,16 @@ export const StockMutationsView: React.FC<StockMutationsViewProps> = ({
     };
   }, [allLogs, filteredLogs]);
 
-  const totalPages = useMemo(() => {
-    if (pageSize <= 0) return 1;
-    return Math.max(1, Math.ceil(filteredLogs.length / pageSize));
-  }, [filteredLogs.length, pageSize]);
-
-  const safeCurrentPage = Math.min(currentPage, totalPages);
-
-  const paginatedLogs = useMemo(() => {
-    if (pageSize <= 0) return filteredLogs;
-    const start = (safeCurrentPage - 1) * pageSize;
-    return filteredLogs.slice(start, start + pageSize);
-  }, [filteredLogs, safeCurrentPage, pageSize]);
-
-  const displayStart =
-    filteredLogs.length === 0
-      ? 0
-      : (safeCurrentPage - 1) * (pageSize <= 0 ? filteredLogs.length : pageSize) + 1;
-  const displayEnd =
-    pageSize <= 0
-      ? filteredLogs.length
-      : Math.min(filteredLogs.length, safeCurrentPage * pageSize);
+  const {
+    totalPages,
+    safeCurrentPage,
+    paginatedItems: paginatedLogs,
+    displayStart,
+    displayEnd,
+  } = useMemo(
+    () => computePaginationSlice(filteredLogs, currentPage, pageSize),
+    [filteredLogs, currentPage, pageSize]
+  );
 
   return (
     <>

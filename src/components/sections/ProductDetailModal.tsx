@@ -4,6 +4,8 @@ import { NormalizedProduct } from '../../types';
 import { formatIDR, generateWhatsAppUrl } from '../../utils/whatsapp';
 import { WhatsAppIcon } from '../ui/WhatsAppIcon';
 import { useAccessibleModal } from '../../hooks/useAccessibleModal';
+import { PRODUCT_CATEGORY_LABELS } from '../../utils/storeLabels';
+import { getStockHealth } from '../../utils/stockUtils';
 
 interface ProductDetailModalProps {
   product: NormalizedProduct | null;
@@ -12,14 +14,6 @@ interface ProductDetailModalProps {
   onSelectVariant: (productId: string, variantIndex: number) => void;
   onClose: () => void;
 }
-
-const CATEGORY_LABEL_MAP: Record<NormalizedProduct['category'], string> = {
-  kurma: 'Kurma Premium',
-  'kismis-kacang': 'Kacang & Kismis',
-  'cokelat-gift': 'Cokelat & Suvenir',
-  'zamzam-herbal': 'Air Zamzam & Herbal',
-  paket: 'Paket Oleh-Oleh',
-};
 
 export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   product,
@@ -40,8 +34,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       ? selectedVariantIndex
       : 0;
   const activeVariant = product.variants[safeIdx] || product.variants[0];
-  const isOutOfStock = activeVariant.stock <= 0 || !activeVariant.inStock;
-  const isLowStock = !isOutOfStock && activeVariant.stock <= activeVariant.minStock;
+  const stockHealth = getStockHealth(
+    activeVariant.stock,
+    activeVariant.minStock,
+    activeVariant.inStock
+  );
+  const isOutOfStock = stockHealth === 'out';
+  const isLowStock = stockHealth === 'low';
   const waUrl = generateWhatsAppUrl({
     productName: product.name,
     variantLabel: activeVariant.label,
@@ -69,7 +68,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <Layers className="w-4 h-4 text-[#3A6B5C] shrink-0" />
             <span className="text-label-caps uppercase text-[#3A6B5C] truncate">
-              {CATEGORY_LABEL_MAP[product.category]} • {product.badgeText || 'Pilihan Toko'}
+              {PRODUCT_CATEGORY_LABELS[product.category]} • {product.badgeText || 'Pilihan Toko'}
             </span>
           </div>
           <button

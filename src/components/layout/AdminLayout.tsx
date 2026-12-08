@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -22,6 +22,7 @@ import { BrandLogo } from '../ui/BrandLogo';
 import { StaffRole } from '../../types';
 import { formatWibTodayBanner } from '../../utils/dateFormat';
 import { ROUTE_ALLOWED_ROLES } from '../../utils/rbac';
+import { useDismissableLayer } from '../../hooks/useDismissableLayer';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -46,28 +47,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     );
   }, 0);
 
-  // Close profile dropdown on outside click or Escape key
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (
-        profileDropdownRef.current &&
-        !profileDropdownRef.current.contains(e.target as Node)
-      ) {
-        setProfileMenuOpen(false);
-      }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setProfileMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, []);
+  useDismissableLayer({
+    containerRef: profileDropdownRef,
+    isOpen: profileMenuOpen,
+    onDismiss: () => setProfileMenuOpen(false),
+  });
 
   const handleConfirmLogout = async () => {
     setLogoutConfirmOpen(false);

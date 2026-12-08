@@ -15,13 +15,8 @@ import {
 import { ReceiptModal } from '../../components/pos/ReceiptModal';
 import { VoidTransactionModal } from '../../components/pos/VoidTransactionModal';
 import { TablePagination } from '../../components/ui/TablePagination';
-
-const PAYMENT_LABEL: Record<PaymentMethod, string> = {
-  cash: 'Tunai',
-  qris: 'QRIS',
-  transfer: 'Transfer',
-  edc: 'Debit EDC',
-};
+import { PAYMENT_METHOD_OPTIONS, PAYMENT_SHORT_LABELS } from '../../utils/storeLabels';
+import { usePagination } from '../../hooks/usePagination';
 
 export const TransactionsPage: React.FC = () => {
   const { currentUser, transactions, products, siteContent } = useStore();
@@ -32,8 +27,6 @@ export const TransactionsPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [paymentFilter, setPaymentFilter] = useState<'all' | PaymentMethod>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | TransactionStatus>('all');
-  const [pageSize, setPageSize] = useState<number>(10);
-  const [currentPage, setCurrentPage] = useState<number>(1);
   const [selectedReceipt, setSelectedReceipt] = useState<TransactionRecord | null>(null);
   const [voidTarget, setVoidTarget] = useState<TransactionRecord | null>(null);
   const [isExporting, setIsExporting] = useState(false);
@@ -91,31 +84,21 @@ export const TransactionsPage: React.FC = () => {
     });
   }, [transactions, paymentFilter, statusFilter, searchQuery]);
 
+  const {
+    totalPages,
+    safeCurrentPage,
+    paginatedItems: paginatedTransactions,
+    displayStart,
+    displayEnd,
+    setCurrentPage,
+    pageSize,
+    setPageSize,
+    resetPage,
+  } = usePagination(filteredTransactions, 10);
+
   useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, paymentFilter, statusFilter, pageSize]);
-
-  const totalPages = useMemo(() => {
-    if (pageSize <= 0) return 1;
-    return Math.max(1, Math.ceil(filteredTransactions.length / pageSize));
-  }, [filteredTransactions.length, pageSize]);
-
-  const safeCurrentPage = Math.min(currentPage, totalPages);
-
-  const paginatedTransactions = useMemo(() => {
-    if (pageSize <= 0) return filteredTransactions;
-    const start = (safeCurrentPage - 1) * pageSize;
-    return filteredTransactions.slice(start, start + pageSize);
-  }, [filteredTransactions, safeCurrentPage, pageSize]);
-
-  const displayStart =
-    filteredTransactions.length === 0
-      ? 0
-      : (safeCurrentPage - 1) * (pageSize <= 0 ? filteredTransactions.length : pageSize) + 1;
-  const displayEnd =
-    pageSize <= 0
-      ? filteredTransactions.length
-      : Math.min(filteredTransactions.length, safeCurrentPage * pageSize);
+    resetPage();
+  }, [searchQuery, paymentFilter, statusFilter, resetPage]);
 
   const handleExportExcel = async () => {
     if (isExporting) return;
@@ -274,10 +257,11 @@ export const TransactionsPage: React.FC = () => {
           className="h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs font-medium text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
         >
           <option value="all">Semua Metode Bayar</option>
-          <option value="cash">Tunai / Cash</option>
-          <option value="qris">QRIS</option>
-          <option value="transfer">Transfer Bank</option>
-          <option value="edc">Debit EDC</option>
+          {PAYMENT_METHOD_OPTIONS.map((opt) => (
+            <option key={opt.key} value={opt.key}>
+              {opt.label}
+            </option>
+          ))}
         </select>
       </section>
 
@@ -375,7 +359,7 @@ export const TransactionsPage: React.FC = () => {
 
                       <td className="py-3 px-3">
                         <span className="inline-block whitespace-nowrap px-2 py-0.5 bg-[#E6EFEA] text-[#2C5246] text-[10.5px] font-semibold uppercase">
-                          {PAYMENT_LABEL[trx.paymentMethod]}
+                          {PAYMENT_SHORT_LABELS[trx.paymentMethod]}
                         </span>
                       </td>
 

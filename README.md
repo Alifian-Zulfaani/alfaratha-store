@@ -134,12 +134,12 @@ alfaratha/
 │   │   └── ui/          # BrandLogo, ConfirmModal, ImagePickerField, RouteErrorBoundary, TablePagination, ToastViewport, FloatingActions
 │   ├── context/         # StoreContext (state, auth, Supabase realtime) & ToastContext (lazy viewport)
 │   ├── data/            # Fallback defaults bersih (products.ts, packages.ts, testimonials.ts, faqs.ts, cmsDefaults.ts)
-│   ├── hooks/           # useAccessibleModal.ts (focus trap, Escape, pemulihan fokus)
+│   ├── hooks/           # useAccessibleModal, usePagination, useDismissableLayer, useUnsavedChanges, useCmsSectionSaver, usePosDraft, usePosShortcuts
 │   ├── lib/             # Konfigurasi env ringan (supabaseEnv.ts) & lazy Supabase client (supabase.ts)
 │   ├── pages/           # LandingPage, LoginPage, & pages/admin/* (Dashboard, POS, Inventory, Transactions, CMS, Profile)
 │   ├── services/        # publicApi.ts (read-only fetch publik), storeApi.ts, cmsApi.ts, storageApi.ts
 │   ├── types/           # Kontrak interface TypeScript terpusat
-│   └── utils/           # rbac.ts, pricing.ts, dateFormat.ts, catalogMappers.ts, cmsMappers.ts, financeAnalytics.ts, excelExport.ts, whatsapp.ts
+│   └── utils/           # rbac, pricing, dateFormat, storeLabels, stockUtils, sessionStorage, catalogMappers, cmsMappers, financeAnalytics, excelExport, whatsapp
 └── supabase/
     ├── migrations/      # 7 file skema DDL, RBAC RLS, storage bucket, PL/pgSQL SECURITY DEFINER RPC & realtime
     └── seed.sql         # Data awal 26 produk, 53 varian SKU (dengan is_grosir_fixed), paket, testimoni & FAQ

@@ -19,7 +19,6 @@ import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
 import {
   NormalizedProduct,
-  NormalizedProductVariant,
   ProductCategory,
 } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
@@ -41,19 +40,13 @@ import {
   filterStockLogs,
 } from '../../components/pos/StockMutationsView';
 import { TablePagination } from '../../components/ui/TablePagination';
-
-interface InventoryRow {
-  product: NormalizedProduct;
-  variant: NormalizedProductVariant;
-}
-
-const CATEGORY_NAME: Record<Exclude<ProductCategory, 'all'>, string> = {
-  kurma: 'Kurma Premium',
-  'kismis-kacang': 'Kacang & Kismis',
-  'cokelat-gift': 'Cokelat & Suvenir',
-  'zamzam-herbal': 'Air Zamzam & Herbal',
-  paket: 'Paket Oleh-Oleh',
-};
+import {
+  FlattenedVariantRow,
+  flattenProductVariants,
+  getStockHealth,
+} from '../../utils/stockUtils';
+import { PRODUCT_CATEGORY_LABELS, PRODUCT_CATEGORY_OPTIONS } from '../../utils/storeLabels';
+import { usePagination } from '../../hooks/usePagination';
 
 const DEFAULT_MUTATION_FILTERS: MutationFilterState = {
   searchQuery: '',
@@ -82,20 +75,28 @@ export const InventoryPage: React.FC = () => {
   const [categoryFilter, setCategoryFilter] = useState<ProductCategory>('all');
   const [statusTab, setStatusTab] = useState<'all' | 'aman' | 'menipis' | 'habis'>('all');
 
-  const [pageSize, setPageSize] = useState<number>(10);
-  const [currentPage, setCurrentPage] = useState<number>(1);
-
   const [mutationFilters, setMutationFilters] =
     useState<MutationFilterState>(DEFAULT_MUTATION_FILTERS);
-  const [mutPageSize, setMutPageSize] = useState<number>(10);
-  const [mutCurrentPage, setMutCurrentPage] = useState<number>(1);
 
-  const [adjustTarget, setAdjustTarget] = useState<InventoryRow | null>(null);
+  const [adjustTarget, setAdjustTarget] = useState<FlattenedVariantRow | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [formInitialMode, setFormInitialMode] = useState<ProductFormCreateMode>('new-product');
   const [presetParentProduct, setPresetParentProduct] = useState<NormalizedProduct | null>(null);
-  const [editTarget, setEditTarget] = useState<InventoryRow | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<InventoryRow | null>(null);
+  const [editTarget, setEditTarget] = useState<FlattenedVariantRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<FlattenedVariantRow | null>(null);
+
+  const filteredMutationLogs = useMemo(
+    () => filterStockLogs(stockLogs, mutationFilters),
+    [stockLogs, mutationFilters]
+  );
+
+  const {
+    currentPage: mutCurrentPage,
+    setCurrentPage: setMutCurrentPage,
+    pageSize: mutPageSize,
+    setPageSize: setMutPageSize,
+    resetPage: resetMutPage,
+  } = usePagination(filteredMutationLogs, 10);
 
   const switchView = (view: 'stock' | 'mutations') => {
     const nextParams = new URLSearchParams(searchParams);
@@ -112,19 +113,19 @@ export const InventoryPage: React.FC = () => {
       ...DEFAULT_MUTATION_FILTERS,
       searchQuery: sku,
     });
-    setMutCurrentPage(1);
+    resetMutPage();
     switchView('mutations');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleMutationFiltersChange = (next: Partial<MutationFilterState>) => {
     setMutationFilters((prev) => ({ ...prev, ...next }));
-    setMutCurrentPage(1);
+    resetMutPage();
   };
 
   const handleResetMutationFilters = () => {
     setMutationFilters(DEFAULT_MUTATION_FILTERS);
-    setMutCurrentPage(1);
+    resetMutPage();
     toast.info('Filter riwayat mutasi stok telah direset.', {
       title: 'Filter Direset',
       replaceKey: 'inv-filter',
@@ -132,20 +133,10 @@ export const InventoryPage: React.FC = () => {
     });
   };
 
-  const filteredMutationLogs = useMemo(
-    () => filterStockLogs(stockLogs, mutationFilters),
-    [stockLogs, mutationFilters]
+  const allRows = useMemo<FlattenedVariantRow[]>(
+    () => flattenProductVariants(products),
+    [products]
   );
-
-  const allRows = useMemo<InventoryRow[]>(() => {
-    const rows: InventoryRow[] = [];
-    for (const product of products) {
-      for (const variant of product.variants) {
-        rows.push({ product, variant });
-      }
-    }
-    return rows;
-  }, [products]);
 
   const kpis = useMemo(() => {
     let totalUnits = 0;
@@ -159,9 +150,10 @@ export const InventoryPage: React.FC = () => {
       totalUnits += variant.stock;
       totalAssetValue += variant.stock * variant.costPrice;
       totalRetailValue += variant.stock * variant.price;
-      if (variant.stock <= 0) {
+      const health = getStockHealth(variant.stock, variant.minStock);
+      if (health === 'out') {
         outOfStockCount++;
-      } else if (variant.stock <= variant.minStock) {
+      } else if (health === 'low') {
         lowStockCount++;
       } else {
         safeStockCount++;
@@ -206,29 +198,22 @@ export const InventoryPage: React.FC = () => {
     });
   }, [allRows, categoryFilter, statusTab, searchQuery]);
 
-  // Reset to page 1 when filters or pageSize change
+  const {
+    totalPages,
+    safeCurrentPage,
+    paginatedItems: paginatedRows,
+    displayStart,
+    displayEnd,
+    setCurrentPage,
+    pageSize,
+    setPageSize,
+    resetPage,
+  } = usePagination(filteredRows, 10);
+
+  // Reset to page 1 when filters change
   useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, categoryFilter, statusTab, pageSize]);
-
-  const totalPages = useMemo(() => {
-    if (pageSize <= 0) return 1;
-    return Math.max(1, Math.ceil(filteredRows.length / pageSize));
-  }, [filteredRows.length, pageSize]);
-
-  const safeCurrentPage = Math.min(currentPage, totalPages);
-
-  const paginatedRows = useMemo(() => {
-    if (pageSize <= 0) return filteredRows;
-    const start = (safeCurrentPage - 1) * pageSize;
-    return filteredRows.slice(start, start + pageSize);
-  }, [filteredRows, safeCurrentPage, pageSize]);
-
-  const displayStart = filteredRows.length === 0 ? 0 : (safeCurrentPage - 1) * (pageSize <= 0 ? filteredRows.length : pageSize) + 1;
-  const displayEnd =
-    pageSize <= 0
-      ? filteredRows.length
-      : Math.min(filteredRows.length, safeCurrentPage * pageSize);
+    resetPage();
+  }, [searchQuery, categoryFilter, statusTab, resetPage]);
 
   const handleExportExcel = async () => {
     if (isExporting) return;
@@ -494,11 +479,11 @@ export const InventoryPage: React.FC = () => {
               className="w-full lg:w-auto h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-xs font-medium text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
             >
               <option value="all">Semua Kategori</option>
-              <option value="kurma">Kurma Premium</option>
-              <option value="kismis-kacang">Kacang &amp; Kismis</option>
-              <option value="cokelat-gift">Cokelat &amp; Suvenir</option>
-              <option value="zamzam-herbal">Air Zamzam &amp; Herbal</option>
-              <option value="paket">Paket Oleh-Oleh</option>
+              {PRODUCT_CATEGORY_OPTIONS.map((opt) => (
+                <option key={opt.key} value={opt.key}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -559,8 +544,9 @@ export const InventoryPage: React.FC = () => {
                 </tr>
               ) : (
                 paginatedRows.map(({ product, variant }) => {
-                  const isOut = variant.stock <= 0;
-                  const isLow = variant.stock > 0 && variant.stock <= variant.minStock;
+                  const stockHealth = getStockHealth(variant.stock, variant.minStock);
+                  const isOut = stockHealth === 'out';
+                  const isLow = stockHealth === 'low';
                   const ratio = Math.min(
                     100,
                     Math.round((variant.stock / Math.max(1, variant.minStock * 3)) * 100)
@@ -610,7 +596,7 @@ export const InventoryPage: React.FC = () => {
 
                       <td className="py-3 px-2">
                         <span className="inline-block whitespace-nowrap px-1.5 py-0.5 bg-[#F1F5F3] border border-[#E2E8E5] text-[10px] font-semibold uppercase tracking-wider text-[#52605A]">
-                          {CATEGORY_NAME[product.category]}
+                          {PRODUCT_CATEGORY_LABELS[product.category]}
                         </span>
                       </td>
 
@@ -789,10 +775,7 @@ export const InventoryPage: React.FC = () => {
           onFiltersChange={handleMutationFiltersChange}
           onResetFilters={handleResetMutationFilters}
           onPageChange={setMutCurrentPage}
-          onPageSizeChange={(size) => {
-            setMutPageSize(size);
-            setMutCurrentPage(1);
-          }}
+          onPageSizeChange={setMutPageSize}
         />
       )}
 

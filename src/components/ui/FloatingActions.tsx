@@ -3,6 +3,7 @@ import { ArrowUp, X } from 'lucide-react';
 import { WhatsAppIcon } from './WhatsAppIcon';
 import { generateWhatsAppUrl } from '../../utils/whatsapp';
 import { useStore } from '../../context/StoreContext';
+import { getSessionFlag, setSessionFlag } from '../../utils/sessionStorage';
 
 const HIDE_WA_TOOLTIP_KEY = 'alfaratha_hide_wa_tooltip';
 
@@ -10,21 +11,13 @@ export const FloatingActions: React.FC = () => {
   const { siteContent } = useStore();
   const { general } = siteContent;
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [showTooltip, setShowTooltip] = useState<boolean>(() => {
-    try {
-      return window.sessionStorage.getItem(HIDE_WA_TOOLTIP_KEY) !== '1';
-    } catch {
-      return true;
-    }
-  });
+  const [showTooltip, setShowTooltip] = useState<boolean>(
+    () => !getSessionFlag(HIDE_WA_TOOLTIP_KEY)
+  );
 
   const handleDismissTooltip = () => {
     setShowTooltip(false);
-    try {
-      window.sessionStorage.setItem(HIDE_WA_TOOLTIP_KEY, '1');
-    } catch {
-      // Ignore storage error
-    }
+    setSessionFlag(HIDE_WA_TOOLTIP_KEY, true);
   };
 
   useEffect(() => {

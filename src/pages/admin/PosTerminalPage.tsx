@@ -21,11 +21,15 @@ import {
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
-import { CartItem, PaymentMethod, PricingMode, ProductCategory, TransactionRecord } from '../../types';
+import { CartItem, PaymentMethod, ProductCategory, TransactionRecord } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
 import { calculatePosPricing, JAMAAH_MIN_ELIGIBLE_UNITS } from '../../utils/pricing';
 import { ReceiptModal } from '../../components/pos/ReceiptModal';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
+import { PAYMENT_METHOD_LABELS, POS_FILTER_CATEGORIES } from '../../utils/storeLabels';
+import { flattenProductVariants, getStockHealth } from '../../utils/stockUtils';
+import { usePosDraft } from '../../hooks/usePosDraft';
+import { usePosShortcuts } from '../../hooks/usePosShortcuts';
 
 interface FlattenedPosItem {
   productId: string;
@@ -42,62 +46,6 @@ interface FlattenedPosItem {
   minStock: number;
   isGrosirFixed: boolean;
   badgeText?: string;
-}
-
-const CATEGORY_LABELS: { key: ProductCategory; label: string }[] = [
-  { key: 'all', label: 'Semua Produk' },
-  { key: 'kurma', label: 'Kurma Premium' },
-  { key: 'kismis-kacang', label: 'Kacang & Kismis' },
-  { key: 'cokelat-gift', label: 'Cokelat & Suvenir' },
-  { key: 'zamzam-herbal', label: 'Air Zamzam & Herbal' },
-  { key: 'paket', label: 'Paket Oleh-Oleh' },
-];
-
-interface PosCartDraft {
-  cart: CartItem[];
-  pricingMode: PricingMode;
-  customerName: string;
-  customerPhone: string;
-  notes: string;
-  paymentMethod: PaymentMethod;
-}
-
-const VALID_PRICING_MODES = new Set<PricingMode>(['eceran', 'jamaah']);
-const VALID_PAYMENT_METHODS = new Set<PaymentMethod>(['cash', 'qris', 'transfer', 'edc']);
-
-function loadPosDraft(storageKey: string): PosCartDraft | null {
-  try {
-    const raw = window.sessionStorage.getItem(storageKey);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<PosCartDraft>;
-    if (!parsed || typeof parsed !== 'object') return null;
-
-    const cart = Array.isArray(parsed.cart)
-      ? parsed.cart.filter(
-          (item): item is CartItem =>
-            Boolean(item) &&
-            typeof item.productId === 'string' &&
-            typeof item.variantId === 'string' &&
-            typeof item.quantity === 'number' &&
-            item.quantity > 0
-        )
-      : [];
-
-    return {
-      cart,
-      pricingMode: VALID_PRICING_MODES.has(parsed.pricingMode as PricingMode)
-        ? (parsed.pricingMode as PricingMode)
-        : 'eceran',
-      customerName: typeof parsed.customerName === 'string' ? parsed.customerName : '',
-      customerPhone: typeof parsed.customerPhone === 'string' ? parsed.customerPhone : '',
-      notes: typeof parsed.notes === 'string' ? parsed.notes : '',
-      paymentMethod: VALID_PAYMENT_METHODS.has(parsed.paymentMethod as PaymentMethod)
-        ? (parsed.paymentMethod as PaymentMethod)
-        : 'cash',
-    };
-  } catch {
-    return null;
-  }
 }
 
 function formatQuickCashLabel(val: number): string {
@@ -119,12 +67,21 @@ export const PosTerminalPage: React.FC = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<ProductCategory>('all');
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [pricingMode, setPricingMode] = useState<PricingMode>('eceran');
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-  const [notes, setNotes] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const {
+    cart,
+    setCart,
+    pricingMode,
+    setPricingMode,
+    customerName,
+    setCustomerName,
+    customerPhone,
+    setCustomerPhone,
+    notes,
+    setNotes,
+    paymentMethod,
+    setPaymentMethod,
+    clearDraft,
+  } = usePosDraft(currentUser?.id);
   const [cashReceivedInput, setCashReceivedInput] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [activeReceipt, setActiveReceipt] = useState<TransactionRecord | null>(null);
@@ -133,60 +90,6 @@ export const PosTerminalPage: React.FC = () => {
   const [isProcessingCheckout, setIsProcessingCheckout] = useState(false);
   const [editingQty, setEditingQty] = useState<{ key: string; value: string } | null>(null);
 
-  const draftStorageKey = useMemo(
-    () => (currentUser?.id ? `alfaratha_pos_draft_${currentUser.id}` : null),
-    [currentUser?.id]
-  );
-  const hydratedDraftKeyRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!draftStorageKey) {
-      hydratedDraftKeyRef.current = null;
-      return;
-    }
-    if (hydratedDraftKeyRef.current === draftStorageKey) return;
-
-    const draft = loadPosDraft(draftStorageKey);
-    if (draft) {
-      setCart(draft.cart);
-      setPricingMode(draft.pricingMode);
-      setCustomerName(draft.customerName);
-      setCustomerPhone(draft.customerPhone);
-      setNotes(draft.notes);
-      setPaymentMethod(draft.paymentMethod);
-    }
-    hydratedDraftKeyRef.current = draftStorageKey;
-  }, [draftStorageKey]);
-
-  useEffect(() => {
-    if (!draftStorageKey || hydratedDraftKeyRef.current !== draftStorageKey) return;
-    try {
-      const isClean =
-        cart.length === 0 &&
-        customerName === '' &&
-        customerPhone === '' &&
-        notes === '' &&
-        pricingMode === 'eceran' &&
-        paymentMethod === 'cash';
-
-      if (isClean) {
-        window.sessionStorage.removeItem(draftStorageKey);
-      } else {
-        const payload: PosCartDraft = {
-          cart,
-          pricingMode,
-          customerName,
-          customerPhone,
-          notes,
-          paymentMethod,
-        };
-        window.sessionStorage.setItem(draftStorageKey, JSON.stringify(payload));
-      }
-    } catch {
-      // Ignore storage quota / private mode restrictions
-    }
-  }, [draftStorageKey, cart, pricingMode, customerName, customerPhone, notes, paymentMethod]);
-
   const scrollCategories = (direction: 'left' | 'right') => {
     if (!categoryTrackRef.current) return;
     const offset = direction === 'left' ? -220 : 220;
@@ -194,30 +97,26 @@ export const PosTerminalPage: React.FC = () => {
   };
 
   // Flatten products into sellable SKU variants
-  const posItems = useMemo<FlattenedPosItem[]>(() => {
-    const list: FlattenedPosItem[] = [];
-    for (const p of products) {
-      for (const v of p.variants) {
-        list.push({
-          productId: p.id,
-          variantId: v.id,
-          sku: v.sku,
-          name: p.name,
-          variantLabel: v.label,
-          category: p.category,
-          origin: p.origin,
-          imageUrl: p.imageUrl,
-          price: v.price,
-          costPrice: v.costPrice,
-          stock: v.stock,
-          minStock: v.minStock,
-          isGrosirFixed: v.isGrosirFixed,
-          badgeText: p.badgeText,
-        });
-      }
-    }
-    return list;
-  }, [products]);
+  const posItems = useMemo<FlattenedPosItem[]>(
+    () =>
+      flattenProductVariants(products).map(({ product: p, variant: v }) => ({
+        productId: p.id,
+        variantId: v.id,
+        sku: v.sku,
+        name: p.name,
+        variantLabel: v.label,
+        category: p.category,
+        origin: p.origin,
+        imageUrl: p.imageUrl,
+        price: v.price,
+        costPrice: v.costPrice,
+        stock: v.stock,
+        minStock: v.minStock,
+        isGrosirFixed: v.isGrosirFixed,
+        badgeText: p.badgeText,
+      })),
+    [products]
+  );
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { all: posItems.length };
@@ -514,20 +413,10 @@ export const PosTerminalPage: React.FC = () => {
   };
 
   const handleClearCart = () => {
-    setCart([]);
+    clearDraft();
     setCashReceivedInput('');
-    setCustomerName('');
-    setCustomerPhone('');
-    setNotes('');
     setEditingQty(null);
     setErrorMsg('');
-    if (draftStorageKey) {
-      try {
-        window.sessionStorage.removeItem(draftStorageKey);
-      } catch {
-        // Ignore storage error
-      }
-    }
     toast.info('Daftar item di keranjang kasir telah dikosongkan.', {
       title: 'Keranjang Kosong',
       replaceKey: 'pos-cart',
@@ -566,19 +455,9 @@ export const PosTerminalPage: React.FC = () => {
 
       if (res.transaction) {
         setActiveReceipt(res.transaction);
-        setCart([]);
+        clearDraft();
         setCashReceivedInput('');
-        setCustomerName('');
-        setCustomerPhone('');
-        setNotes('');
         setEditingQty(null);
-        if (draftStorageKey) {
-          try {
-            window.sessionStorage.removeItem(draftStorageKey);
-          } catch {
-            // Ignore storage error
-          }
-        }
         toast.success(
           `Faktur ${res.transaction.invoiceNumber} (${formatIDR(res.transaction.total)}) berhasil diproses.`,
           { title: 'Transaksi Selesai' }
@@ -589,34 +468,11 @@ export const PosTerminalPage: React.FC = () => {
     }
   };
 
-  const handleCheckoutRef = useRef(handleCheckout);
-  handleCheckoutRef.current = handleCheckout;
-  const modalOpenRef = useRef(false);
-  modalOpenRef.current = clearCartModalOpen || Boolean(activeReceipt) || isProcessingCheckout;
-
-  // Keyboard shortcuts F2 or / (focus search) and F9 (checkout when no modal open)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const tag = target?.tagName?.toLowerCase();
-      const isTyping =
-        tag === 'input' ||
-        tag === 'textarea' ||
-        tag === 'select' ||
-        Boolean(target?.isContentEditable);
-
-      if (e.key === 'F2' || (e.key === '/' && !isTyping && !modalOpenRef.current)) {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-      } else if (e.key === 'F9') {
-        e.preventDefault();
-        if (modalOpenRef.current) return;
-        void handleCheckoutRef.current();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  usePosShortcuts({
+    searchInputRef,
+    isBlocked: clearCartModalOpen || Boolean(activeReceipt) || isProcessingCheckout,
+    onCheckout: handleCheckout,
+  });
 
   const quickCashOptions = useMemo(() => {
     if (grandTotal <= 0) return [50000, 100000, 200000, 500000];
@@ -639,10 +495,10 @@ export const PosTerminalPage: React.FC = () => {
     sub: string;
     icon: React.FC<{ className?: string }>;
   }[] = [
-    { id: 'cash', label: 'Tunai / Cash', sub: 'Kasir Langsung', icon: Banknote },
-    { id: 'qris', label: 'QRIS', sub: 'Scan QR', icon: QrCode },
-    { id: 'transfer', label: 'Transfer Bank', sub: 'BSI / BCA', icon: Landmark },
-    { id: 'edc', label: 'Debit EDC', sub: 'Kartu Debit', icon: CreditCard },
+    { id: 'cash', label: PAYMENT_METHOD_LABELS.cash, sub: 'Kasir Langsung', icon: Banknote },
+    { id: 'qris', label: PAYMENT_METHOD_LABELS.qris, sub: 'Scan QR', icon: QrCode },
+    { id: 'transfer', label: PAYMENT_METHOD_LABELS.transfer, sub: 'BSI / BCA', icon: Landmark },
+    { id: 'edc', label: PAYMENT_METHOD_LABELS.edc, sub: 'Kartu Debit', icon: CreditCard },
   ];
 
   return (
@@ -736,7 +592,7 @@ export const PosTerminalPage: React.FC = () => {
                 ref={categoryTrackRef}
                 className="flex items-center gap-1.5 overflow-x-auto pb-1.5 flex-1 min-w-0 scroll-smooth"
               >
-                {CATEGORY_LABELS.map((cat) => {
+                {POS_FILTER_CATEGORIES.map((cat) => {
                   const isActive = activeCategory === cat.key;
                   return (
                     <button
@@ -782,8 +638,9 @@ export const PosTerminalPage: React.FC = () => {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-3.5 pb-2">
               {filteredItems.map((item) => {
-                const isOutOfStock = item.stock <= 0;
-                const isLowStock = item.stock > 0 && item.stock <= item.minStock;
+                const stockHealth = getStockHealth(item.stock, item.minStock);
+                const isOutOfStock = stockHealth === 'out';
+                const isLowStock = stockHealth === 'low';
                 const inCart = cart.find(
                   (c) => c.productId === item.productId && c.variantId === item.variantId
                 );

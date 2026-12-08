@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   Gift,
   MessageSquareQuote,
@@ -20,6 +20,7 @@ import { useToast } from '../../context/ToastContext';
 import { CmsFaqItem, CmsPackageBundle, CmsTestimonial } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
+import { useBeforeUnloadWarning } from '../../hooks/useUnsavedChanges';
 import { PackageBundleModal } from '../../components/cms/PackageBundleModal';
 import { TestimonialModal } from '../../components/cms/TestimonialModal';
 import { FaqModal } from '../../components/cms/FaqModal';
@@ -68,15 +69,7 @@ export const ContentCmsPage: React.FC = () => {
     setActiveTab(nextTab);
   };
 
-  useEffect(() => {
-    if (!hasUnsavedSectionChanges) return;
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [hasUnsavedSectionChanges]);
+  useBeforeUnloadWarning(hasUnsavedSectionChanges);
 
   const [bundleModalOpen, setBundleModalOpen] = useState(false);
   const [editBundleTarget, setEditBundleTarget] = useState<CmsPackageBundle | null>(null);

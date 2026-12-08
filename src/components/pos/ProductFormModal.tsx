@@ -12,6 +12,7 @@ import { ImagePickerField } from '../ui/ImagePickerField';
 import { formatIDR } from '../../utils/whatsapp';
 import { formatIndonesianDate } from '../../utils/dateFormat';
 import { getRoleCapabilities } from '../../utils/rbac';
+import { PRODUCT_CATEGORY_OPTIONS } from '../../utils/storeLabels';
 import { useAccessibleModal } from '../../hooks/useAccessibleModal';
 
 export type ProductFormCreateMode = 'new-product' | 'add-variant';
@@ -487,11 +488,11 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                   }
                   className="w-full h-10 px-3 bg-[#F8FAF9] border border-[#E2E8E5] text-sm text-[#18221E] focus:outline-none focus:border-[#3A6B5C]"
                 >
-                  <option value="kurma">Kurma Premium</option>
-                  <option value="kismis-kacang">Kacang &amp; Kismis</option>
-                  <option value="cokelat-gift">Cokelat &amp; Suvenir</option>
-                  <option value="zamzam-herbal">Air Zamzam &amp; Herbal</option>
-                  <option value="paket">Paket Oleh-Oleh</option>
+                  {PRODUCT_CATEGORY_OPTIONS.map((opt) => (
+                    <option key={opt.key} value={opt.key}>
+                      {opt.label}
+                    </option>
+                  ))}
                 </select>
               </div>
 

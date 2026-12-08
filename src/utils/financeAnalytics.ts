@@ -1,4 +1,5 @@
 import { getWibDaysRemaining, getWibTodayStartMs } from './dateFormat';
+import { PAYMENT_METHOD_LABELS, PRODUCT_CATEGORY_LABELS } from './storeLabels';
 import {
   NormalizedProduct,
   PaymentMethod,
@@ -23,20 +24,10 @@ export const ANALYTICS_PERIOD_OPTIONS: { key: AnalyticsPeriod; label: string }[]
 ];
 
 const CATEGORY_TITLES: Record<AnalyticsCategoryKey, string> = {
-  kurma: 'Kurma Premium',
-  'kismis-kacang': 'Kacang & Kismis',
-  'cokelat-gift': 'Cokelat & Suvenir',
-  'zamzam-herbal': 'Air Zamzam & Herbal',
-  paket: 'Paket Oleh-Oleh',
+  ...PRODUCT_CATEGORY_LABELS,
   lainnya: 'Produk Lainnya / Arsip',
 };
 
-const PAYMENT_TITLES: Record<PaymentMethod, string> = {
-  cash: 'Tunai / Cash',
-  qris: 'QRIS',
-  transfer: 'Transfer Bank',
-  edc: 'Debit EDC',
-};
 
 export function getWibDateKey(input: string | Date = new Date()): string {
   const d = typeof input === 'string' ? new Date(input) : input;
@@ -485,7 +476,7 @@ export function buildDashboardAnalytics(
     Object.keys(paymentAcc) as PaymentMethod[]
   ).map((method) => ({
     method,
-    label: PAYMENT_TITLES[method],
+    label: PAYMENT_METHOD_LABELS[method],
     count: paymentAcc[method].count,
     total: paymentAcc[method].total,
     sharePct: revenue > 0 ? Math.round((paymentAcc[method].total / revenue) * 1000) / 10 : 0,

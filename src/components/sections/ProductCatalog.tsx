@@ -4,6 +4,8 @@ import { WhatsAppIcon } from '../ui/WhatsAppIcon';
 import { useStore } from '../../context/StoreContext';
 import { ProductCategory, NormalizedProduct } from '../../types';
 import { generateWhatsAppUrl, formatIDR } from '../../utils/whatsapp';
+import { CATALOG_FILTER_CATEGORIES } from '../../utils/storeLabels';
+import { getStockHealth } from '../../utils/stockUtils';
 
 const ProductDetailModal = lazy(() =>
   import('./ProductDetailModal').then((m) => ({ default: m.ProductDetailModal }))
@@ -23,13 +25,7 @@ export const ProductCatalog: React.FC = () => {
   const [selectedVariants, setSelectedVariants] = useState<Record<string, number>>({});
   const [detailProductId, setDetailProductId] = useState<string | null>(null);
 
-  const categories: { key: ProductCategory; label: string }[] = [
-    { key: 'all', label: 'Semua Produk' },
-    { key: 'kurma', label: 'Kurma Premium' },
-    { key: 'kismis-kacang', label: 'Kacang & Kismis' },
-    { key: 'cokelat-gift', label: 'Cokelat & Suvenir' },
-    { key: 'zamzam-herbal', label: 'Air Zamzam & Herbal' },
-  ];
+  const categories = CATALOG_FILTER_CATEGORIES;
 
   const getActiveVariant = (product: NormalizedProduct) => {
     const idx = selectedVariants[product.id] ?? product.defaultVariantIndex ?? 0;
@@ -236,9 +232,13 @@ export const ProductCatalog: React.FC = () => {
         <div className="flex md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4 lg:gap-5 overflow-x-auto snap-x snap-mandatory scrollbar-none pb-5 -mx-4 px-4 sm:mx-0 sm:px-0 items-stretch">
           {displayedProducts.map((product) => {
             const activeVariant = getActiveVariant(product);
-            const isOutOfStock = activeVariant.stock <= 0 || !activeVariant.inStock;
-            const isLowStock =
-              !isOutOfStock && activeVariant.stock <= activeVariant.minStock;
+            const stockHealth = getStockHealth(
+              activeVariant.stock,
+              activeVariant.minStock,
+              activeVariant.inStock
+            );
+            const isOutOfStock = stockHealth === 'out';
+            const isLowStock = stockHealth === 'low';
             const waUrl = generateWhatsAppUrl({
               productName: product.name,
               variantLabel: activeVariant.label,

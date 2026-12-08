@@ -3,6 +3,7 @@ import { ArrowDown, Snowflake, ShieldCheck, Truck, Star, MapPin, ArrowRight } fr
 import { WhatsAppIcon } from '../ui/WhatsAppIcon';
 import { generateWhatsAppUrl } from '../../utils/whatsapp';
 import { useStore } from '../../context/StoreContext';
+import { getStockHealth } from '../../utils/stockUtils';
 
 export const HeroSection: React.FC = () => {
   const { siteContent, products } = useStore();
@@ -25,7 +26,7 @@ export const HeroSection: React.FC = () => {
     const refVariant =
       matchedShowcaseProduct.variants[matchedShowcaseProduct.defaultVariantIndex ?? 0] ||
       matchedShowcaseProduct.variants[0];
-    if (refVariant && refVariant.stock > 0 && refVariant.stock <= refVariant.minStock) {
+    if (refVariant && getStockHealth(refVariant.stock, refVariant.minStock) === 'low') {
       return { text: `SISA ${refVariant.stock} UNIT`, tone: 'low' as const };
     }
     return { text: hero.showcaseStatus, tone: 'default' as const };

@@ -632,6 +632,37 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [currentUser]
   );
 
+  const runStoreMutation = useCallback(
+    async <T extends ActionResult>(
+      task: () => Promise<T>,
+      options?: { withAdminRecords?: boolean }
+    ): Promise<T> => {
+      const res = await task();
+      if (res.ok) {
+        suppressAndResetRealtimeQueue();
+        if (options?.withAdminRecords) {
+          await Promise.all([refreshProducts(), refreshAdminRecords()]);
+        } else {
+          await refreshProducts();
+        }
+      }
+      return res;
+    },
+    [suppressAndResetRealtimeQueue, refreshProducts, refreshAdminRecords]
+  );
+
+  const runCmsMutation = useCallback(
+    async (task: () => Promise<ActionResult>): Promise<ActionResult> => {
+      const res = await task();
+      if (res.ok) {
+        suppressAndResetRealtimeQueue();
+        await refreshCmsContent();
+      }
+      return res;
+    },
+    [suppressAndResetRealtimeQueue, refreshCmsContent]
+  );
+
   const completeCheckout = useCallback(
     async (payload: CheckoutPayload): Promise<CheckoutResult> => {
       if (payload.items.length === 0) {
@@ -651,79 +682,73 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         };
       }
 
-      const { processPosCheckoutInDb } = await loadStoreApi();
-      const res = await processPosCheckoutInDb(payload);
-      if (!res.ok || !res.transaction) {
-        return { ok: false, error: res.error || 'Transaksi gagal diproses.' };
-      }
-
-      suppressAndResetRealtimeQueue();
-      await Promise.all([refreshProducts(), refreshAdminRecords()]);
-      return { ok: true, transaction: res.transaction };
+      return runStoreMutation(
+        async () => {
+          const { processPosCheckoutInDb } = await loadStoreApi();
+          const res = await processPosCheckoutInDb(payload);
+          if (!res.ok || !res.transaction) {
+            return { ok: false, error: res.error || 'Transaksi gagal diproses.' };
+          }
+          return { ok: true, transaction: res.transaction };
+        },
+        { withAdminRecords: true }
+      );
     },
-    [suppressAndResetRealtimeQueue, refreshProducts, refreshAdminRecords]
+    [runStoreMutation]
   );
 
   const voidTransaction = useCallback(
-    async (transactionId: string, reason: string): Promise<ActionResult> => {
-      const { voidPosTransactionInDb } = await loadStoreApi();
-      const res = await voidPosTransactionInDb(transactionId, reason);
-      if (!res.ok) {
-        return res;
-      }
-      suppressAndResetRealtimeQueue();
-      await Promise.all([refreshProducts(), refreshAdminRecords()]);
-      return { ok: true };
-    },
-    [suppressAndResetRealtimeQueue, refreshProducts, refreshAdminRecords]
+    (transactionId: string, reason: string): Promise<ActionResult> =>
+      runStoreMutation(
+        async () => {
+          const { voidPosTransactionInDb } = await loadStoreApi();
+          return voidPosTransactionInDb(transactionId, reason);
+        },
+        { withAdminRecords: true }
+      ),
+    [runStoreMutation]
   );
 
   const adjustStock = useCallback(
-    async (
+    (
       productId: string,
       variantId: string,
       delta: number,
       type: Exclude<StockAdjustmentType, 'penjualan'>,
       reason: string
-    ): Promise<ActionResult> => {
-      const { adjustVariantStockInDb } = await loadStoreApi();
-      const res = await adjustVariantStockInDb(productId, variantId, delta, type, reason);
-      if (!res.ok) {
-        return res;
-      }
-      suppressAndResetRealtimeQueue();
-      await Promise.all([refreshProducts(), refreshAdminRecords()]);
-      return { ok: true };
-    },
-    [suppressAndResetRealtimeQueue, refreshProducts, refreshAdminRecords]
+    ): Promise<ActionResult> =>
+      runStoreMutation(
+        async () => {
+          const { adjustVariantStockInDb } = await loadStoreApi();
+          return adjustVariantStockInDb(productId, variantId, delta, type, reason);
+        },
+        { withAdminRecords: true }
+      ),
+    [runStoreMutation]
   );
 
   const addProduct = useCallback(
-    async (input: NewProductInput): Promise<ActionResult> => {
-      const { createProductInDb } = await loadStoreApi();
-      const res = await createProductInDb(input);
-      if (!res.ok) {
-        return res;
-      }
-      suppressAndResetRealtimeQueue();
-      await Promise.all([refreshProducts(), refreshAdminRecords()]);
-      return { ok: true };
-    },
-    [suppressAndResetRealtimeQueue, refreshProducts, refreshAdminRecords]
+    (input: NewProductInput): Promise<ActionResult> =>
+      runStoreMutation(
+        async () => {
+          const { createProductInDb } = await loadStoreApi();
+          return createProductInDb(input);
+        },
+        { withAdminRecords: true }
+      ),
+    [runStoreMutation]
   );
 
   const addProductVariant = useCallback(
-    async (input: NewVariantInput): Promise<ActionResult> => {
-      const { addProductVariantInDb } = await loadStoreApi();
-      const res = await addProductVariantInDb(input);
-      if (!res.ok) {
-        return res;
-      }
-      suppressAndResetRealtimeQueue();
-      await Promise.all([refreshProducts(), refreshAdminRecords()]);
-      return { ok: true };
-    },
-    [suppressAndResetRealtimeQueue, refreshProducts, refreshAdminRecords]
+    (input: NewVariantInput): Promise<ActionResult> =>
+      runStoreMutation(
+        async () => {
+          const { addProductVariantInDb } = await loadStoreApi();
+          return addProductVariantInDb(input);
+        },
+        { withAdminRecords: true }
+      ),
+    [runStoreMutation]
   );
 
   const updateProductVariant = useCallback(
@@ -753,38 +778,29 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         prevUrl && products.some((p) => p.id !== productId && p.imageUrl === prevUrl)
       );
 
-      const { updateProductVariantInDb } = await loadStoreApi();
-      const res = await updateProductVariantInDb(productId, variantId, updates, {
-        canUpdateCostPrice: currentUser?.role === 'Supervisor',
-        cleanupUnusedImageUrl:
-          prevUrl && !isOldUrlShared && prevUrl !== updates.imageUrl ? prevUrl : undefined,
+      return runStoreMutation(async () => {
+        const { updateProductVariantInDb } = await loadStoreApi();
+        return updateProductVariantInDb(productId, variantId, updates, {
+          canUpdateCostPrice: currentUser?.role === 'Supervisor',
+          cleanupUnusedImageUrl:
+            prevUrl && !isOldUrlShared && prevUrl !== updates.imageUrl ? prevUrl : undefined,
+        });
       });
-      if (!res.ok) {
-        return res;
-      }
-      suppressAndResetRealtimeQueue();
-      await refreshProducts();
-      return { ok: true };
     },
-    [products, suppressAndResetRealtimeQueue, refreshProducts, currentUser?.role]
+    [products, runStoreMutation, currentUser?.role]
   );
 
   const deleteProductVariant = useCallback(
-    async (productId: string, variantId: string): Promise<ActionResult> => {
-      const { deleteProductVariantInDb } = await loadStoreApi();
-      const res = await deleteProductVariantInDb(productId, variantId);
-      if (!res.ok) {
-        return res;
-      }
-      suppressAndResetRealtimeQueue();
-      await refreshProducts();
-      return { ok: true };
-    },
-    [suppressAndResetRealtimeQueue, refreshProducts]
+    (productId: string, variantId: string): Promise<ActionResult> =>
+      runStoreMutation(async () => {
+        const { deleteProductVariantInDb } = await loadStoreApi();
+        return deleteProductVariantInDb(productId, variantId);
+      }),
+    [runStoreMutation]
   );
 
   const deleteProduct = useCallback(
-    async (productId: string): Promise<ActionResult> => {
+    (productId: string): Promise<ActionResult> => {
       const targetProduct = products.find((p) => p.id === productId);
       const oldUrl = targetProduct?.imageUrl;
       const isShared = Boolean(
@@ -792,98 +808,70 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           (products.some((p) => p.id !== productId && p.imageUrl === oldUrl) ||
             siteContent.hero.showcaseImageUrl === oldUrl)
       );
-      const { deleteProductInDb } = await loadStoreApi();
-      const res = await deleteProductInDb(productId, {
-        cleanupUnusedImageUrl: oldUrl && !isShared ? oldUrl : undefined,
+      return runStoreMutation(async () => {
+        const { deleteProductInDb } = await loadStoreApi();
+        return deleteProductInDb(productId, {
+          cleanupUnusedImageUrl: oldUrl && !isShared ? oldUrl : undefined,
+        });
       });
-      if (!res.ok) {
-        return res;
-      }
-      suppressAndResetRealtimeQueue();
-      await refreshProducts();
-      return { ok: true };
     },
-    [products, siteContent.hero.showcaseImageUrl, suppressAndResetRealtimeQueue, refreshProducts]
+    [products, siteContent.hero.showcaseImageUrl, runStoreMutation]
   );
 
   const savePackageBundle = useCallback(
-    async (input: Omit<CmsPackageBundle, 'id'> & { id?: string }): Promise<ActionResult> => {
-      const { savePackageBundleInDb } = await loadCmsApi();
-      const res = await savePackageBundleInDb(input);
-      if (res.ok) {
-        suppressAndResetRealtimeQueue();
-        await refreshCmsContent();
-      }
-      return res;
-    },
-    [suppressAndResetRealtimeQueue, refreshCmsContent]
+    (input: Omit<CmsPackageBundle, 'id'> & { id?: string }): Promise<ActionResult> =>
+      runCmsMutation(async () => {
+        const { savePackageBundleInDb } = await loadCmsApi();
+        return savePackageBundleInDb(input);
+      }),
+    [runCmsMutation]
   );
 
   const deletePackageBundle = useCallback(
-    async (id: string): Promise<ActionResult> => {
-      const { deletePackageBundleInDb } = await loadCmsApi();
-      const res = await deletePackageBundleInDb(id);
-      if (res.ok) {
-        suppressAndResetRealtimeQueue();
-        await refreshCmsContent();
-      }
-      return res;
-    },
-    [suppressAndResetRealtimeQueue, refreshCmsContent]
+    (id: string): Promise<ActionResult> =>
+      runCmsMutation(async () => {
+        const { deletePackageBundleInDb } = await loadCmsApi();
+        return deletePackageBundleInDb(id);
+      }),
+    [runCmsMutation]
   );
 
   const saveTestimonial = useCallback(
-    async (
+    (
       input: Omit<CmsTestimonial, 'id' | 'initials'> & { id?: string; initials?: string }
-    ): Promise<ActionResult> => {
-      const { saveTestimonialInDb } = await loadCmsApi();
-      const res = await saveTestimonialInDb(input);
-      if (res.ok) {
-        suppressAndResetRealtimeQueue();
-        await refreshCmsContent();
-      }
-      return res;
-    },
-    [suppressAndResetRealtimeQueue, refreshCmsContent]
+    ): Promise<ActionResult> =>
+      runCmsMutation(async () => {
+        const { saveTestimonialInDb } = await loadCmsApi();
+        return saveTestimonialInDb(input);
+      }),
+    [runCmsMutation]
   );
 
   const deleteTestimonial = useCallback(
-    async (id: string): Promise<ActionResult> => {
-      const { deleteTestimonialInDb } = await loadCmsApi();
-      const res = await deleteTestimonialInDb(id);
-      if (res.ok) {
-        suppressAndResetRealtimeQueue();
-        await refreshCmsContent();
-      }
-      return res;
-    },
-    [suppressAndResetRealtimeQueue, refreshCmsContent]
+    (id: string): Promise<ActionResult> =>
+      runCmsMutation(async () => {
+        const { deleteTestimonialInDb } = await loadCmsApi();
+        return deleteTestimonialInDb(id);
+      }),
+    [runCmsMutation]
   );
 
   const saveFaq = useCallback(
-    async (input: Omit<CmsFaqItem, 'id'> & { id?: string }): Promise<ActionResult> => {
-      const { saveFaqInDb } = await loadCmsApi();
-      const res = await saveFaqInDb(input);
-      if (res.ok) {
-        suppressAndResetRealtimeQueue();
-        await refreshCmsContent();
-      }
-      return res;
-    },
-    [suppressAndResetRealtimeQueue, refreshCmsContent]
+    (input: Omit<CmsFaqItem, 'id'> & { id?: string }): Promise<ActionResult> =>
+      runCmsMutation(async () => {
+        const { saveFaqInDb } = await loadCmsApi();
+        return saveFaqInDb(input);
+      }),
+    [runCmsMutation]
   );
 
   const deleteFaq = useCallback(
-    async (id: string): Promise<ActionResult> => {
-      const { deleteFaqInDb } = await loadCmsApi();
-      const res = await deleteFaqInDb(id);
-      if (res.ok) {
-        suppressAndResetRealtimeQueue();
-        await refreshCmsContent();
-      }
-      return res;
-    },
-    [suppressAndResetRealtimeQueue, refreshCmsContent]
+    (id: string): Promise<ActionResult> =>
+      runCmsMutation(async () => {
+        const { deleteFaqInDb } = await loadCmsApi();
+        return deleteFaqInDb(id);
+      }),
+    [runCmsMutation]
   );
 
   const saveSiteSection = useCallback(
@@ -892,10 +880,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       content: SiteContentBundle[K]
     ): Promise<ActionResult> => {
       const prevHeroUrl = key === 'hero' ? siteContent.hero.showcaseImageUrl : undefined;
-      const { saveSiteSectionInDb } = await loadCmsApi();
-      const res = await saveSiteSectionInDb(key, content);
-      if (res.ok) {
-        if (key === 'hero' && prevHeroUrl) {
+      return runCmsMutation(async () => {
+        const { saveSiteSectionInDb } = await loadCmsApi();
+        const res = await saveSiteSectionInDb(key, content);
+        if (res.ok && key === 'hero' && prevHeroUrl) {
           const nextHeroUrl = (content as SiteContentBundle['hero']).showcaseImageUrl;
           const usedByProduct = products.some((p) => p.imageUrl === prevHeroUrl);
           if (prevHeroUrl !== nextHeroUrl && !usedByProduct) {
@@ -905,12 +893,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             }
           }
         }
-        suppressAndResetRealtimeQueue();
-        await refreshCmsContent();
-      }
-      return res;
+        return res;
+      });
     },
-    [suppressAndResetRealtimeQueue, refreshCmsContent, siteContent.hero.showcaseImageUrl, products]
+    [runCmsMutation, siteContent.hero.showcaseImageUrl, products]
   );
 
   return (

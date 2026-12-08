@@ -4,6 +4,7 @@ import { WhatsAppIcon } from '../ui/WhatsAppIcon';
 import { BrandLogo } from '../ui/BrandLogo';
 import { generateWhatsAppUrl } from '../../utils/whatsapp';
 import { useStore } from '../../context/StoreContext';
+import { useDismissableLayer } from '../../hooks/useDismissableLayer';
 
 const NAV_LINKS = [
   { id: 'katalog', label: 'Katalog Kurma', href: '#katalog-produk' },
@@ -42,30 +43,12 @@ export const Navbar: React.FC = () => {
     return () => window.removeEventListener('scroll', updateActiveOnScroll);
   }, []);
 
-  // Close mobile drawer on Escape key or outside click
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIsOpen(false);
-        window.requestAnimationFrame(() => menuButtonRef.current?.focus());
-      }
-    };
-
-    const handleClickOutside = (e: MouseEvent) => {
-      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen]);
+  useDismissableLayer({
+    containerRef: headerRef,
+    isOpen,
+    onDismiss: () => setIsOpen(false),
+    returnFocusRef: menuButtonRef,
+  });
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string, id: string) => {
     e.preventDefault();

@@ -2,8 +2,6 @@ import type ExcelJS from 'exceljs';
 import {
   NormalizedProduct,
   NormalizedProductVariant,
-  PaymentMethod,
-  ProductCategory,
   StockAdjustmentType,
   StockLog,
   TransactionRecord,
@@ -15,6 +13,7 @@ import {
   getWibDateKey,
 } from './financeAnalytics';
 import { formatWibDateTime } from './dateFormat';
+import { PAYMENT_METHOD_LABELS, PRODUCT_CATEGORY_LABELS } from './storeLabels';
 
 export interface InventoryExcelRow {
   product: NormalizedProduct;
@@ -42,13 +41,6 @@ interface StyledSheetOptions<Row> {
   emptyNote?: string;
 }
 
-const CATEGORY_LABELS: Record<Exclude<ProductCategory, 'all'>, string> = {
-  kurma: 'Kurma Premium',
-  'kismis-kacang': 'Kacang & Kismis',
-  'cokelat-gift': 'Cokelat & Suvenir',
-  'zamzam-herbal': 'Air Zamzam & Herbal',
-  paket: 'Paket Oleh-Oleh',
-};
 
 const MUTATION_LABELS: Record<StockAdjustmentType, string> = {
   penjualan: 'Penjualan POS',
@@ -58,12 +50,6 @@ const MUTATION_LABELS: Record<StockAdjustmentType, string> = {
   koreksi: 'Koreksi Opname',
 };
 
-const PAYMENT_LABELS: Record<PaymentMethod, string> = {
-  cash: 'Tunai / Cash',
-  qris: 'QRIS',
-  transfer: 'Transfer Bank',
-  edc: 'Debit EDC',
-};
 
 async function loadExcelJs(): Promise<typeof ExcelJS> {
   const mod = (await import('exceljs')) as { default?: typeof ExcelJS } & typeof ExcelJS;
@@ -322,7 +308,7 @@ export async function exportInventoryToExcel(
     { header: 'SKU', key: 'sku', minWidth: 14, value: (r) => r.variant.sku },
     { header: 'Nama Produk', key: 'name', minWidth: 24, maxWidth: 38, value: (r) => r.product.name },
     { header: 'Varian Kemasan', key: 'variant', minWidth: 18, maxWidth: 32, value: (r) => r.variant.label },
-    { header: 'Kategori', key: 'category', minWidth: 18, value: (r) => CATEGORY_LABELS[r.product.category] },
+    { header: 'Kategori', key: 'category', minWidth: 18, value: (r) => PRODUCT_CATEGORY_LABELS[r.product.category] },
     { header: 'Stok', key: 'stock', minWidth: 10, align: 'right', numFmt: '#,##0', sumFormula: true, value: (r) => r.variant.stock },
     { header: 'Min. Stok', key: 'minStock', minWidth: 11, align: 'right', numFmt: '#,##0', value: (r) => r.variant.minStock },
     ...(includeFinancials
@@ -533,7 +519,7 @@ export async function exportTransactionsToExcel(
           },
         ]
       : []),
-    { header: 'Metode Bayar', key: 'paymentMethod', minWidth: 15, value: (t) => PAYMENT_LABELS[t.paymentMethod] },
+    { header: 'Metode Bayar', key: 'paymentMethod', minWidth: 15, value: (t) => PAYMENT_METHOD_LABELS[t.paymentMethod] },
     { header: 'Tunai Diterima', key: 'cashReceived', minWidth: 16, align: 'right', numFmt: '"Rp "#,##0', value: (t) => t.cashReceived },
     { header: 'Kembalian', key: 'changeAmount', minWidth: 15, align: 'right', numFmt: '"Rp "#,##0', value: (t) => t.changeAmount },
   ];

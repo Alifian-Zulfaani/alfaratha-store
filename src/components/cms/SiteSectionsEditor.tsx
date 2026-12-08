@@ -5,6 +5,8 @@ import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
 import { ImagePickerField } from '../ui/ImagePickerField';
 import { formatIDR } from '../../utils/whatsapp';
+import { useCmsSectionSaver } from '../../hooks/useCmsSectionSaver';
+import { useReportDirtyState } from '../../hooks/useUnsavedChanges';
 
 interface SiteSectionEditorProps {
   onDirtyChange?: (isDirty: boolean) => void;
@@ -191,16 +193,14 @@ const LabeledTextarea: React.FC<LabeledTextareaProps> = ({
 export const HeroAndStrengthsEditor: React.FC<SiteSectionEditorProps> = ({
   onDirtyChange,
 }) => {
-  const { siteContent, saveSiteSection, products } = useStore();
+  const { siteContent, products } = useStore();
   const { toast } = useToast();
+  const { savingKey, savedMsg, errorMsg, saveSection } = useCmsSectionSaver();
   const [hero, setHero] = useState(siteContent.hero);
   const [metrics, setMetrics] = useState(siteContent.trustMetrics);
   const [bento, setBento] = useState(siteContent.bentoAdvantages);
   const [syncProductId, setSyncProductId] = useState('');
-  const [savingKey, setSavingKey] = useState<SiteSectionKey | null>(null);
   const [isHeroImageUploading, setIsHeroImageUploading] = useState(false);
-  const [savedMsg, setSavedMsg] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
 
   const syncSelectId = useId();
 
@@ -227,11 +227,7 @@ export const HeroAndStrengthsEditor: React.FC<SiteSectionEditorProps> = ({
     [hero, metrics, bento, siteContent.hero, siteContent.trustMetrics, siteContent.bentoAdvantages]
   );
 
-  useEffect(() => {
-    onDirtyChange?.(isDirty);
-  }, [isDirty, onDirtyChange]);
-
-  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+  useReportDirtyState(isDirty, onDirtyChange);
 
   const handleSyncShowcaseFromProduct = () => {
     const prod = products.find((p) => p.id === syncProductId);
@@ -256,32 +252,19 @@ export const HeroAndStrengthsEditor: React.FC<SiteSectionEditorProps> = ({
     });
   };
 
-  const handleSave = async <K extends SiteSectionKey>(
+  const handleSave = <K extends SiteSectionKey>(
     e: React.FormEvent,
     key: K,
     data: SiteContentBundle[K],
     label: string
-  ) => {
-    e.preventDefault();
-    if (savingKey || isHeroImageUploading) return;
-    setErrorMsg('');
-    setSavedMsg('');
-    setSavingKey(key);
-    try {
-      const res = await saveSiteSection(key, data);
-      if (!res.ok) {
-        const msg = res.error || 'Gagal menyimpan perubahan.';
-        setErrorMsg(msg);
-        toast.error(msg, { title: `Gagal Simpan ${label}` });
-        return;
-      }
-      const successText = `Bagian "${label}" berhasil diperbarui dan langsung aktif di Landing Page.`;
-      setSavedMsg(successText);
-      toast.success(successText, { title: 'Konten Etalase Disimpan' });
-    } finally {
-      setSavingKey(null);
-    }
-  };
+  ) =>
+    saveSection(e, {
+      key,
+      data,
+      label,
+      successMessage: `Bagian "${label}" berhasil diperbarui dan langsung aktif di Landing Page.`,
+      isBlocked: isHeroImageUploading,
+    });
 
   return (
     <div className="space-y-5">
@@ -736,14 +719,11 @@ export const HeroAndStrengthsEditor: React.FC<SiteSectionEditorProps> = ({
 export const StepsAndCtaEditor: React.FC<SiteSectionEditorProps> = ({
   onDirtyChange,
 }) => {
-  const { siteContent, saveSiteSection } = useStore();
-  const { toast } = useToast();
+  const { siteContent } = useStore();
+  const { savingKey, savedMsg, errorMsg, saveSection } = useCmsSectionSaver();
   const [stepsData, setStepsData] = useState(siteContent.orderSteps);
   const [finalCta, setFinalCta] = useState(siteContent.finalCta);
   const [headers, setHeaders] = useState(siteContent.catalogHeaders);
-  const [savingKey, setSavingKey] = useState<SiteSectionKey | null>(null);
-  const [savedMsg, setSavedMsg] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     setStepsData(siteContent.orderSteps);
@@ -766,38 +746,20 @@ export const StepsAndCtaEditor: React.FC<SiteSectionEditorProps> = ({
     ]
   );
 
-  useEffect(() => {
-    onDirtyChange?.(isDirty);
-  }, [isDirty, onDirtyChange]);
+  useReportDirtyState(isDirty, onDirtyChange);
 
-  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
-
-  const handleSave = async <K extends SiteSectionKey>(
+  const handleSave = <K extends SiteSectionKey>(
     e: React.FormEvent,
     key: K,
     data: SiteContentBundle[K],
     label: string
-  ) => {
-    e.preventDefault();
-    if (savingKey) return;
-    setErrorMsg('');
-    setSavedMsg('');
-    setSavingKey(key);
-    try {
-      const res = await saveSiteSection(key, data);
-      if (!res.ok) {
-        const msg = res.error || 'Gagal menyimpan perubahan.';
-        setErrorMsg(msg);
-        toast.error(msg, { title: `Gagal Simpan ${label}` });
-        return;
-      }
-      const successText = `Bagian "${label}" berhasil disimpan ke Supabase.`;
-      setSavedMsg(successText);
-      toast.success(successText, { title: 'Konten Etalase Disimpan' });
-    } finally {
-      setSavingKey(null);
-    }
-  };
+  ) =>
+    saveSection(e, {
+      key,
+      data,
+      label,
+      successMessage: `Bagian "${label}" berhasil disimpan ke Supabase.`,
+    });
 
   return (
     <div className="space-y-5">
@@ -1172,12 +1134,9 @@ export const StepsAndCtaEditor: React.FC<SiteSectionEditorProps> = ({
 export const GeneralContactEditor: React.FC<SiteSectionEditorProps> = ({
   onDirtyChange,
 }) => {
-  const { siteContent, saveSiteSection } = useStore();
-  const { toast } = useToast();
+  const { siteContent } = useStore();
+  const { savingKey, savedMsg, errorMsg, saveSection } = useCmsSectionSaver();
   const [general, setGeneral] = useState(siteContent.general);
-  const [saving, setSaving] = useState(false);
-  const [savedMsg, setSavedMsg] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     setGeneral(siteContent.general);
@@ -1188,33 +1147,17 @@ export const GeneralContactEditor: React.FC<SiteSectionEditorProps> = ({
     [general, siteContent.general]
   );
 
-  useEffect(() => {
-    onDirtyChange?.(isDirty);
-  }, [isDirty, onDirtyChange]);
+  useReportDirtyState(isDirty, onDirtyChange);
 
-  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (saving) return;
-    setErrorMsg('');
-    setSavedMsg('');
-    setSaving(true);
-    try {
-      const res = await saveSiteSection('general', general);
-      if (!res.ok) {
-        const msg = res.error || 'Gagal menyimpan profil toko.';
-        setErrorMsg(msg);
-        toast.error(msg, { title: 'Gagal Simpan Toko & Kontak' });
-        return;
-      }
-      const successText = 'Profil toko, nomor WhatsApp, jam buka & tautan peta berhasil diperbarui.';
-      setSavedMsg(successText);
-      toast.success(successText, { title: 'Toko & Kontak Disimpan' });
-    } finally {
-      setSaving(false);
-    }
-  };
+  const handleSubmit = (e: React.FormEvent) =>
+    saveSection(e, {
+      key: 'general',
+      data: general,
+      label: 'Toko & Kontak',
+      successMessage:
+        'Profil toko, nomor WhatsApp, jam buka & tautan peta berhasil diperbarui.',
+      toastTitle: 'Toko & Kontak Disimpan',
+    });
 
   return (
     <div className="space-y-5">
@@ -1223,7 +1166,7 @@ export const GeneralContactEditor: React.FC<SiteSectionEditorProps> = ({
       <SectionFormCard
         title="Identitas Toko, Nomor WhatsApp, Jam Buka & Google Maps"
         subtitle="Dipakai di Navbar, tombol Pesan via WA, Struk Digital POS, Footer, dan Peta Toko."
-        saving={saving}
+        saving={savingKey === 'general'}
         onSubmit={(e) => void handleSubmit(e)}
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

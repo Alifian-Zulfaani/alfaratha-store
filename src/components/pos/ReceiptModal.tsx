@@ -8,18 +8,12 @@ import { BrandLogo } from '../ui/BrandLogo';
 import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
 import { useAccessibleModal } from '../../hooks/useAccessibleModal';
+import { PAYMENT_RECEIPT_LABELS } from '../../utils/storeLabels';
 
 interface ReceiptModalProps {
   transaction: TransactionRecord | null;
   onClose: () => void;
 }
-
-const PAYMENT_LABEL: Record<TransactionRecord['paymentMethod'], string> = {
-  cash: 'Tunai / Cash',
-  qris: 'QRIS Dinamis',
-  transfer: 'Transfer Bank',
-  edc: 'Debit EDC',
-};
 
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose }) => {
   const { siteContent } = useStore();
@@ -85,7 +79,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
         ? `Diskon Paket Jamaah${discountPct > 0 ? ` (${discountPct}%)` : ''}: -${formatIDR(transaction.discount)}\n`
         : '') +
       `*TOTAL TAGIHAN: ${formatIDR(transaction.total)}*\n` +
-      `Metode: ${PAYMENT_LABEL[transaction.paymentMethod]} (${isVoided ? 'DIBATALKAN / VOID' : 'LUNAS'})\n` +
+      `Metode: ${PAYMENT_RECEIPT_LABELS[transaction.paymentMethod]} (${isVoided ? 'DIBATALKAN / VOID' : 'LUNAS'})\n` +
       (transaction.paymentMethod === 'cash'
         ? `Tunai Diterima: ${formatIDR(transaction.cashReceived)}\nKembalian: ${formatIDR(
             transaction.changeAmount
@@ -247,7 +241,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
             <div className="flex justify-between text-[#52605A] pt-1">
               <span>Metode Pembayaran</span>
               <span className="font-semibold text-[#18221E]">
-                {PAYMENT_LABEL[transaction.paymentMethod]}
+                {PAYMENT_RECEIPT_LABELS[transaction.paymentMethod]}
               </span>
             </div>
             {transaction.paymentMethod === 'cash' ? (
@@ -264,7 +258,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
             ) : (
               <>
                 <div className="flex justify-between text-[#52605A]">
-                  <span>Nominal Dibayar ({PAYMENT_LABEL[transaction.paymentMethod]})</span>
+                  <span>Nominal Dibayar ({PAYMENT_RECEIPT_LABELS[transaction.paymentMethod]})</span>
                   <span className="font-mono">{formatIDR(transaction.cashReceived)}</span>
                 </div>
                 <div className="flex justify-between font-semibold">
