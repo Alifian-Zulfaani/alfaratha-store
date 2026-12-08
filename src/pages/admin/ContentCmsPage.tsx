@@ -24,11 +24,9 @@ import { useBeforeUnloadWarning } from '../../hooks/useUnsavedChanges';
 import { PackageBundleModal } from '../../components/cms/PackageBundleModal';
 import { TestimonialModal } from '../../components/cms/TestimonialModal';
 import { FaqModal } from '../../components/cms/FaqModal';
-import {
-  GeneralContactEditor,
-  HeroAndStrengthsEditor,
-  StepsAndCtaEditor,
-} from '../../components/cms/SiteSectionsEditor';
+import { HeroAndStrengthsEditor } from '../../components/cms/HeroAndStrengthsEditor';
+import { StepsAndCtaEditor } from '../../components/cms/StepsAndCtaEditor';
+import { GeneralContactEditor } from '../../components/cms/GeneralContactEditor';
 
 type CmsTabKey =
   | 'bundles'

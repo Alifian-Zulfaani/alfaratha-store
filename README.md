@@ -127,9 +127,9 @@ alfaratha/
 ├── src/
 │   ├── components/
 │   │   ├── auth/        # ProtectedRoute untuk proteksi rute & RBAC admin
-│   │   ├── cms/         # Modal & editor form Konten Etalase (/admin/cms)
+│   │   ├── cms/         # CmsFormPrimitives, HeroAndStrengthsEditor, StepsAndCtaEditor, GeneralContactEditor, & modal CRUD CMS
 │   │   ├── layout/      # Navbar, Footer, AdminLayout sidebar
-│   │   ├── pos/         # DashboardCharts, modal produk/varian, hapus, void, stok, mutasi & struk
+│   │   ├── pos/         # PosCatalogPanel, PosCartPanel, DashboardCharts, modal produk/varian, hapus, void, stok, mutasi & struk
 │   │   ├── sections/    # Section Landing Page (Hero, Katalog, ProductDetailModal, Paket, FAQ, dll.)
 │   │   └── ui/          # BrandLogo, ConfirmModal, ImagePickerField, RouteErrorBoundary, TablePagination, ToastViewport, FloatingActions
 │   ├── context/         # StoreContext (state, auth, Supabase realtime) & ToastContext (lazy viewport)
