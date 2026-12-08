@@ -134,12 +134,13 @@ alfaratha/
 │   │   └── ui/          # BrandLogo, ConfirmModal, ImagePickerField, RouteErrorBoundary, TablePagination, ToastViewport, FloatingActions
 │   ├── context/         # StoreContext (state, auth, Supabase realtime) & ToastContext (lazy viewport)
 │   ├── data/            # Fallback defaults bersih (products.ts, packages.ts, testimonials.ts, faqs.ts, cmsDefaults.ts)
-│   ├── hooks/           # useAccessibleModal, usePagination, useDismissableLayer, useUnsavedChanges, useCmsSectionSaver, usePosDraft, usePosShortcuts
+│   ├── hooks/           # useAccessibleModal, usePagination, useDismissableLayer, useUnsavedChanges, useCmsSectionSaver, usePosDraft, usePosShortcuts, & __tests__/
 │   ├── lib/             # Konfigurasi env ringan (supabaseEnv.ts) & lazy Supabase client (supabase.ts)
 │   ├── pages/           # LandingPage, LoginPage, & pages/admin/* (Dashboard, POS, Inventory, Transactions, CMS, Profile)
 │   ├── services/        # publicApi.ts (read-only fetch publik), storeApi.ts, cmsApi.ts, storageApi.ts
+│   ├── test/            # setup.ts (konfigurasi jsdom & pembersihan state test Vitest)
 │   ├── types/           # Kontrak interface TypeScript terpusat
-│   └── utils/           # rbac, pricing, dateFormat, storeLabels, stockUtils, sessionStorage, catalogMappers, cmsMappers, financeAnalytics, excelExport, whatsapp
+│   └── utils/           # rbac, pricing, dateFormat, storeLabels, stockUtils, sessionStorage, catalogMappers, cmsMappers, financeAnalytics, excelExport, whatsapp, & __tests__/
 └── supabase/
     ├── migrations/      # 7 file skema DDL, RBAC RLS, storage bucket, PL/pgSQL SECURITY DEFINER RPC & realtime
     └── seed.sql         # Data awal 26 produk, 53 varian SKU (dengan is_grosir_fixed), paket, testimoni & FAQ
@@ -179,6 +180,8 @@ Jalankan file SQL berikut secara berurutan di **Supabase SQL Editor** pada proye
 | `npm run dev` | Menjalankan server development Vite (`http://localhost:5173`) |
 | `npm run build` | Type-check TypeScript (`tsc -b`) dan build produksi ke `dist/` |
 | `npm run preview` | Pratinjau lokal hasil build produksi di port `5173` |
+| `npm test` | Menjalankan seluruh unit test Vitest sekali jalan |
+| `npm run test:watch` | Menjalankan Vitest dalam mode watch |
 
 ### Login Pengujian Lokal (Opsional, Khusus Mode Development)
 Tombol pengisian akun demo sudah **dihapus dari build produksi**. Untuk kemudahan pengujian lokal di `npm run dev`, Anda dapat mengaktifkan variabel lingkungan berikut di `.env` (jangan aktifkan di production):
