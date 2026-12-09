@@ -52,18 +52,18 @@ Aplikasi membedakan hak akses ke dalam 3 peran (**`Supervisor`**, **`Admin Gudan
 ```mermaid
 flowchart LR
     UI["Landing Page & Admin UI"] <--> CTX["StoreContext (React State)"]
-    CTX -->|SELECT Batch & RPC| API["storeApi.ts / cmsApi.ts / storageApi.ts"]
+    CTX -->|SELECT Batch & RPC| API["staffApi / inventoryApi / transactionsApi / cmsApi / storageApi"]
     API -->|HTTPS + JWT / RPC / Storage| SB["Supabase PostgreSQL + RBAC RLS + store-media"]
     SB -->|WebSocket postgres_changes| CTX
 ```
 
 ### 1. Manajemen State & Fetch Paginasi Batch
 - **Penyimpanan Data:** Seluruh data katalog, CMS, transaksi, dan mutasi stok disimpan di **React Context State (`StoreContext`)** — tidak disimpan sebagai cache basi di `localStorage`. `localStorage` hanya menyimpan sesi Supabase Auth, sedangkan `sessionStorage` dipakai sementara di POS kasir untuk draft keranjang dan di landing page untuk status penutupan pill bantuan WA.
-- **Initial Load:** UI langsung merender data fallback bersih (`buildOptimisticProducts` & `cmsDefaults.ts`) sambil memuat data Supabase secara paralel (`refreshProducts()` dan `refreshCmsContent()`). Jika gagal memuat dari database, katalog menampilkan banner pemberitahuan non-mengganggu agar pengguna tahu data sedang memakai katalog bawaan.
-- **Paginasi Batch:** Helper `fetchAllBatched()` di `src/services/storeApi.ts` mengambil data dalam batch `1000` baris via `.range()` dengan pengurutan deterministik serta deduplikasi ID. Data internal (`transactions`, `stock_logs`) hanya diambil bila sesi staff terautentikasi.
+- **Initial Load:** UI langsung merender data fallback bersih (`buildOptimisticProducts` di `src/utils/optimisticCatalog.ts` & `cmsDefaults.ts`) sambil memuat data Supabase secara paralel (`refreshProducts()` dan `refreshCmsContent()`). Jika gagal memuat dari database, katalog menampilkan banner pemberitahuan non-mengganggu agar pengguna tahu data sedang memakai katalog bawaan.
+- **Paginasi Batch:** Helper `fetchAllPaginated()` & `fetchAllSupabaseRange()` di `src/services/supabasePagination.ts` mengambil data dalam batch `1000` baris dengan pengurutan deterministik serta deduplikasi ID untuk endpoint publik (`publicApi.ts`) maupun terautentikasi (`inventoryApi.ts`, `transactionsApi.ts`). Data internal (`transactions`, `stock_logs`) hanya diambil bila sesi staff terautentikasi.
 
 ### 2. Sinkronisasi Realtime & Upload Media Storage
-- `StoreContext` membuka channel WebSocket `alfaratha-realtime-sync` (`postgres_changes`) dengan debounce `250 ms` untuk memantau perubahan pada tabel katalog, CMS, transaksi, dan mutasi stok.
+- `StoreContext` mendelegasikan WebSocket `alfaratha-realtime-sync` (`postgres_changes`, debounce `280 ms`) ke hook `useStoreRealtime` untuk memantau perubahan pada tabel katalog, CMS, transaksi, dan mutasi stok.
 - **Upload Media (`store-media`):** `src/services/storageApi.ts` bersama `ImagePickerField` mengonversi dan mengecilkan gambar (JPG/PNG/WebP) di browser ke format WebP (`≤ 1200px`, kualitas `0.85`) sebelum diunggah ke bucket `store-media` (maks `5 MB`, akses tulis hanya `Supervisor` & `Admin Gudang`).
 
 ### 3. Keamanan (Supabase Auth, RBAC & Column/Trigger Lockdown)
@@ -127,20 +127,20 @@ alfaratha/
 ├── src/
 │   ├── components/
 │   │   ├── auth/        # ProtectedRoute untuk proteksi rute & RBAC admin
-│   │   ├── cms/         # CmsFormPrimitives, HeroAndStrengthsEditor, StepsAndCtaEditor, GeneralContactEditor, & modal CRUD CMS
+│   │   ├── cms/         # CmsFormPrimitives, BundlesTabView, TestimonialsTabView, FaqsTabView, HeroAndStrengthsEditor, StepsAndCtaEditor, GeneralContactEditor, & modal CRUD CMS
 │   │   ├── layout/      # Navbar, Footer, AdminLayout sidebar
-│   │   ├── pos/         # PosCatalogPanel, PosCartPanel, DashboardCharts, modal produk/varian, hapus, void, stok, mutasi & struk
-│   │   ├── sections/    # Section Landing Page (Hero, Katalog, ProductDetailModal, Paket, FAQ, dll.)
+│   │   ├── pos/         # PosCatalogPanel, PosCartPanel, DashboardCharts, InventoryStockView, StockMutationsView, modal produk/varian (+ ProductParentPicker/Fields), hapus, void, stok & struk
+│   │   ├── sections/    # Section Landing Page (Hero, ProductCatalog, ProductCard, ProductDetailModal, Paket, FAQ, dll.)
 │   │   └── ui/          # BrandLogo, ConfirmModal, ModalShell, KpiStatCard, ImagePickerField, RouteErrorBoundary, TablePagination, ToastViewport, FloatingActions
-│   ├── context/         # StoreContext (state, auth, Supabase realtime) & ToastContext (lazy viewport)
+│   ├── context/         # StoreContext (state & auth orchestration) & ToastContext (lazy viewport)
 │   ├── data/            # Fallback defaults bersih (products.ts, packages.ts, testimonials.ts, faqs.ts, cmsDefaults.ts)
-│   ├── hooks/           # useAccessibleModal, useAsyncMutation, useExcelExport, usePagination, useDismissableLayer, useUnsavedChanges, useCmsSectionSaver, usePosDraft, usePosShortcuts, & __tests__/
+│   ├── hooks/           # useAccessibleModal, useAsyncMutation, useExcelExport, usePagination, useDismissableLayer, useUnsavedChanges, useCmsSectionSaver, usePosDraft, usePosShortcuts, useStoreRealtime, & __tests__/
 │   ├── lib/             # Konfigurasi env ringan (supabaseEnv.ts) & lazy Supabase client (supabase.ts)
 │   ├── pages/           # LandingPage, LoginPage, & pages/admin/* (Dashboard, POS, Inventory, Transactions, CMS, Profile)
-│   ├── services/        # publicApi.ts (read-only fetch publik), storeApi.ts, cmsApi.ts, storageApi.ts
+│   ├── services/        # publicApi.ts, staffApi.ts, inventoryApi.ts, transactionsApi.ts, cmsApi.ts, storageApi.ts, supabasePagination.ts, supabaseErrors.ts
 │   ├── test/            # setup.ts (konfigurasi jsdom & pembersihan state test Vitest)
 │   ├── types/           # Kontrak interface TypeScript terpusat
-│   └── utils/           # rbac, pricing, dateFormat, storeLabels, stockUtils, sessionStorage, catalogMappers, cmsMappers, financeAnalytics, excelExport, whatsapp, & __tests__/
+│   └── utils/           # rbac, pricing, dateFormat, slug, optimisticCatalog, storeLabels, stockUtils, sessionStorage, catalogMappers, cmsMappers, financeAnalytics, excelExport, whatsapp, & __tests__/
 └── supabase/
     ├── migrations/      # 7 file skema DDL, RBAC RLS, storage bucket, PL/pgSQL SECURITY DEFINER RPC & realtime
     └── seed.sql         # Data awal 26 produk, 53 varian SKU (dengan is_grosir_fixed), paket, testimoni & FAQ

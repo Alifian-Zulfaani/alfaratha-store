@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { toSlug } from '../utils/slug';
 
 export const STORE_MEDIA_BUCKET = 'store-media';
 const PUBLIC_PREFIX = `/storage/v1/object/public/${STORE_MEDIA_BUCKET}/`;
@@ -35,15 +36,7 @@ export interface UploadImageResult {
   error?: string;
 }
 
-function buildSafeFileSlug(filename: string): string {
-  const base = filename.replace(/\.[^.]+$/, '');
-  const clean = base
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '')
-    .slice(0, 32);
-  return clean || 'foto';
-}
+// HTML image sizing helper below
 
 function loadHtmlImage(objectUrl: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -137,7 +130,7 @@ export async function uploadStoreImage(
     };
   }
 
-  const slug = buildSafeFileSlug(file.name);
+  const slug = toSlug(file.name.replace(/\.[^.]+$/, ''), 'foto', 32);
   const rand = Math.random().toString(36).slice(2, 6);
   const objectPath = `${folder}/${slug}-${Date.now()}-${rand}.${optimized.ext}`;
 

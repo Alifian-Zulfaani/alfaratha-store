@@ -1,4 +1,5 @@
 import { getSupabaseEnv } from '../lib/supabaseEnv';
+import { fetchAllPaginated } from './supabasePagination';
 import {
   CmsFaqItem,
   CmsPackageBundle,
@@ -21,9 +22,6 @@ import {
   mapPackageBundleRow,
   mapTestimonialRow,
 } from '../utils/cmsMappers';
-
-const SUPABASE_PAGE_SIZE = 1000;
-const MAX_FETCH_PAGES = 100;
 
 async function fetchRestJson<T>(pathAndQuery: string): Promise<T> {
   const { url, publishableKey } = getSupabaseEnv();
@@ -51,27 +49,13 @@ async function fetchRestJson<T>(pathAndQuery: string): Promise<T> {
 }
 
 export async function fetchPublicProducts(): Promise<NormalizedProduct[]> {
-  const collected: DbProductRow[] = [];
-  const seenIds = new Set<string>();
   const selectParam = encodeURIComponent(`*,product_variants(${PUBLIC_VARIANT_COLUMNS})`);
 
-  for (let page = 0; page < MAX_FETCH_PAGES; page++) {
-    const offset = page * SUPABASE_PAGE_SIZE;
-    const rows = await fetchRestJson<DbProductRow[]>(
-      `products?select=${selectParam}&order=sort_order.asc,created_at.desc,id.asc&offset=${offset}&limit=${SUPABASE_PAGE_SIZE}`
-    );
-
-    for (const row of rows) {
-      if (!seenIds.has(row.id)) {
-        seenIds.add(row.id);
-        collected.push(row);
-      }
-    }
-
-    if (rows.length < SUPABASE_PAGE_SIZE) {
-      break;
-    }
-  }
+  const collected = await fetchAllPaginated<DbProductRow>((from, _to, limit) =>
+    fetchRestJson<DbProductRow[]>(
+      `products?select=${selectParam}&order=sort_order.asc,created_at.desc,id.asc&offset=${from}&limit=${limit}`
+    )
+  );
 
   return collected.map(mapProductRow);
 }

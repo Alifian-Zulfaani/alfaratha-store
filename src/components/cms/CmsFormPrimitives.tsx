@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import { Save, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Save, CheckCircle2, AlertCircle, Plus, Pencil, Trash2, Eye, EyeOff } from 'lucide-react';
 
 export interface SiteSectionEditorProps {
   onDirtyChange?: (isDirty: boolean) => void;
@@ -182,3 +182,91 @@ export const LabeledTextarea: React.FC<LabeledTextareaProps> = ({
     </div>
   );
 };
+
+interface CmsListSectionHeaderProps {
+  title: string;
+  description: string;
+  addLabel: string;
+  onAdd: () => void;
+}
+
+export const CmsListSectionHeader: React.FC<CmsListSectionHeaderProps> = ({
+  title,
+  description,
+  addLabel,
+  onAdd,
+}) => (
+  <div className="bg-white border border-[#E2E8E5] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="text-xs text-[#52605A]">
+      <p className="font-semibold text-[#18221E]">{title}</p>
+      <p className="mt-0.5">{description}</p>
+    </div>
+    <button
+      type="button"
+      onClick={onAdd}
+      className="h-10 px-4 bg-[#3A6B5C] hover:bg-[#2E5649] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shrink-0 w-full sm:w-auto"
+    >
+      <Plus className="w-4 h-4" />
+      <span>{addLabel}</span>
+    </button>
+  </div>
+);
+
+interface CmsItemActionButtonsProps {
+  isPublished: boolean;
+  publishedLabel?: string;
+  draftLabel?: string;
+  onTogglePublish: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  editAriaLabel?: string;
+  deleteAriaLabel: string;
+  containerClassName?: string;
+}
+
+export const CmsItemActionButtons: React.FC<CmsItemActionButtonsProps> = ({
+  isPublished,
+  publishedLabel = 'Tayang',
+  draftLabel = 'Draft',
+  onTogglePublish,
+  onEdit,
+  onDelete,
+  editAriaLabel,
+  deleteAriaLabel,
+  containerClassName = 'pt-3 border-t border-[#E2E8E5] flex items-center justify-between gap-2',
+}) => (
+  <div className={containerClassName}>
+    <button
+      type="button"
+      onClick={onTogglePublish}
+      className="h-8 px-2.5 bg-[#F8FAF9] hover:bg-[#F1F5F3] border border-[#E2E8E5] text-[11px] font-semibold text-[#18221E] flex items-center gap-1 cursor-pointer"
+    >
+      {isPublished ? (
+        <Eye className="w-3.5 h-3.5 text-[#3A6B5C]" />
+      ) : (
+        <EyeOff className="w-3.5 h-3.5 text-[#7E8E87]" />
+      )}
+      <span>{isPublished ? publishedLabel : draftLabel}</span>
+    </button>
+
+    <div className="flex items-center gap-1.5">
+      <button
+        type="button"
+        onClick={onEdit}
+        aria-label={editAriaLabel}
+        className="h-8 px-2.5 bg-[#F1F5F3] hover:bg-[#18221E] hover:text-white border border-[#E2E8E5] text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+      >
+        <Pencil className="w-3.5 h-3.5" />
+        <span>Edit</span>
+      </button>
+      <button
+        type="button"
+        onClick={onDelete}
+        aria-label={deleteAriaLabel}
+        className="w-8 h-8 flex items-center justify-center bg-[#F1F5F3] hover:bg-[#BA1A1A] hover:text-white border border-[#E2E8E5] text-[#52605A] cursor-pointer transition-colors"
+      >
+        <Trash2 className="w-3.5 h-3.5" />
+      </button>
+    </div>
+  </div>
+);

@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { buildTimedSlugId } from '../utils/slug';
 import {
   buildSiteContentBundle,
   DbFaqRow,
@@ -17,14 +18,7 @@ import {
   SiteSectionKey,
 } from '../types';
 
-function makeSlugId(prefix: string, label: string): string {
-  const clean = label
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '')
-    .slice(0, 28);
-  return `${prefix}-${clean || 'item'}-${Date.now().toString().slice(-4)}`;
-}
+// Shared slug generator handles lowercase sanitization and suffix formatting
 
 function computeInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -48,7 +42,7 @@ export async function fetchPackageBundlesFromDb(): Promise<CmsPackageBundle[]> {
 export async function savePackageBundleInDb(
   input: Omit<CmsPackageBundle, 'id'> & { id?: string }
 ): Promise<{ ok: boolean; error?: string }> {
-  const id = input.id?.trim() || makeSlugId('paket', input.name);
+  const id = input.id?.trim() || buildTimedSlugId('paket', input.name, 'item', 28);
   const now = new Date().toISOString();
 
   // Guarantee only 1 featured/popular tier at a time so layout emphasis stays balanced
@@ -103,7 +97,7 @@ export async function fetchTestimonialsFromDb(): Promise<CmsTestimonial[]> {
 export async function saveTestimonialInDb(
   input: Omit<CmsTestimonial, 'id' | 'initials'> & { id?: string; initials?: string }
 ): Promise<{ ok: boolean; error?: string }> {
-  const id = input.id?.trim() || makeSlugId('testi', input.author);
+  const id = input.id?.trim() || buildTimedSlugId('testi', input.author, 'item', 28);
   const { error } = await supabase.from('testimonials').upsert({
     id,
     author: input.author.trim(),
@@ -145,7 +139,7 @@ export async function fetchFaqsFromDb(): Promise<CmsFaqItem[]> {
 export async function saveFaqInDb(
   input: Omit<CmsFaqItem, 'id'> & { id?: string }
 ): Promise<{ ok: boolean; error?: string }> {
-  const id = input.id?.trim() || makeSlugId('faq', input.question);
+  const id = input.id?.trim() || buildTimedSlugId('faq', input.question, 'item', 28);
   const { error } = await supabase.from('faqs').upsert({
     id,
     question: input.question.trim(),
