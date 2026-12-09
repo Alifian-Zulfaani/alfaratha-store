@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { CmsFaqItem } from '../../types';
 import { useStore } from '../../context/StoreContext';
@@ -12,37 +12,27 @@ interface FaqModalProps {
   onClose: () => void;
 }
 
-export const FaqModal: React.FC<FaqModalProps> = ({
-  isOpen,
+interface FaqModalContentProps {
+  editTarget: CmsFaqItem | null;
+  nextSortOrder: number;
+  onClose: () => void;
+}
+
+const FaqModalContent: React.FC<FaqModalContentProps> = ({
   editTarget,
   nextSortOrder,
   onClose,
 }) => {
   const { saveFaq } = useStore();
 
-  const [question, setQuestion] = useState('');
-  const [answer, setAnswer] = useState('');
-  const [badge, setBadge] = useState('');
-  const [isPublished, setIsPublished] = useState(true);
-  const [sortOrder, setSortOrder] = useState('0');
-  const { error, isSubmitting, resetStatus, run } = useAsyncMutation();
-
-  useEffect(() => {
-    resetStatus();
-    if (editTarget) {
-      setQuestion(editTarget.question);
-      setAnswer(editTarget.answer);
-      setBadge(editTarget.badge || '');
-      setIsPublished(editTarget.isPublished);
-      setSortOrder(String(editTarget.sortOrder));
-    } else if (isOpen) {
-      setQuestion('');
-      setAnswer('');
-      setBadge('Info Layanan');
-      setIsPublished(true);
-      setSortOrder(String(nextSortOrder));
-    }
-  }, [editTarget, isOpen, nextSortOrder, resetStatus]);
+  const [question, setQuestion] = useState(editTarget?.question ?? '');
+  const [answer, setAnswer] = useState(editTarget?.answer ?? '');
+  const [badge, setBadge] = useState(editTarget ? editTarget.badge || '' : 'Info Layanan');
+  const [isPublished, setIsPublished] = useState(editTarget?.isPublished ?? true);
+  const [sortOrder, setSortOrder] = useState(
+    String(editTarget ? editTarget.sortOrder : nextSortOrder)
+  );
+  const { error, isSubmitting, run } = useAsyncMutation();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,7 +56,7 @@ export const FaqModal: React.FC<FaqModalProps> = ({
 
   return (
     <ModalShell
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       isBusy={isSubmitting}
       titleId="cms-faq-title"
@@ -206,5 +196,22 @@ export const FaqModal: React.FC<FaqModalProps> = ({
           </label>
         </form>
     </ModalShell>
+  );
+};
+
+export const FaqModal: React.FC<FaqModalProps> = ({
+  isOpen,
+  editTarget,
+  nextSortOrder,
+  onClose,
+}) => {
+  if (!isOpen) return null;
+  return (
+    <FaqModalContent
+      key={editTarget?.id ?? 'new-faq'}
+      editTarget={editTarget}
+      nextSortOrder={nextSortOrder}
+      onClose={onClose}
+    />
   );
 };

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CartItem, PaymentMethod, PricingMode } from '../types';
 import {
   readSessionJson,
@@ -13,6 +13,10 @@ interface PosCartDraft {
   customerPhone: string;
   notes: string;
   paymentMethod: PaymentMethod;
+}
+
+interface StoredPosDraftState extends PosCartDraft {
+  storageKey: string | null;
 }
 
 const VALID_PRICING_MODES = new Set<PricingMode>(['eceran', 'jamaah']);
@@ -47,88 +51,149 @@ function loadPosDraft(storageKey: string): PosCartDraft | null {
   };
 }
 
+function buildInitialDraftState(storageKey: string | null): StoredPosDraftState {
+  const loaded = storageKey ? loadPosDraft(storageKey) : null;
+  if (loaded) {
+    return { storageKey, ...loaded };
+  }
+  return {
+    storageKey,
+    cart: [],
+    pricingMode: 'eceran',
+    customerName: '',
+    customerPhone: '',
+    notes: '',
+    paymentMethod: 'cash',
+  };
+}
+
 /**
  * Manages active cashier cart & customer fields with per-cashier `sessionStorage` draft persistence.
  */
 export function usePosDraft(userId?: string | null) {
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [pricingMode, setPricingMode] = useState<PricingMode>('eceran');
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-  const [notes, setNotes] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
-
   const draftStorageKey = useMemo(
     () => (userId ? `alfaratha_pos_draft_${userId}` : null),
     [userId]
   );
-  const hydratedDraftKeyRef = useRef<string | null>(null);
+
+  const [draftState, setDraftState] = useState<StoredPosDraftState>(() =>
+    buildInitialDraftState(draftStorageKey)
+  );
+
+  const activeDraft: StoredPosDraftState =
+    draftState.storageKey === draftStorageKey
+      ? draftState
+      : buildInitialDraftState(draftStorageKey);
+
+  const updateField = useCallback(
+    <K extends keyof PosCartDraft>(
+      key: K,
+      updater: PosCartDraft[K] | ((prev: PosCartDraft[K]) => PosCartDraft[K])
+    ) => {
+      setDraftState((prev) => {
+        const base =
+          prev.storageKey === draftStorageKey ? prev : buildInitialDraftState(draftStorageKey);
+        const nextVal =
+          typeof updater === 'function'
+            ? (updater as (p: PosCartDraft[K]) => PosCartDraft[K])(base[key])
+            : updater;
+        return {
+          ...base,
+          storageKey: draftStorageKey,
+          [key]: nextVal,
+        };
+      });
+    },
+    [draftStorageKey]
+  );
+
+  const setCart = useCallback(
+    (updater: CartItem[] | ((prev: CartItem[]) => CartItem[])) => updateField('cart', updater),
+    [updateField]
+  );
+  const setPricingMode = useCallback(
+    (next: PricingMode) => updateField('pricingMode', next),
+    [updateField]
+  );
+  const setCustomerName = useCallback(
+    (next: string) => updateField('customerName', next),
+    [updateField]
+  );
+  const setCustomerPhone = useCallback(
+    (next: string) => updateField('customerPhone', next),
+    [updateField]
+  );
+  const setNotes = useCallback(
+    (next: string) => updateField('notes', next),
+    [updateField]
+  );
+  const setPaymentMethod = useCallback(
+    (next: PaymentMethod) => updateField('paymentMethod', next),
+    [updateField]
+  );
 
   useEffect(() => {
-    if (!draftStorageKey) {
-      hydratedDraftKeyRef.current = null;
-      return;
-    }
-    if (hydratedDraftKeyRef.current === draftStorageKey) return;
-
-    const draft = loadPosDraft(draftStorageKey);
-    if (draft) {
-      setCart(draft.cart);
-      setPricingMode(draft.pricingMode);
-      setCustomerName(draft.customerName);
-      setCustomerPhone(draft.customerPhone);
-      setNotes(draft.notes);
-      setPaymentMethod(draft.paymentMethod);
-    }
-    hydratedDraftKeyRef.current = draftStorageKey;
-  }, [draftStorageKey]);
-
-  useEffect(() => {
-    if (!draftStorageKey || hydratedDraftKeyRef.current !== draftStorageKey) return;
+    if (!draftStorageKey) return;
     const isClean =
-      cart.length === 0 &&
-      customerName === '' &&
-      customerPhone === '' &&
-      notes === '' &&
-      pricingMode === 'eceran' &&
-      paymentMethod === 'cash';
+      activeDraft.cart.length === 0 &&
+      activeDraft.customerName === '' &&
+      activeDraft.customerPhone === '' &&
+      activeDraft.notes === '' &&
+      activeDraft.pricingMode === 'eceran' &&
+      activeDraft.paymentMethod === 'cash';
 
     if (isClean) {
       removeSessionKey(draftStorageKey);
     } else {
       writeSessionJson<PosCartDraft>(draftStorageKey, {
-        cart,
-        pricingMode,
-        customerName,
-        customerPhone,
-        notes,
-        paymentMethod,
+        cart: activeDraft.cart,
+        pricingMode: activeDraft.pricingMode,
+        customerName: activeDraft.customerName,
+        customerPhone: activeDraft.customerPhone,
+        notes: activeDraft.notes,
+        paymentMethod: activeDraft.paymentMethod,
       });
     }
-  }, [draftStorageKey, cart, pricingMode, customerName, customerPhone, notes, paymentMethod]);
+  }, [
+    draftStorageKey,
+    activeDraft.cart,
+    activeDraft.pricingMode,
+    activeDraft.customerName,
+    activeDraft.customerPhone,
+    activeDraft.notes,
+    activeDraft.paymentMethod,
+  ]);
 
   const clearDraft = useCallback(() => {
-    setCart([]);
-    setCustomerName('');
-    setCustomerPhone('');
-    setNotes('');
+    setDraftState((prev) => {
+      const base =
+        prev.storageKey === draftStorageKey ? prev : buildInitialDraftState(draftStorageKey);
+      return {
+        ...base,
+        storageKey: draftStorageKey,
+        cart: [],
+        customerName: '',
+        customerPhone: '',
+        notes: '',
+      };
+    });
     if (draftStorageKey) {
       removeSessionKey(draftStorageKey);
     }
   }, [draftStorageKey]);
 
   return {
-    cart,
+    cart: activeDraft.cart,
     setCart,
-    pricingMode,
+    pricingMode: activeDraft.pricingMode,
     setPricingMode,
-    customerName,
+    customerName: activeDraft.customerName,
     setCustomerName,
-    customerPhone,
+    customerPhone: activeDraft.customerPhone,
     setCustomerPhone,
-    notes,
+    notes: activeDraft.notes,
     setNotes,
-    paymentMethod,
+    paymentMethod: activeDraft.paymentMethod,
     setPaymentMethod,
     clearDraft,
   };

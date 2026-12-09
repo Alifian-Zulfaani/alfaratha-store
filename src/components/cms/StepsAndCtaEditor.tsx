@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { SiteContentBundle, SiteSectionKey } from '../../types';
 import { useStore } from '../../context/StoreContext';
 import { useCmsSectionSaver } from '../../hooks/useCmsSectionSaver';
@@ -11,33 +11,48 @@ import {
   SiteSectionEditorProps,
 } from './CmsFormPrimitives';
 
-export const StepsAndCtaEditor: React.FC<SiteSectionEditorProps> = ({
-  onDirtyChange,
-}) => {
-  const { siteContent } = useStore();
-  const { savingKey, savedMsg, errorMsg, saveSection } = useCmsSectionSaver();
-  const [stepsData, setStepsData] = useState(siteContent.orderSteps);
-  const [finalCta, setFinalCta] = useState(siteContent.finalCta);
-  const [headers, setHeaders] = useState(siteContent.catalogHeaders);
+interface StepsAndCtaFormProps {
+  initialOrderSteps: SiteContentBundle['orderSteps'];
+  initialFinalCta: SiteContentBundle['finalCta'];
+  initialCatalogHeaders: SiteContentBundle['catalogHeaders'];
+  savingKey: SiteSectionKey | null;
+  savedMsg: string;
+  errorMsg: string;
+  onDirtyChange?: (isDirty: boolean) => void;
+  onSaveSection: <K extends SiteSectionKey>(
+    e: React.FormEvent,
+    key: K,
+    data: SiteContentBundle[K],
+    label: string
+  ) => void;
+}
 
-  useEffect(() => {
-    setStepsData(siteContent.orderSteps);
-    setFinalCta(siteContent.finalCta);
-    setHeaders(siteContent.catalogHeaders);
-  }, [siteContent]);
+const StepsAndCtaForm: React.FC<StepsAndCtaFormProps> = ({
+  initialOrderSteps,
+  initialFinalCta,
+  initialCatalogHeaders,
+  savingKey,
+  savedMsg,
+  errorMsg,
+  onDirtyChange,
+  onSaveSection,
+}) => {
+  const [stepsData, setStepsData] = useState(initialOrderSteps);
+  const [finalCta, setFinalCta] = useState(initialFinalCta);
+  const [headers, setHeaders] = useState(initialCatalogHeaders);
 
   const isDirty = useMemo(
     () =>
-      JSON.stringify(stepsData) !== JSON.stringify(siteContent.orderSteps) ||
-      JSON.stringify(finalCta) !== JSON.stringify(siteContent.finalCta) ||
-      JSON.stringify(headers) !== JSON.stringify(siteContent.catalogHeaders),
+      JSON.stringify(stepsData) !== JSON.stringify(initialOrderSteps) ||
+      JSON.stringify(finalCta) !== JSON.stringify(initialFinalCta) ||
+      JSON.stringify(headers) !== JSON.stringify(initialCatalogHeaders),
     [
       stepsData,
       finalCta,
       headers,
-      siteContent.orderSteps,
-      siteContent.finalCta,
-      siteContent.catalogHeaders,
+      initialOrderSteps,
+      initialFinalCta,
+      initialCatalogHeaders,
     ]
   );
 
@@ -48,13 +63,7 @@ export const StepsAndCtaEditor: React.FC<SiteSectionEditorProps> = ({
     key: K,
     data: SiteContentBundle[K],
     label: string
-  ) =>
-    saveSection(e, {
-      key,
-      data,
-      label,
-      successMessage: `Bagian "${label}" berhasil disimpan ke Supabase.`,
-    });
+  ) => onSaveSection(e, key, data, label);
 
   return (
     <div className="space-y-5">
@@ -423,5 +432,50 @@ export const StepsAndCtaEditor: React.FC<SiteSectionEditorProps> = ({
         </div>
       </SectionFormCard>
     </div>
+  );
+};
+
+export const StepsAndCtaEditor: React.FC<SiteSectionEditorProps> = ({
+  onDirtyChange,
+}) => {
+  const { siteContent } = useStore();
+  const { savingKey, savedMsg, errorMsg, saveSection } = useCmsSectionSaver();
+
+  const contentVersionKey = useMemo(
+    () =>
+      JSON.stringify([
+        siteContent.orderSteps,
+        siteContent.finalCta,
+        siteContent.catalogHeaders,
+      ]),
+    [siteContent.orderSteps, siteContent.finalCta, siteContent.catalogHeaders]
+  );
+
+  const handleSaveSection = <K extends SiteSectionKey>(
+    e: React.FormEvent,
+    key: K,
+    data: SiteContentBundle[K],
+    label: string
+  ) => {
+    void saveSection(e, {
+      key,
+      data,
+      label,
+      successMessage: `Bagian "${label}" berhasil disimpan ke Supabase.`,
+    });
+  };
+
+  return (
+    <StepsAndCtaForm
+      key={contentVersionKey}
+      initialOrderSteps={siteContent.orderSteps}
+      initialFinalCta={siteContent.finalCta}
+      initialCatalogHeaders={siteContent.catalogHeaders}
+      savingKey={savingKey}
+      savedMsg={savedMsg}
+      errorMsg={errorMsg}
+      onDirtyChange={onDirtyChange}
+      onSaveSection={handleSaveSection}
+    />
   );
 };

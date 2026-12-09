@@ -18,7 +18,10 @@ export function useDismissableLayer<T extends HTMLElement>({
   returnFocusRef,
 }: UseDismissableLayerOptions<T>): void {
   const onDismissRef = useRef(onDismiss);
-  onDismissRef.current = onDismiss;
+
+  useEffect(() => {
+    onDismissRef.current = onDismiss;
+  }, [onDismiss]);
 
   useEffect(() => {
     if (!isOpen) return;

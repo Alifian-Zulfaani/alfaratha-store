@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { ArrowUpCircle, ArrowDownCircle, AlertCircle } from 'lucide-react';
 import { NormalizedProduct, NormalizedProductVariant, StockAdjustmentType } from '../../types';
 import { useStore } from '../../context/StoreContext';
@@ -10,32 +10,21 @@ interface StockAdjustmentModalProps {
   onClose: () => void;
 }
 
-export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({ target, onClose }) => {
+interface StockAdjustmentModalContentProps {
+  target: { product: NormalizedProduct; variant: NormalizedProductVariant };
+  onClose: () => void;
+}
+
+const StockAdjustmentModalContent: React.FC<StockAdjustmentModalContentProps> = ({
+  target,
+  onClose,
+}) => {
   const { adjustStock } = useStore();
   const [direction, setDirection] = useState<'in' | 'out'>('in');
   const [adjType, setAdjType] = useState<Exclude<StockAdjustmentType, 'penjualan'>>('restock');
   const [qty, setQty] = useState<string>('10');
   const [reason, setReason] = useState<string>('Restock Supplier');
-  const { error, setError, isSubmitting, resetStatus, failValidation, run } =
-    useAsyncMutation();
-
-  useEffect(() => {
-    if (target) {
-      setDirection('in');
-      setAdjType('restock');
-      setQty('10');
-      setReason('Restock Supplier');
-      resetStatus();
-    }
-  }, [target, resetStatus]);
-
-  if (!target) {
-    return (
-      <ModalShell isOpen={false} onClose={onClose} titleId="stock-adj-title">
-        {null}
-      </ModalShell>
-    );
-  }
+  const { error, setError, isSubmitting, failValidation, run } = useAsyncMutation();
 
   const { product, variant } = target;
   const numericQty = Math.max(0, parseInt(qty || '0', 10) || 0);
@@ -231,5 +220,16 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({ targ
           </div>
         </form>
     </ModalShell>
+  );
+};
+
+export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({ target, onClose }) => {
+  if (!target) return null;
+  return (
+    <StockAdjustmentModalContent
+      key={`${target.product.id}-${target.variant.id}`}
+      target={target}
+      onClose={onClose}
+    />
   );
 };

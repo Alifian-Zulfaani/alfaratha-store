@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { CmsTestimonial } from '../../types';
 import { useStore } from '../../context/StoreContext';
@@ -12,46 +12,32 @@ interface TestimonialModalProps {
   onClose: () => void;
 }
 
-export const TestimonialModal: React.FC<TestimonialModalProps> = ({
-  isOpen,
+interface TestimonialModalContentProps {
+  editTarget: CmsTestimonial | null;
+  nextSortOrder: number;
+  onClose: () => void;
+}
+
+const TestimonialModalContent: React.FC<TestimonialModalContentProps> = ({
   editTarget,
   nextSortOrder,
   onClose,
 }) => {
   const { saveTestimonial } = useStore();
 
-  const [author, setAuthor] = useState('');
-  const [role, setRole] = useState('');
-  const [city, setCity] = useState('');
-  const [rating, setRating] = useState('5');
-  const [content, setContent] = useState('');
-  const [purchasedProduct, setPurchasedProduct] = useState('');
-  const [isPublished, setIsPublished] = useState(true);
-  const [sortOrder, setSortOrder] = useState('0');
-  const { error, isSubmitting, resetStatus, run } = useAsyncMutation();
-
-  useEffect(() => {
-    resetStatus();
-    if (editTarget) {
-      setAuthor(editTarget.author);
-      setRole(editTarget.role);
-      setCity(editTarget.city);
-      setRating(String(editTarget.rating));
-      setContent(editTarget.content);
-      setPurchasedProduct(editTarget.purchasedProduct);
-      setIsPublished(editTarget.isPublished);
-      setSortOrder(String(editTarget.sortOrder));
-    } else if (isOpen) {
-      setAuthor('');
-      setRole('Jamaah Umroh');
-      setCity('Surabaya');
-      setRating('5');
-      setContent('');
-      setPurchasedProduct('Paket Madinah Box');
-      setIsPublished(true);
-      setSortOrder(String(nextSortOrder));
-    }
-  }, [editTarget, isOpen, nextSortOrder, resetStatus]);
+  const [author, setAuthor] = useState(editTarget?.author ?? '');
+  const [role, setRole] = useState(editTarget?.role ?? 'Jamaah Umroh');
+  const [city, setCity] = useState(editTarget?.city ?? 'Surabaya');
+  const [rating, setRating] = useState(String(editTarget ? editTarget.rating : 5));
+  const [content, setContent] = useState(editTarget?.content ?? '');
+  const [purchasedProduct, setPurchasedProduct] = useState(
+    editTarget?.purchasedProduct ?? 'Paket Madinah Box'
+  );
+  const [isPublished, setIsPublished] = useState(editTarget?.isPublished ?? true);
+  const [sortOrder, setSortOrder] = useState(
+    String(editTarget ? editTarget.sortOrder : nextSortOrder)
+  );
+  const { error, isSubmitting, run } = useAsyncMutation();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,7 +64,7 @@ export const TestimonialModal: React.FC<TestimonialModalProps> = ({
 
   return (
     <ModalShell
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       isBusy={isSubmitting}
       titleId="cms-testi-title"
@@ -286,5 +272,22 @@ export const TestimonialModal: React.FC<TestimonialModalProps> = ({
           </div>
         </form>
     </ModalShell>
+  );
+};
+
+export const TestimonialModal: React.FC<TestimonialModalProps> = ({
+  isOpen,
+  editTarget,
+  nextSortOrder,
+  onClose,
+}) => {
+  if (!isOpen) return null;
+  return (
+    <TestimonialModalContent
+      key={editTarget?.id ?? 'new-testimonial'}
+      editTarget={editTarget}
+      nextSortOrder={nextSortOrder}
+      onClose={onClose}
+    />
   );
 };

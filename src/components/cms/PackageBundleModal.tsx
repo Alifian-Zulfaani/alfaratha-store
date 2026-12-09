@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { CmsPackageBundle } from '../../types';
 import { useStore } from '../../context/StoreContext';
@@ -12,58 +12,51 @@ interface PackageBundleModalProps {
   onClose: () => void;
 }
 
-export const PackageBundleModal: React.FC<PackageBundleModalProps> = ({
-  isOpen,
+const DEFAULT_BUNDLE_ITEMS =
+  'Kurma Ajwa / Sukkari (± 60 gram)\nKismis Golden (± 30 gram)\nAir Zamzam Segel (80 ml)';
+const DEFAULT_BUNDLE_BONUSES =
+  'Box jinjing rapi anti penyok\nGratis kartu ucapan nama jamaah';
+const DEFAULT_TARGET_AUDIENCE =
+  'Cocok untuk pembagian keluarga, tetangga, dan rekan kerja.';
+
+interface PackageBundleModalContentProps {
+  editTarget: CmsPackageBundle | null;
+  nextSortOrder: number;
+  onClose: () => void;
+}
+
+const PackageBundleModalContent: React.FC<PackageBundleModalContentProps> = ({
   editTarget,
   nextSortOrder,
   onClose,
 }) => {
   const { savePackageBundle } = useStore();
 
-  const [name, setName] = useState('');
-  const [subtitle, setSubtitle] = useState('');
-  const [boxDescription, setBoxDescription] = useState('');
-  const [singlePrice, setSinglePrice] = useState('45000');
-  const [bulkPrice, setBulkPrice] = useState('36000');
-  const [minBulkUnits, setMinBulkUnits] = useState('20');
-  const [isPopular, setIsPopular] = useState(false);
-  const [isActive, setIsActive] = useState(true);
-  const [sortOrder, setSortOrder] = useState('0');
-  const [itemsText, setItemsText] = useState('');
-  const [bonusesText, setBonusesText] = useState('');
-  const [targetAudience, setTargetAudience] = useState('');
-  const { error, isSubmitting, resetStatus, failValidation, run } = useAsyncMutation();
-
-  useEffect(() => {
-    resetStatus();
-    if (editTarget) {
-      setName(editTarget.name);
-      setSubtitle(editTarget.subtitle);
-      setBoxDescription(editTarget.boxDescription);
-      setSinglePrice(String(editTarget.singlePrice));
-      setBulkPrice(String(editTarget.bulkPrice));
-      setMinBulkUnits(String(editTarget.minBulkUnits));
-      setIsPopular(Boolean(editTarget.isPopular));
-      setIsActive(editTarget.isActive);
-      setSortOrder(String(editTarget.sortOrder));
-      setItemsText(editTarget.items.join('\n'));
-      setBonusesText(editTarget.bonuses.join('\n'));
-      setTargetAudience(editTarget.targetAudience);
-    } else if (isOpen) {
-      setName('');
-      setSubtitle('Solusi Oleh-Oleh Jamaah');
-      setBoxDescription('');
-      setSinglePrice('50000');
-      setBulkPrice('40000');
-      setMinBulkUnits('20');
-      setIsPopular(false);
-      setIsActive(true);
-      setSortOrder(String(nextSortOrder));
-      setItemsText('Kurma Ajwa / Sukkari (± 60 gram)\nKismis Golden (± 30 gram)\nAir Zamzam Segel (80 ml)');
-      setBonusesText('Box jinjing rapi anti penyok\nGratis kartu ucapan nama jamaah');
-      setTargetAudience('Cocok untuk pembagian keluarga, tetangga, dan rekan kerja.');
-    }
-  }, [editTarget, isOpen, nextSortOrder, resetStatus]);
+  const [name, setName] = useState(editTarget?.name ?? '');
+  const [subtitle, setSubtitle] = useState(editTarget?.subtitle ?? 'Solusi Oleh-Oleh Jamaah');
+  const [boxDescription, setBoxDescription] = useState(editTarget?.boxDescription ?? '');
+  const [singlePrice, setSinglePrice] = useState(
+    String(editTarget ? editTarget.singlePrice : 50000)
+  );
+  const [bulkPrice, setBulkPrice] = useState(
+    String(editTarget ? editTarget.bulkPrice : 40000)
+  );
+  const [minBulkUnits, setMinBulkUnits] = useState(
+    String(editTarget ? editTarget.minBulkUnits : 20)
+  );
+  const [isPopular, setIsPopular] = useState(Boolean(editTarget?.isPopular));
+  const [isActive, setIsActive] = useState(editTarget?.isActive ?? true);
+  const [sortOrder, setSortOrder] = useState(
+    String(editTarget ? editTarget.sortOrder : nextSortOrder)
+  );
+  const [itemsText, setItemsText] = useState(
+    editTarget ? editTarget.items.join('\n') : DEFAULT_BUNDLE_ITEMS
+  );
+  const [bonusesText, setBonusesText] = useState(
+    editTarget ? editTarget.bonuses.join('\n') : DEFAULT_BUNDLE_BONUSES
+  );
+  const targetAudience = editTarget?.targetAudience ?? DEFAULT_TARGET_AUDIENCE;
+  const { error, isSubmitting, failValidation, run } = useAsyncMutation();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -123,7 +116,7 @@ export const PackageBundleModal: React.FC<PackageBundleModalProps> = ({
 
   return (
     <ModalShell
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       isBusy={isSubmitting}
       titleId="cms-bundle-title"
@@ -378,5 +371,22 @@ export const PackageBundleModal: React.FC<PackageBundleModalProps> = ({
           </div>
         </form>
     </ModalShell>
+  );
+};
+
+export const PackageBundleModal: React.FC<PackageBundleModalProps> = ({
+  isOpen,
+  editTarget,
+  nextSortOrder,
+  onClose,
+}) => {
+  if (!isOpen) return null;
+  return (
+    <PackageBundleModalContent
+      key={editTarget?.id ?? 'new-bundle'}
+      editTarget={editTarget}
+      nextSortOrder={nextSortOrder}
+      onClose={onClose}
+    />
   );
 };

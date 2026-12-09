@@ -19,14 +19,12 @@ import {
   InventoryStockView,
   InventoryStockKpis,
 } from '../../components/pos/InventoryStockView';
-import {
-  StockMutationsView,
-  MutationFilterState,
-  filterStockLogs,
-} from '../../components/pos/StockMutationsView';
+import { StockMutationsView } from '../../components/pos/StockMutationsView';
 import { useExcelExport } from '../../hooks/useExcelExport';
 import {
   FlattenedVariantRow,
+  MutationFilterState,
+  filterStockLogs,
   flattenProductVariants,
   getStockHealth,
 } from '../../utils/stockUtils';

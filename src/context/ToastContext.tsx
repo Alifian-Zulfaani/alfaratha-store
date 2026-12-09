@@ -77,12 +77,6 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const timersRef = useRef<Map<string, ToastTimerEntry>>(new Map());
   const counterRef = useRef(0);
 
-  useEffect(() => {
-    if (toasts.length > 0 && !hasViewportActivated) {
-      setHasViewportActivated(true);
-    }
-  }, [toasts.length, hasViewportActivated]);
-
   const clearTimer = useCallback((id: string) => {
     const entry = timersRef.current.get(id);
     if (entry?.timerId !== null && entry?.timerId !== undefined) {
@@ -160,13 +154,11 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const title = options?.title?.trim() || DEFAULT_TITLES[type];
       const replaceKey = options?.replaceKey;
 
-      let targetId = '';
-      if (replaceKey) {
-        targetId = `toast-key-${replaceKey}`;
-      } else {
-        counterRef.current += 1;
-        targetId = `toast-${Date.now()}-${counterRef.current}`;
-      }
+      const targetId = replaceKey
+        ? `toast-key-${replaceKey}`
+        : `toast-${Date.now()}-${++counterRef.current}`;
+
+      setHasViewportActivated(true);
 
       const nextItem: ToastItem = {
         id: targetId,

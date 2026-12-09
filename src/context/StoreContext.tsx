@@ -156,9 +156,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const authSubscriptionRef = useRef<{ unsubscribe: () => void } | null>(null);
   const mountedRef = useRef<boolean>(true);
 
-  isSupervisorRef.current = currentUser?.role === 'Supervisor';
-  canViewStockLogsRef.current =
-    currentUser?.role === 'Supervisor' || currentUser?.role === 'Admin Gudang';
+  useEffect(() => {
+    isSupervisorRef.current = currentUser?.role === 'Supervisor';
+    canViewStockLogsRef.current =
+      currentUser?.role === 'Supervisor' || currentUser?.role === 'Admin Gudang';
+  }, [currentUser?.role]);
 
   const refreshProducts = useCallback(async (includeCostPrice = isSupervisorRef.current) => {
     try {
@@ -339,14 +341,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // Hydrate public catalog & CMS once via lightweight fetch; only load full Supabase Auth immediately if a session exists
   useEffect(() => {
     mountedRef.current = true;
-    void refreshProducts(false);
-    void refreshCmsContent();
-
-    if (hasStoredSupabaseSession()) {
-      void ensureAuthSession();
-    } else {
-      setIsAuthLoading(false);
-    }
+    queueMicrotask(() => {
+      if (!mountedRef.current) return;
+      void refreshProducts(false);
+      void refreshCmsContent();
+      if (hasStoredSupabaseSession()) {
+        void ensureAuthSession();
+      } else {
+        setIsAuthLoading(false);
+      }
+    });
 
     return () => {
       mountedRef.current = false;

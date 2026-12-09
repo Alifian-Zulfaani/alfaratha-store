@@ -17,23 +17,163 @@ import { formatIDR } from '../../utils/whatsapp';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { useAsyncMutation } from '../../hooks/useAsyncMutation';
 
+interface ProfileIdentitySectionProps {
+  currentUser: ReturnType<typeof useStore>['currentUser'];
+  savedNotice: boolean;
+  saveError: string;
+  isSaving: boolean;
+  onSaveProfile: (name: string, branch: string) => Promise<void>;
+}
+
+const ProfileIdentitySection: React.FC<ProfileIdentitySectionProps> = ({
+  currentUser,
+  savedNotice,
+  saveError,
+  isSaving,
+  onSaveProfile,
+}) => {
+  const [name, setName] = useState(currentUser?.name || '');
+  const [branch, setBranch] = useState(currentUser?.branch || 'Alfaratha Store');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void onSaveProfile(name, branch);
+  };
+
+  return (
+    <section className="lg:col-span-7 bg-white border border-[#E2E8E5] p-5 sm:p-6 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.03)] flex flex-col justify-between">
+      <div>
+        <h3 className="font-headline text-base font-semibold text-[#18221E] pb-3 border-b border-[#E2E8E5] mb-4">
+          Detail Identitas Staff
+        </h3>
+
+        {savedNotice && (
+          <div className="mb-4 p-3 bg-[#E6EFEA] border border-[#3A6B5C]/30 text-[#2C5246] text-xs flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-[#3A6B5C] shrink-0" />
+            <span>Perubahan profil berhasil disimpan.</span>
+          </div>
+        )}
+
+        {saveError && (
+          <div role="alert" className="mb-4 p-3 bg-[#FFF5F5] border border-[#BA1A1A]/30 text-[#93000A] text-xs">
+            {saveError}
+          </div>
+        )}
+
+        <form id="profile-form" onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label
+                htmlFor="profile-name"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1.5"
+              >
+                Nama Tampilan Staff
+              </label>
+              <div className="relative">
+                <User className="w-4 h-4 text-[#7E8E87] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  id="profile-name"
+                  name="staffName"
+                  type="text"
+                  autoComplete="name"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full h-10 pl-9 pr-3 bg-[#F8FAF9] border border-[#E2E8E5] focus:border-[#3A6B5C] focus:bg-white text-sm text-[#18221E] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="profile-branch"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1.5"
+              >
+                Nama Toko
+              </label>
+              <div className="relative">
+                <Building2 className="w-4 h-4 text-[#7E8E87] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  id="profile-branch"
+                  name="branchName"
+                  type="text"
+                  required
+                  value={branch}
+                  onChange={(e) => setBranch(e.target.value)}
+                  className="w-full h-10 pl-9 pr-3 bg-[#F8FAF9] border border-[#E2E8E5] focus:border-[#3A6B5C] focus:bg-white text-sm text-[#18221E] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="profile-email"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1.5"
+              >
+                Email Akun
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-[#7E8E87] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  id="profile-email"
+                  name="email"
+                  type="text"
+                  disabled
+                  value={currentUser?.email || ''}
+                  className="w-full h-10 pl-9 pr-3 bg-[#F1F5F3] border border-[#E2E8E5] text-sm text-[#52605A] cursor-not-allowed"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="profile-role"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1.5"
+              >
+                Peran / Akses
+              </label>
+              <div className="relative">
+                <Briefcase className="w-4 h-4 text-[#7E8E87] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  id="profile-role"
+                  name="role"
+                  type="text"
+                  disabled
+                  value={currentUser?.role || ''}
+                  className="w-full h-10 pl-9 pr-3 bg-[#F1F5F3] border border-[#E2E8E5] text-sm text-[#52605A] cursor-not-allowed"
+                />
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div className="mt-6 pt-4 border-t border-[#E2E8E5] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <span className="text-[11px] text-[#52605A]">
+          Perubahan nama akan otomatis dipakai pada faktur transaksi berikutnya.
+        </span>
+        <button
+          type="submit"
+          disabled={isSaving}
+          form="profile-form"
+          className="h-10 px-5 bg-[#3A6B5C] hover:bg-[#2E5649] disabled:bg-[#7E8E87] disabled:cursor-not-allowed text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0 w-full sm:w-auto"
+        >
+          <Save className="w-4 h-4" />
+          <span>{isSaving ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
+        </button>
+      </div>
+    </section>
+  );
+};
+
 export const ProfilePage: React.FC = () => {
   const { currentUser, updateProfile, logout, transactions } = useStore();
   const { toast } = useToast();
   const navigate = useNavigate();
 
-  const [name, setName] = useState(currentUser?.name || '');
-  const [branch, setBranch] = useState(currentUser?.branch || 'Alfaratha Store');
   const [savedNotice, setSavedNotice] = useState(false);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const { error: saveError, isSubmitting: isSaving, run } = useAsyncMutation();
-
-  React.useEffect(() => {
-    if (currentUser) {
-      setName(currentUser.name);
-      setBranch(currentUser.branch);
-    }
-  }, [currentUser]);
 
   const staffStats = useMemo(() => {
     const staffTrx = transactions.filter((t) => {
@@ -48,13 +188,12 @@ export const ProfilePage: React.FC = () => {
       handledCount: staffTrx.length,
       totalSales,
     };
-  }, [transactions, currentUser?.id, currentUser?.name]);
+  }, [transactions, currentUser]);
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSave = async (nextName: string, nextBranch: string) => {
     setSavedNotice(false);
     await run({
-      action: () => updateProfile({ name, branch }),
+      action: () => updateProfile({ name: nextName, branch: nextBranch }),
       fallbackError: 'Gagal menyimpan profil.',
       errorTitle: 'Gagal Simpan Profil',
       successTitle: 'Profil Diperbarui',
@@ -157,129 +296,14 @@ export const ProfilePage: React.FC = () => {
           </section>
         </div>
 
-        {/* Right Column (7 cols): Identity Form */}
-        <section className="lg:col-span-7 bg-white border border-[#E2E8E5] p-5 sm:p-6 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.03)] flex flex-col justify-between">
-          <div>
-            <h3 className="font-headline text-base font-semibold text-[#18221E] pb-3 border-b border-[#E2E8E5] mb-4">
-              Detail Identitas Staff
-            </h3>
-
-            {savedNotice && (
-              <div className="mb-4 p-3 bg-[#E6EFEA] border border-[#3A6B5C]/30 text-[#2C5246] text-xs flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#3A6B5C] shrink-0" />
-                <span>Perubahan profil berhasil disimpan.</span>
-              </div>
-            )}
-
-            {saveError && (
-              <div role="alert" className="mb-4 p-3 bg-[#FFF5F5] border border-[#BA1A1A]/30 text-[#93000A] text-xs">
-                {saveError}
-              </div>
-            )}
-
-            <form id="profile-form" onSubmit={handleSave} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label
-                    htmlFor="profile-name"
-                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1.5"
-                  >
-                    Nama Tampilan Staff
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-[#7E8E87] absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      id="profile-name"
-                      name="staffName"
-                      type="text"
-                      autoComplete="name"
-                      required
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="w-full h-10 pl-9 pr-3 bg-[#F8FAF9] border border-[#E2E8E5] focus:border-[#3A6B5C] focus:bg-white text-sm text-[#18221E] focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="profile-branch"
-                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1.5"
-                  >
-                    Nama Toko
-                  </label>
-                  <div className="relative">
-                    <Building2 className="w-4 h-4 text-[#7E8E87] absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      id="profile-branch"
-                      name="branchName"
-                      type="text"
-                      required
-                      value={branch}
-                      onChange={(e) => setBranch(e.target.value)}
-                      className="w-full h-10 pl-9 pr-3 bg-[#F8FAF9] border border-[#E2E8E5] focus:border-[#3A6B5C] focus:bg-white text-sm text-[#18221E] focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="profile-email"
-                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1.5"
-                  >
-                    Email Akun
-                  </label>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 text-[#7E8E87] absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      id="profile-email"
-                      name="email"
-                      type="text"
-                      disabled
-                      value={currentUser?.email || ''}
-                      className="w-full h-10 pl-9 pr-3 bg-[#F1F5F3] border border-[#E2E8E5] text-sm text-[#52605A] cursor-not-allowed"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="profile-role"
-                    className="block text-[11px] font-semibold uppercase tracking-wider text-[#52605A] mb-1.5"
-                  >
-                    Peran / Akses
-                  </label>
-                  <div className="relative">
-                    <Briefcase className="w-4 h-4 text-[#7E8E87] absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      id="profile-role"
-                      name="role"
-                      type="text"
-                      disabled
-                      value={currentUser?.role || ''}
-                      className="w-full h-10 pl-9 pr-3 bg-[#F1F5F3] border border-[#E2E8E5] text-sm text-[#52605A] cursor-not-allowed"
-                    />
-                  </div>
-                </div>
-              </div>
-            </form>
-          </div>
-
-          <div className="mt-6 pt-4 border-t border-[#E2E8E5] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <span className="text-[11px] text-[#52605A]">
-              Perubahan nama akan otomatis dipakai pada faktur transaksi berikutnya.
-            </span>
-            <button
-              type="submit"
-              disabled={isSaving}
-              form="profile-form"
-              className="h-10 px-5 bg-[#3A6B5C] hover:bg-[#2E5649] disabled:bg-[#7E8E87] disabled:cursor-not-allowed text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0 w-full sm:w-auto"
-            >
-              <Save className="w-4 h-4" />
-              <span>{isSaving ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
-            </button>
-          </div>
-        </section>
+        <ProfileIdentitySection
+          key={currentUser ? `${currentUser.id}|${currentUser.name}|${currentUser.branch}` : 'anon'}
+          currentUser={currentUser}
+          savedNotice={savedNotice}
+          saveError={saveError}
+          isSaving={isSaving}
+          onSaveProfile={handleSave}
+        />
       </div>
 
       <ConfirmModal

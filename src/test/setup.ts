@@ -1,10 +1,14 @@
-import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach } from 'vitest';
 
 beforeEach(() => {
-  window.sessionStorage.clear();
+  if (typeof window !== 'undefined' && typeof window.sessionStorage !== 'undefined') {
+    window.sessionStorage.clear();
+  }
 });
 
-afterEach(() => {
-  cleanup();
+afterEach(async () => {
+  if (typeof document !== 'undefined') {
+    const { cleanup } = await import('@testing-library/react');
+    cleanup();
+  }
 });

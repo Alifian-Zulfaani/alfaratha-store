@@ -99,11 +99,20 @@ export const PosTerminalPage: React.FC = () => {
     paymentMethod === 'cash' && cart.length > 0 && numericCashReceived < grandTotal;
 
   const cartRef = useRef<CartItem[]>(cart);
-  cartRef.current = cart;
   const isProcessingCheckoutRef = useRef(isProcessingCheckout);
-  isProcessingCheckoutRef.current = isProcessingCheckout;
   const toastRef = useRef(toast);
-  toastRef.current = toast;
+
+  useEffect(() => {
+    cartRef.current = cart;
+  }, [cart]);
+
+  useEffect(() => {
+    isProcessingCheckoutRef.current = isProcessingCheckout;
+  }, [isProcessingCheckout]);
+
+  useEffect(() => {
+    toastRef.current = toast;
+  }, [toast]);
 
   // Keep cart maxStock & pricing metadata synchronized with latest products stock
   useEffect(() => {

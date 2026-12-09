@@ -23,7 +23,10 @@ export function useReportDirtyState(
   onDirtyChange?: (dirty: boolean) => void
 ): void {
   const callbackRef = useRef(onDirtyChange);
-  callbackRef.current = onDirtyChange;
+
+  useEffect(() => {
+    callbackRef.current = onDirtyChange;
+  }, [onDirtyChange]);
 
   useEffect(() => {
     callbackRef.current?.(isDirty);

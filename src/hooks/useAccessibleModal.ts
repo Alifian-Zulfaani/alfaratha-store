@@ -38,8 +38,11 @@ export function useAccessibleModal<T extends HTMLElement = HTMLDivElement>({
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   const isBusyRef = useRef(isBusy);
-  onCloseRef.current = onClose;
-  isBusyRef.current = isBusy;
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    isBusyRef.current = isBusy;
+  }, [onClose, isBusy]);
 
   useEffect(() => {
     if (!isOpen) return;

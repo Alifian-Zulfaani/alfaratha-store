@@ -16,8 +16,11 @@ export function usePosShortcuts({
 }: UsePosShortcutsOptions): void {
   const isBlockedRef = useRef(isBlocked);
   const onCheckoutRef = useRef(onCheckout);
-  isBlockedRef.current = isBlocked;
-  onCheckoutRef.current = onCheckout;
+
+  useEffect(() => {
+    isBlockedRef.current = isBlocked;
+    onCheckoutRef.current = onCheckout;
+  }, [isBlocked, onCheckout]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { AlertTriangle, Ban, ShieldAlert } from 'lucide-react';
 import { TransactionRecord } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
@@ -17,7 +17,12 @@ const PRESET_VOID_REASONS = [
   'Pembayaran gagal / duplikasi faktur',
 ];
 
-export const VoidTransactionModal: React.FC<VoidTransactionModalProps> = ({
+interface VoidTransactionModalContentProps {
+  transaction: TransactionRecord;
+  onClose: () => void;
+}
+
+const VoidTransactionModalContent: React.FC<VoidTransactionModalContentProps> = ({
   transaction,
   onClose,
 }) => {
@@ -27,28 +32,9 @@ export const VoidTransactionModal: React.FC<VoidTransactionModalProps> = ({
     error: errorMsg,
     setError: setErrorMsg,
     isSubmitting,
-    resetStatus,
     failValidation,
     run,
   } = useAsyncMutation();
-
-  useEffect(() => {
-    setReason('');
-    resetStatus();
-  }, [transaction?.id, resetStatus]);
-
-  if (!transaction) {
-    return (
-      <ModalShell
-        isOpen={false}
-        onClose={onClose}
-        titleId="void-modal-title"
-        headerVariant="danger"
-      >
-        {null}
-      </ModalShell>
-    );
-  }
 
   const trimmedReason = reason.trim();
   const totalQty = transaction.items.reduce((acc, item) => acc + item.quantity, 0);
@@ -181,5 +167,19 @@ export const VoidTransactionModal: React.FC<VoidTransactionModalProps> = ({
           </div>
         </form>
     </ModalShell>
+  );
+};
+
+export const VoidTransactionModal: React.FC<VoidTransactionModalProps> = ({
+  transaction,
+  onClose,
+}) => {
+  if (!transaction) return null;
+  return (
+    <VoidTransactionModalContent
+      key={transaction.id}
+      transaction={transaction}
+      onClose={onClose}
+    />
   );
 };

@@ -32,9 +32,6 @@ export function useStoreRealtime({
   const pendingRealtimeScopesRef = useRef({ catalog: false, cms: false, admin: false });
   const suppressRealtimeUntilRef = useRef<number>(0);
 
-  const isSupervisorRef = useRef<boolean>(false);
-  isSupervisorRef.current = currentUserRole === 'Supervisor';
-
   const suppressAndResetRealtimeQueue = useCallback(() => {
     suppressRealtimeUntilRef.current = Date.now() + 1800;
     pendingRealtimeScopesRef.current = { catalog: false, cms: false, admin: false };
@@ -67,16 +64,17 @@ export function useStoreRealtime({
           pendingRealtimeScopesRef.current = { catalog: false, cms: false, admin: false };
           realtimeTimerRef.current = null;
 
+          const isSupervisor = currentUserRole === 'Supervisor';
+          const canViewStockLogs =
+            currentUserRole === 'Supervisor' || currentUserRole === 'Admin Gudang';
+
           if (scopes.admin) {
-            void refreshProducts(isSupervisorRef.current);
+            void refreshProducts(isSupervisor);
             if (currentUserId) {
-              void refreshAdminRecords(
-                currentUserRole === 'Supervisor',
-                currentUserRole === 'Supervisor' || currentUserRole === 'Admin Gudang'
-              );
+              void refreshAdminRecords(isSupervisor, canViewStockLogs);
             }
           } else if (scopes.catalog) {
-            void refreshProducts(isSupervisorRef.current);
+            void refreshProducts(isSupervisor);
           }
 
           if (scopes.cms) {

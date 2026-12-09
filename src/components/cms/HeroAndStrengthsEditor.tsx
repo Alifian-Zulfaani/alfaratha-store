@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useId } from 'react';
+import React, { useState, useMemo, useId } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { SiteContentBundle, SiteSectionKey } from '../../types';
 import { useStore } from '../../context/StoreContext';
@@ -15,47 +15,65 @@ import {
   SiteSectionEditorProps,
 } from './CmsFormPrimitives';
 
-export const HeroAndStrengthsEditor: React.FC<SiteSectionEditorProps> = ({
+interface HeroAndStrengthsFormProps {
+  initialHero: SiteContentBundle['hero'];
+  initialMetrics: SiteContentBundle['trustMetrics'];
+  initialBento: SiteContentBundle['bentoAdvantages'];
+  savingKey: SiteSectionKey | null;
+  savedMsg: string;
+  errorMsg: string;
+  onDirtyChange?: (isDirty: boolean) => void;
+  onSaveSection: <K extends SiteSectionKey>(
+    e: React.FormEvent,
+    key: K,
+    data: SiteContentBundle[K],
+    label: string,
+    isBlocked?: boolean
+  ) => void;
+}
+
+const HeroAndStrengthsForm: React.FC<HeroAndStrengthsFormProps> = ({
+  initialHero,
+  initialMetrics,
+  initialBento,
+  savingKey,
+  savedMsg,
+  errorMsg,
   onDirtyChange,
+  onSaveSection,
 }) => {
-  const { siteContent, products } = useStore();
+  const { products } = useStore();
   const { toast } = useToast();
-  const { savingKey, savedMsg, errorMsg, saveSection } = useCmsSectionSaver();
-  const [hero, setHero] = useState(siteContent.hero);
-  const [metrics, setMetrics] = useState(siteContent.trustMetrics);
-  const [bento, setBento] = useState(siteContent.bentoAdvantages);
+  const [hero, setHero] = useState(initialHero);
+  const [metrics, setMetrics] = useState(initialMetrics);
+  const [bento, setBento] = useState(initialBento);
   const [syncProductId, setSyncProductId] = useState('');
   const [isHeroImageUploading, setIsHeroImageUploading] = useState(false);
 
   const syncSelectId = useId();
 
-  useEffect(() => {
-    setHero(siteContent.hero);
-    setMetrics(siteContent.trustMetrics);
-    setBento(siteContent.bentoAdvantages);
-  }, [siteContent]);
+  const defaultSyncProductId = useMemo(() => {
+    if (products.length === 0) return '';
+    const matched = products.find((p) =>
+      p.name.toLowerCase().includes(hero.showcaseTitle.trim().toLowerCase())
+    );
+    return (matched || products[0]).id;
+  }, [products, hero.showcaseTitle]);
 
-  useEffect(() => {
-    if (!syncProductId && products.length > 0) {
-      const matched = products.find((p) =>
-        p.name.toLowerCase().includes(siteContent.hero.showcaseTitle.trim().toLowerCase())
-      );
-      setSyncProductId((matched || products[0]).id);
-    }
-  }, [products, syncProductId, siteContent.hero.showcaseTitle]);
+  const selectedSyncProductId = syncProductId || defaultSyncProductId;
 
   const isDirty = useMemo(
     () =>
-      JSON.stringify(hero) !== JSON.stringify(siteContent.hero) ||
-      JSON.stringify(metrics) !== JSON.stringify(siteContent.trustMetrics) ||
-      JSON.stringify(bento) !== JSON.stringify(siteContent.bentoAdvantages),
-    [hero, metrics, bento, siteContent.hero, siteContent.trustMetrics, siteContent.bentoAdvantages]
+      JSON.stringify(hero) !== JSON.stringify(initialHero) ||
+      JSON.stringify(metrics) !== JSON.stringify(initialMetrics) ||
+      JSON.stringify(bento) !== JSON.stringify(initialBento),
+    [hero, metrics, bento, initialHero, initialMetrics, initialBento]
   );
 
   useReportDirtyState(isDirty, onDirtyChange);
 
   const handleSyncShowcaseFromProduct = () => {
-    const prod = products.find((p) => p.id === syncProductId);
+    const prod = products.find((p) => p.id === selectedSyncProductId);
     if (!prod || prod.variants.length === 0) return;
     const refVariant =
       prod.variants[prod.defaultVariantIndex ?? 0] || prod.variants[0];
@@ -82,14 +100,7 @@ export const HeroAndStrengthsEditor: React.FC<SiteSectionEditorProps> = ({
     key: K,
     data: SiteContentBundle[K],
     label: string
-  ) =>
-    saveSection(e, {
-      key,
-      data,
-      label,
-      successMessage: `Bagian "${label}" berhasil diperbarui dan langsung aktif di Landing Page.`,
-      isBlocked: isHeroImageUploading,
-    });
+  ) => onSaveSection(e, key, data, label, isHeroImageUploading);
 
   return (
     <div className="space-y-5">
@@ -222,7 +233,7 @@ export const HeroAndStrengthsEditor: React.FC<SiteSectionEditorProps> = ({
                   <select
                     id={syncSelectId}
                     name="showcaseSyncProductId"
-                    value={syncProductId}
+                    value={selectedSyncProductId}
                     onChange={(e) => setSyncProductId(e.target.value)}
                     className="h-8 px-2 bg-[#F8FAF9] border border-[#E2E8E5] text-[11px] text-[#18221E] max-w-[200px]"
                   >
@@ -538,5 +549,52 @@ export const HeroAndStrengthsEditor: React.FC<SiteSectionEditorProps> = ({
         </div>
       </SectionFormCard>
     </div>
+  );
+};
+
+export const HeroAndStrengthsEditor: React.FC<SiteSectionEditorProps> = ({
+  onDirtyChange,
+}) => {
+  const { siteContent } = useStore();
+  const { savingKey, savedMsg, errorMsg, saveSection } = useCmsSectionSaver();
+
+  const contentVersionKey = useMemo(
+    () =>
+      JSON.stringify([
+        siteContent.hero,
+        siteContent.trustMetrics,
+        siteContent.bentoAdvantages,
+      ]),
+    [siteContent.hero, siteContent.trustMetrics, siteContent.bentoAdvantages]
+  );
+
+  const handleSaveSection = <K extends SiteSectionKey>(
+    e: React.FormEvent,
+    key: K,
+    data: SiteContentBundle[K],
+    label: string,
+    isBlocked?: boolean
+  ) => {
+    void saveSection(e, {
+      key,
+      data,
+      label,
+      successMessage: `Bagian "${label}" berhasil diperbarui dan langsung aktif di Landing Page.`,
+      isBlocked,
+    });
+  };
+
+  return (
+    <HeroAndStrengthsForm
+      key={contentVersionKey}
+      initialHero={siteContent.hero}
+      initialMetrics={siteContent.trustMetrics}
+      initialBento={siteContent.bentoAdvantages}
+      savingKey={savingKey}
+      savedMsg={savedMsg}
+      errorMsg={errorMsg}
+      onDirtyChange={onDirtyChange}
+      onSaveSection={handleSaveSection}
+    />
   );
 };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Layers, PackagePlus, Info } from 'lucide-react';
 import {
   NormalizedProduct,
@@ -37,11 +37,21 @@ function suggestNextSku(parent: NormalizedProduct | undefined): string {
   return `SKU-VAR-${rand}`;
 }
 
-export const ProductFormModal: React.FC<ProductFormModalProps> = ({
-  isOpen,
+function buildNewProductRandomSku(): string {
+  return `KRM-NEW-${String(Math.floor(100 + Math.random() * 899))}`;
+}
+
+interface ProductFormModalContentProps {
+  editTarget?: { product: NormalizedProduct; variant: NormalizedProductVariant } | null;
+  presetParentProduct?: NormalizedProduct | null;
+  initialMode: ProductFormCreateMode;
+  onClose: () => void;
+}
+
+const ProductFormModalContent: React.FC<ProductFormModalContentProps> = ({
   editTarget,
   presetParentProduct,
-  initialMode = 'new-product',
+  initialMode,
   onClose,
 }) => {
   const { currentUser, products, addProduct, addProductVariant, updateProductVariant } =
@@ -52,31 +62,96 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     () => [...products].sort((a, b) => a.name.localeCompare(b.name, 'id-ID')),
     [products]
   );
-  const sortedProductsRef = useRef(sortedProducts);
-  sortedProductsRef.current = sortedProducts;
 
-  const [createMode, setCreateMode] = useState<ProductFormCreateMode>('new-product');
-  const [selectedParentId, setSelectedParentId] = useState('');
+  const resolvedInitialMode: ProductFormCreateMode = presetParentProduct
+    ? 'add-variant'
+    : initialMode;
+  const initialParent = presetParentProduct || sortedProducts[0];
+  const initialParentRefVariant = initialParent?.variants[0];
 
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState<Exclude<ProductCategory, 'all'>>('kurma');
-  const [origin, setOrigin] = useState('Madinah Al-Munawwarah');
-  const [description, setDescription] = useState('');
-  const [badgeText, setBadgeText] = useState('Pilihan Toko');
-  const [imageUrl, setImageUrl] = useState('/images/ajwa.webp');
-  const [variantLabel, setVariantLabel] = useState('Kemasan 500 gr');
-  const [sku, setSku] = useState('');
-  const [price, setPrice] = useState('85000');
-  const [costPrice, setCostPrice] = useState('60000');
-  const [stock, setStock] = useState('25');
-  const [minStock, setMinStock] = useState('5');
-  const [storageLocation, setStorageLocation] =
-    useState<StorageLocation>('Etalase Toko');
-  const [expiredDate, setExpiredDate] = useState('2027-08-31');
-  const [isGrosirFixed, setIsGrosirFixed] = useState(false);
+  const [createMode, setCreateMode] = useState<ProductFormCreateMode>(resolvedInitialMode);
+  const [selectedParentId, setSelectedParentId] = useState(initialParent?.id || '');
+
+  const [name, setName] = useState(editTarget?.product.name ?? '');
+  const [category, setCategory] = useState<Exclude<ProductCategory, 'all'>>(
+    editTarget?.product.category ?? 'kurma'
+  );
+  const [origin, setOrigin] = useState(editTarget?.product.origin ?? 'Madinah Al-Munawwarah');
+  const [description, setDescription] = useState(editTarget?.product.description ?? '');
+  const [badgeText, setBadgeText] = useState(
+    editTarget ? editTarget.product.badgeText || '' : 'Pilihan Toko'
+  );
+  const [imageUrl, setImageUrl] = useState(editTarget?.product.imageUrl ?? '/images/ajwa.webp');
+
+  const [variantLabel, setVariantLabel] = useState(
+    editTarget
+      ? editTarget.variant.label
+      : resolvedInitialMode === 'add-variant'
+      ? ''
+      : 'Kemasan 500 gr'
+  );
+  const [sku, setSku] = useState(() =>
+    editTarget
+      ? editTarget.variant.sku
+      : resolvedInitialMode === 'add-variant'
+      ? suggestNextSku(initialParent)
+      : buildNewProductRandomSku()
+  );
+  const [price, setPrice] = useState(
+    String(
+      editTarget
+        ? editTarget.variant.price
+        : resolvedInitialMode === 'add-variant'
+        ? initialParentRefVariant?.price ?? 85000
+        : 85000
+    )
+  );
+  const [costPrice, setCostPrice] = useState(
+    String(
+      editTarget
+        ? editTarget.variant.costPrice
+        : resolvedInitialMode === 'add-variant'
+        ? initialParentRefVariant?.costPrice ?? 60000
+        : 60000
+    )
+  );
+  const [stock, setStock] = useState(
+    String(
+      editTarget
+        ? editTarget.variant.stock
+        : resolvedInitialMode === 'add-variant'
+        ? 20
+        : 25
+    )
+  );
+  const [minStock, setMinStock] = useState(
+    String(
+      editTarget
+        ? editTarget.variant.minStock
+        : resolvedInitialMode === 'add-variant'
+        ? initialParentRefVariant?.minStock ?? 5
+        : 5
+    )
+  );
+  const [storageLocation, setStorageLocation] = useState<StorageLocation>(
+    editTarget
+      ? editTarget.variant.storageLocation || 'Etalase Toko'
+      : resolvedInitialMode === 'add-variant'
+      ? initialParentRefVariant?.storageLocation ?? 'Etalase Toko'
+      : 'Etalase Toko'
+  );
+  const [expiredDate, setExpiredDate] = useState(
+    editTarget
+      ? editTarget.variant.expiredDate
+      : resolvedInitialMode === 'add-variant'
+      ? initialParentRefVariant?.expiredDate ?? '2027-08-31'
+      : '2027-08-31'
+  );
+  const [isGrosirFixed, setIsGrosirFixed] = useState(
+    editTarget ? Boolean(editTarget.variant.isGrosirFixed) : false
+  );
   const [isImageUploading, setIsImageUploading] = useState(false);
-  const { error, setError, isSubmitting, resetStatus, failValidation, run } =
-    useAsyncMutation();
+  const { error, setError, isSubmitting, failValidation, run } = useAsyncMutation();
 
   const selectedParent = useMemo(
     () => sortedProducts.find((p) => p.id === selectedParentId) || sortedProducts[0],
@@ -96,60 +171,6 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     setIsGrosirFixed(false);
   };
 
-  useEffect(() => {
-    resetStatus();
-    setIsImageUploading(false);
-
-    if (editTarget) {
-      setName(editTarget.product.name);
-      setCategory(editTarget.product.category);
-      setOrigin(editTarget.product.origin);
-      setDescription(editTarget.product.description);
-      setBadgeText(editTarget.product.badgeText || '');
-      setImageUrl(editTarget.product.imageUrl);
-      setVariantLabel(editTarget.variant.label);
-      setSku(editTarget.variant.sku);
-      setPrice(String(editTarget.variant.price));
-      setCostPrice(String(editTarget.variant.costPrice));
-      setStock(String(editTarget.variant.stock));
-      setMinStock(String(editTarget.variant.minStock));
-      setStorageLocation(editTarget.variant.storageLocation || 'Etalase Toko');
-      setExpiredDate(editTarget.variant.expiredDate);
-      setIsGrosirFixed(Boolean(editTarget.variant.isGrosirFixed));
-      return;
-    }
-
-    if (isOpen) {
-      const nextMode: ProductFormCreateMode = presetParentProduct
-        ? 'add-variant'
-        : initialMode;
-      setCreateMode(nextMode);
-
-      const targetParent = presetParentProduct || sortedProductsRef.current[0];
-      setSelectedParentId(targetParent?.id || '');
-
-      if (nextMode === 'add-variant') {
-        applyDefaultsFromParent(targetParent);
-      } else {
-        setName('');
-        setCategory('kurma');
-        setOrigin('Madinah Al-Munawwarah');
-        setDescription('');
-        setBadgeText('Pilihan Toko');
-        setImageUrl('/images/ajwa.webp');
-        setVariantLabel('Kemasan 500 gr');
-        setSku(`KRM-NEW-${String(Math.floor(100 + Math.random() * 899))}`);
-        setPrice('85000');
-        setCostPrice('60000');
-        setStock('25');
-        setMinStock('5');
-        setStorageLocation('Etalase Toko');
-        setExpiredDate('2027-08-31');
-        setIsGrosirFixed(false);
-      }
-    }
-  }, [editTarget, isOpen, presetParentProduct, initialMode, resetStatus]);
-
   const isAddingVariant = !editTarget && createMode === 'add-variant';
 
   const handleSwitchCreateMode = (mode: ProductFormCreateMode) => {
@@ -164,7 +185,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       }
     } else {
       setVariantLabel('Kemasan 500 gr');
-      setSku(`KRM-NEW-${String(Math.floor(100 + Math.random() * 899))}`);
+      setSku(buildNewProductRandomSku());
       setPrice('85000');
       setCostPrice('60000');
       setStock('25');
@@ -276,7 +297,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
   return (
     <ModalShell
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       isBusy={isSubmitting || isImageUploading}
       titleId="product-form-title"
@@ -414,5 +435,27 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
           )}
         </form>
     </ModalShell>
+  );
+};
+
+export const ProductFormModal: React.FC<ProductFormModalProps> = ({
+  isOpen,
+  editTarget,
+  presetParentProduct,
+  initialMode = 'new-product',
+  onClose,
+}) => {
+  if (!isOpen) return null;
+  const modalKey = editTarget
+    ? `edit-${editTarget.variant.id}`
+    : `create-${initialMode}-${presetParentProduct?.id ?? 'none'}`;
+  return (
+    <ProductFormModalContent
+      key={modalKey}
+      editTarget={editTarget}
+      presetParentProduct={presetParentProduct}
+      initialMode={initialMode}
+      onClose={onClose}
+    />
   );
 };

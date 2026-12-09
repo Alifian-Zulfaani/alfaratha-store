@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
+import { SiteGeneralContent } from '../../types';
 import { useStore } from '../../context/StoreContext';
 import { useCmsSectionSaver } from '../../hooks/useCmsSectionSaver';
 import { useReportDirtyState } from '../../hooks/useUnsavedChanges';
@@ -10,33 +11,31 @@ import {
   SiteSectionEditorProps,
 } from './CmsFormPrimitives';
 
-export const GeneralContactEditor: React.FC<SiteSectionEditorProps> = ({
-  onDirtyChange,
-}) => {
-  const { siteContent } = useStore();
-  const { savingKey, savedMsg, errorMsg, saveSection } = useCmsSectionSaver();
-  const [general, setGeneral] = useState(siteContent.general);
+interface GeneralContactFormProps {
+  initialGeneral: SiteGeneralContent;
+  saving: boolean;
+  savedMsg: string;
+  errorMsg: string;
+  onDirtyChange?: (isDirty: boolean) => void;
+  onSave: (e: React.FormEvent, data: SiteGeneralContent) => void;
+}
 
-  useEffect(() => {
-    setGeneral(siteContent.general);
-  }, [siteContent.general]);
+const GeneralContactForm: React.FC<GeneralContactFormProps> = ({
+  initialGeneral,
+  saving,
+  savedMsg,
+  errorMsg,
+  onDirtyChange,
+  onSave,
+}) => {
+  const [general, setGeneral] = useState(initialGeneral);
 
   const isDirty = useMemo(
-    () => JSON.stringify(general) !== JSON.stringify(siteContent.general),
-    [general, siteContent.general]
+    () => JSON.stringify(general) !== JSON.stringify(initialGeneral),
+    [general, initialGeneral]
   );
 
   useReportDirtyState(isDirty, onDirtyChange);
-
-  const handleSubmit = (e: React.FormEvent) =>
-    saveSection(e, {
-      key: 'general',
-      data: general,
-      label: 'Toko & Kontak',
-      successMessage:
-        'Profil toko, nomor WhatsApp, jam buka & tautan peta berhasil diperbarui.',
-      toastTitle: 'Toko & Kontak Disimpan',
-    });
 
   return (
     <div className="space-y-5">
@@ -45,8 +44,8 @@ export const GeneralContactEditor: React.FC<SiteSectionEditorProps> = ({
       <SectionFormCard
         title="Identitas Toko, Nomor WhatsApp, Jam Buka & Google Maps"
         subtitle="Dipakai di Navbar, tombol Pesan via WA, Struk Digital POS, Footer, dan Peta Toko."
-        saving={savingKey === 'general'}
-        onSubmit={(e) => void handleSubmit(e)}
+        saving={saving}
+        onSubmit={(e) => onSave(e, general)}
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <LabeledInput
@@ -202,5 +201,39 @@ export const GeneralContactEditor: React.FC<SiteSectionEditorProps> = ({
         </div>
       </SectionFormCard>
     </div>
+  );
+};
+
+export const GeneralContactEditor: React.FC<SiteSectionEditorProps> = ({
+  onDirtyChange,
+}) => {
+  const { siteContent } = useStore();
+  const { savingKey, savedMsg, errorMsg, saveSection } = useCmsSectionSaver();
+
+  const contentVersionKey = useMemo(
+    () => JSON.stringify(siteContent.general),
+    [siteContent.general]
+  );
+
+  const handleSave = (e: React.FormEvent, data: SiteGeneralContent) =>
+    void saveSection(e, {
+      key: 'general',
+      data,
+      label: 'Toko & Kontak',
+      successMessage:
+        'Profil toko, nomor WhatsApp, jam buka & tautan peta berhasil diperbarui.',
+      toastTitle: 'Toko & Kontak Disimpan',
+    });
+
+  return (
+    <GeneralContactForm
+      key={contentVersionKey}
+      initialGeneral={siteContent.general}
+      saving={savingKey === 'general'}
+      savedMsg={savedMsg}
+      errorMsg={errorMsg}
+      onDirtyChange={onDirtyChange}
+      onSave={handleSave}
+    />
   );
 };

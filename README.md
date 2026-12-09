@@ -138,7 +138,7 @@ alfaratha/
 │   ├── lib/             # Konfigurasi env ringan (supabaseEnv.ts) & lazy Supabase client (supabase.ts)
 │   ├── pages/           # LandingPage, LoginPage, & pages/admin/* (Dashboard, POS, Inventory, Transactions, CMS, Profile)
 │   ├── services/        # publicApi.ts, staffApi.ts, inventoryApi.ts, transactionsApi.ts, cmsApi.ts, storageApi.ts, supabasePagination.ts, supabaseErrors.ts
-│   ├── test/            # setup.ts (konfigurasi jsdom & pembersihan state test Vitest)
+│   ├── test/            # setup.ts (guard node/jsdom untuk Vitest)
 │   ├── types/           # Kontrak interface TypeScript terpusat
 │   └── utils/           # rbac, pricing, dateFormat, slug, optimisticCatalog, storeLabels, stockUtils, sessionStorage, catalogMappers, cmsMappers, financeAnalytics, excelExport, whatsapp, & __tests__/
 └── supabase/
@@ -179,8 +179,9 @@ Jalankan file SQL berikut secara berurutan di **Supabase SQL Editor** pada proye
 | :--- | :--- |
 | `npm run dev` | Menjalankan server development Vite (`http://localhost:5173`) |
 | `npm run build` | Type-check TypeScript (`tsc -b`) dan build produksi ke `dist/` |
+| `npm run lint` | Pemeriksaan static analysis ESLint, TypeScript, dan React Hooks |
 | `npm run preview` | Pratinjau lokal hasil build produksi di port `5173` |
-| `npm test` | Menjalankan seluruh unit test Vitest sekali jalan |
+| `npm test` | Menjalankan seluruh unit test Vitest sekali jalan (`vmThreads` + `@vitest-environment node` untuk util murni) |
 | `npm run test:watch` | Menjalankan Vitest dalam mode watch |
 
 ### Login Pengujian Lokal (Opsional, Khusus Mode Development)
