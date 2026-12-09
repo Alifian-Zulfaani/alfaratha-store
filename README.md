@@ -131,10 +131,10 @@ alfaratha/
 │   │   ├── layout/      # Navbar, Footer, AdminLayout sidebar
 │   │   ├── pos/         # PosCatalogPanel, PosCartPanel, DashboardCharts, modal produk/varian, hapus, void, stok, mutasi & struk
 │   │   ├── sections/    # Section Landing Page (Hero, Katalog, ProductDetailModal, Paket, FAQ, dll.)
-│   │   └── ui/          # BrandLogo, ConfirmModal, ImagePickerField, RouteErrorBoundary, TablePagination, ToastViewport, FloatingActions
+│   │   └── ui/          # BrandLogo, ConfirmModal, ModalShell, KpiStatCard, ImagePickerField, RouteErrorBoundary, TablePagination, ToastViewport, FloatingActions
 │   ├── context/         # StoreContext (state, auth, Supabase realtime) & ToastContext (lazy viewport)
 │   ├── data/            # Fallback defaults bersih (products.ts, packages.ts, testimonials.ts, faqs.ts, cmsDefaults.ts)
-│   ├── hooks/           # useAccessibleModal, usePagination, useDismissableLayer, useUnsavedChanges, useCmsSectionSaver, usePosDraft, usePosShortcuts, & __tests__/
+│   ├── hooks/           # useAccessibleModal, useAsyncMutation, useExcelExport, usePagination, useDismissableLayer, useUnsavedChanges, useCmsSectionSaver, usePosDraft, usePosShortcuts, & __tests__/
 │   ├── lib/             # Konfigurasi env ringan (supabaseEnv.ts) & lazy Supabase client (supabase.ts)
 │   ├── pages/           # LandingPage, LoginPage, & pages/admin/* (Dashboard, POS, Inventory, Transactions, CMS, Profile)
 │   ├── services/        # publicApi.ts (read-only fetch publik), storeApi.ts, cmsApi.ts, storageApi.ts
