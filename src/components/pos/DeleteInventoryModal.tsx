@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import { AlertCircle, Layers, Trash2, X } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { AlertCircle, Layers, Trash2 } from 'lucide-react';
 import { NormalizedProduct, NormalizedProductVariant } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
-import { useToast } from '../../context/ToastContext';
-import { useAccessibleModal } from '../../hooks/useAccessibleModal';
+import { useAsyncMutation } from '../../hooks/useAsyncMutation';
+import { ModalShell } from '../ui/ModalShell';
 
 interface DeleteInventoryModalProps {
   target: { product: NormalizedProduct; variant: NormalizedProductVariant } | null;
@@ -21,82 +21,76 @@ export const DeleteInventoryModal: React.FC<DeleteInventoryModalProps> = ({
   onDeleteVariant,
   onDeleteProduct,
 }) => {
-  const { toast } = useToast();
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [error, setError] = useState('');
-
-  const modalRef = useAccessibleModal<HTMLDivElement>({
-    isOpen: Boolean(target),
-    isBusy: isDeleting,
-    onClose,
-  });
+  const { error, isSubmitting: isDeleting, resetStatus, run } = useAsyncMutation();
 
   useEffect(() => {
-    setError('');
-    setIsDeleting(false);
-  }, [target]);
+    resetStatus();
+  }, [target, resetStatus]);
 
-  if (!target) return null;
+  if (!target) {
+    return (
+      <ModalShell isOpen={false} onClose={onClose} titleId="delete-inventory-title">
+        {null}
+      </ModalShell>
+    );
+  }
 
   const { product, variant } = target;
   const hasMultipleVariants = product.variants.length > 1;
 
-  const runAction = async (
+  const runAction = (
     fn: () => Promise<{ ok: boolean; error?: string }>,
     successTitle: string,
     successMsg: string
-  ) => {
-    if (isDeleting) return;
-    setError('');
-    setIsDeleting(true);
-    try {
-      const res = await fn();
-      if (!res.ok) {
-        const msg = res.error || 'Gagal menghapus data dari inventori.';
-        setError(msg);
-        toast.error(msg, { title: 'Gagal Menghapus' });
-        return;
-      }
-      toast.success(successMsg, { title: successTitle });
-      onClose();
-    } finally {
-      setIsDeleting(false);
-    }
-  };
+  ) =>
+    run({
+      action: fn,
+      fallbackError: 'Gagal menghapus data dari inventori.',
+      errorTitle: 'Gagal Menghapus',
+      successTitle,
+      successMessage: successMsg,
+      onSuccess: onClose,
+    });
 
   return (
-    <div
-      className="fixed inset-0 !mt-0 m-0 z-50 flex items-center justify-center p-4 bg-[#18221E]/60 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="delete-inventory-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !isDeleting) onClose();
-      }}
-    >
-      <div
-        ref={modalRef}
-        tabIndex={-1}
-        className="bg-white border border-[#E2E8E5] shadow-[0_8px_32px_rgba(24,34,30,0.16)] w-full max-w-md flex flex-col overflow-hidden focus:outline-none"
-      >
-        {/* Header */}
-        <div className="px-5 py-3.5 bg-[#F1F5F3] border-b border-[#E2E8E5] flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2 text-[#18221E]">
-            <Trash2 className="w-4 h-4 text-[#BA1A1A]" />
-            <h2 id="delete-inventory-title" className="font-headline text-sm font-semibold">
-              {hasMultipleVariants ? 'Pilih Target Penghapusan' : 'Konfirmasi Hapus Produk'}
-            </h2>
-          </div>
+    <ModalShell
+      isOpen
+      onClose={onClose}
+      isBusy={isDeleting}
+      titleId="delete-inventory-title"
+      title={hasMultipleVariants ? 'Pilih Target Penghapusan' : 'Konfirmasi Hapus Produk'}
+      headerIcon={<Trash2 className="w-4 h-4 text-[#BA1A1A] shrink-0" />}
+      closeLabel="Tutup dialog hapus inventori"
+      maxWidthClass="max-w-md"
+      footer={
+        <div className="px-5 py-3.5 bg-[#F8FAF9] border-t border-[#E2E8E5] flex items-center justify-end gap-2 shrink-0">
           <button
             type="button"
             disabled={isDeleting}
             onClick={onClose}
-            aria-label="Tutup dialog hapus inventori"
-            className="w-7 h-7 flex items-center justify-center bg-white border border-[#E2E8E5] text-[#52605A] hover:text-[#18221E] cursor-pointer"
+            className="h-9 px-4 border border-[#E2E8E5] bg-white hover:bg-[#F1F5F3] disabled:opacity-50 text-xs font-semibold text-[#52605A] cursor-pointer transition-colors"
           >
-            <X className="w-4 h-4" />
+            Batal
           </button>
+          {!hasMultipleVariants && (
+            <button
+              type="button"
+              disabled={isDeleting}
+              onClick={() =>
+                void runAction(
+                  () => onDeleteProduct(product.id),
+                  'Produk Dihapus',
+                  `Produk "${product.name}" berhasil dihapus dari inventori.`
+                )
+              }
+              className="h-9 px-4 bg-[#BA1A1A] hover:bg-[#93000A] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors"
+            >
+              {isDeleting ? 'Menghapus...' : 'Ya, Hapus Produk'}
+            </button>
+          )}
         </div>
+      }
+    >
 
         {/* Body */}
         <div className="p-5 space-y-3 text-xs">
@@ -170,40 +164,10 @@ export const DeleteInventoryModal: React.FC<DeleteInventoryModalProps> = ({
             <p className="text-[#52605A] leading-relaxed">
               Varian ini merupakan satu-satunya kemasan pada produk{' '}
               <strong className="text-[#18221E]">{product.name}</strong>. Menghapusnya akan
-              menghapus produk dari kasir POS dan katalog etalase. Tindakan ini tidak dapat
-              dibatalkan.
+              Tindakan ini tidak dapat dibatalkan.
             </p>
           )}
         </div>
-
-        {/* Footer */}
-        <div className="px-5 py-3.5 bg-[#F8FAF9] border-t border-[#E2E8E5] flex items-center justify-end gap-2 shrink-0">
-          <button
-            type="button"
-            disabled={isDeleting}
-            onClick={onClose}
-            className="h-9 px-4 border border-[#E2E8E5] bg-white hover:bg-[#F1F5F3] disabled:opacity-50 text-xs font-semibold text-[#52605A] cursor-pointer transition-colors"
-          >
-            Batal
-          </button>
-          {!hasMultipleVariants && (
-            <button
-              type="button"
-              disabled={isDeleting}
-              onClick={() =>
-                void runAction(
-                  () => onDeleteProduct(product.id),
-                  'Produk Dihapus',
-                  `Produk "${product.name}" berhasil dihapus dari inventori.`
-                )
-              }
-              className="h-9 px-4 bg-[#BA1A1A] hover:bg-[#93000A] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors"
-            >
-              {isDeleting ? 'Menghapus...' : 'Ya, Hapus Produk'}
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };

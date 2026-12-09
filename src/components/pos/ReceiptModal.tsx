@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Printer, CheckCircle2, Ban } from 'lucide-react';
+import { Printer, CheckCircle2, Ban } from 'lucide-react';
 import { TransactionRecord } from '../../types';
 import { formatIDR, normalizeWhatsAppPhone } from '../../utils/whatsapp';
 import { formatWibDateTime } from '../../utils/dateFormat';
@@ -7,8 +7,8 @@ import { WhatsAppIcon } from '../ui/WhatsAppIcon';
 import { BrandLogo } from '../ui/BrandLogo';
 import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
-import { useAccessibleModal } from '../../hooks/useAccessibleModal';
 import { PAYMENT_RECEIPT_LABELS } from '../../utils/storeLabels';
+import { ModalShell } from '../ui/ModalShell';
 
 interface ReceiptModalProps {
   transaction: TransactionRecord | null;
@@ -20,12 +20,13 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
   const { toast } = useToast();
   const { general } = siteContent;
 
-  const modalRef = useAccessibleModal<HTMLDivElement>({
-    isOpen: Boolean(transaction),
-    onClose,
-  });
-
-  if (!transaction) return null;
+  if (!transaction) {
+    return (
+      <ModalShell isOpen={false} onClose={onClose} titleId="receipt-modal-title">
+        {null}
+      </ModalShell>
+    );
+  }
 
   const isVoided = transaction.status === 'voided';
   const formattedDate = formatWibDateTime(transaction.timestamp);
@@ -94,37 +95,40 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
   };
 
   return (
-    <div
-      className="fixed inset-0 !mt-0 m-0 z-50 flex items-center justify-center p-4 bg-[#18221E]/60 backdrop-blur-sm print:static print:bg-white print:p-0 print:backdrop-blur-none"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="receipt-modal-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        ref={modalRef}
-        tabIndex={-1}
-        className="bg-white border border-[#E2E8E5] shadow-[0_8px_32px_rgba(24,34,30,0.16)] w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden focus:outline-none print:shadow-none print:border-0 print:max-h-none print:overflow-visible"
-      >
-        {/* Modal Top Bar (hidden on print) */}
-        <div className="px-5 py-3.5 bg-[#F1F5F3] border-b border-[#E2E8E5] flex items-center justify-between shrink-0 print:hidden">
-          <div className="flex items-center gap-2 text-[#2C5246]">
-            <CheckCircle2 className="w-5 h-5 text-[#3A6B5C]" />
-            <h2 id="receipt-modal-title" className="font-headline text-sm font-semibold">
-              Transaksi Selesai • Struk Digital
-            </h2>
-          </div>
+    <ModalShell
+      isOpen
+      onClose={onClose}
+      titleId="receipt-modal-title"
+      title="Transaksi Selesai • Struk Digital"
+      headerIcon={<CheckCircle2 className="w-5 h-5 text-[#3A6B5C] shrink-0" />}
+      closeLabel="Tutup modal struk"
+      maxWidthClass="max-w-md"
+      backdropClassName="p-4 print:static print:bg-white print:p-0 print:backdrop-blur-none"
+      panelClassName="max-h-[92vh] print:shadow-none print:border-0 print:max-h-none print:overflow-visible"
+      headerClassName="print:hidden"
+      footer={
+        <div className="p-4 bg-[#F8FAF9] border-t border-[#E2E8E5] grid grid-cols-2 gap-2.5 print:hidden">
           <button
             type="button"
-            onClick={onClose}
-            aria-label="Tutup modal struk"
-            className="w-8 h-8 flex items-center justify-center bg-white border border-[#E2E8E5] text-[#52605A] hover:text-[#18221E] cursor-pointer"
+            onClick={handlePrint}
+            className="h-10 bg-[#18221E] hover:bg-[#26332E] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <Printer className="w-4 h-4" />
+            <span>Cetak Struk</span>
           </button>
+
+          <a
+            href={buildWhatsAppReceiptUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="h-10 bg-[#3A6B5C] hover:bg-[#2E5649] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+          >
+            <WhatsAppIcon className="w-4 h-4 text-white" />
+            <span>{normalizedCustomerWa ? 'Kirim ke WA Pelanggan' : 'Kirim ke WA'}</span>
+          </a>
         </div>
+      }
+    >
 
         {/* Printable Receipt Body */}
         <div
@@ -285,29 +289,6 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
             <p>Terima kasih telah berbelanja • Simpan di tempat sejuk &amp; tertutup</p>
           </div>
         </div>
-
-        {/* Modal Footer Actions (hidden on print) */}
-        <div className="p-4 bg-[#F8FAF9] border-t border-[#E2E8E5] grid grid-cols-2 gap-2.5 print:hidden">
-          <button
-            type="button"
-            onClick={handlePrint}
-            className="h-10 bg-[#18221E] hover:bg-[#26332E] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
-          >
-            <Printer className="w-4 h-4" />
-            <span>Cetak Struk</span>
-          </button>
-
-          <a
-            href={buildWhatsAppReceiptUrl()}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="h-10 bg-[#3A6B5C] hover:bg-[#2E5649] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
-          >
-            <WhatsAppIcon className="w-4 h-4 text-white" />
-            <span>{normalizedCustomerWa ? 'Kirim ke WA Pelanggan' : 'Kirim ke WA'}</span>
-          </a>
-        </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };

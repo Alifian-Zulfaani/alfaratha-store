@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { X, AlertTriangle, Ban, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, Ban, ShieldAlert } from 'lucide-react';
 import { TransactionRecord } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
 import { useStore } from '../../context/StoreContext';
-import { useToast } from '../../context/ToastContext';
-import { useAccessibleModal } from '../../hooks/useAccessibleModal';
+import { useAsyncMutation } from '../../hooks/useAsyncMutation';
+import { ModalShell } from '../ui/ModalShell';
 
 interface VoidTransactionModalProps {
   transaction: TransactionRecord | null;
@@ -22,91 +22,68 @@ export const VoidTransactionModal: React.FC<VoidTransactionModalProps> = ({
   onClose,
 }) => {
   const { voidTransaction } = useStore();
-  const { toast } = useToast();
   const [reason, setReason] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const modalRef = useAccessibleModal<HTMLDivElement>({
-    isOpen: Boolean(transaction),
-    isBusy: isSubmitting,
-    onClose,
-  });
+  const {
+    error: errorMsg,
+    setError: setErrorMsg,
+    isSubmitting,
+    resetStatus,
+    failValidation,
+    run,
+  } = useAsyncMutation();
 
   useEffect(() => {
     setReason('');
-    setErrorMsg('');
-    setIsSubmitting(false);
-  }, [transaction?.id]);
+    resetStatus();
+  }, [transaction?.id, resetStatus]);
 
-  if (!transaction) return null;
+  if (!transaction) {
+    return (
+      <ModalShell
+        isOpen={false}
+        onClose={onClose}
+        titleId="void-modal-title"
+        headerVariant="danger"
+      >
+        {null}
+      </ModalShell>
+    );
+  }
 
   const trimmedReason = reason.trim();
   const totalQty = transaction.items.reduce((acc, item) => acc + item.quantity, 0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
-    setErrorMsg('');
-
     if (trimmedReason.length < 3) {
-      const msg = 'Alasan pembatalan wajib diisi minimal 3 karakter.';
-      setErrorMsg(msg);
+      failValidation('Alasan pembatalan wajib diisi minimal 3 karakter.');
       return;
     }
 
-    setIsSubmitting(true);
-    try {
-      const res = await voidTransaction(transaction.id, trimmedReason);
-      if (!res.ok) {
-        const msg = res.error || 'Gagal membatalkan transaksi.';
-        setErrorMsg(msg);
-        toast.error(msg, { title: 'Void Transaksi Gagal' });
-        return;
-      }
-
-      toast.success(
-        `Faktur ${transaction.invoiceNumber} dibatalkan dan ${totalQty} unit stok dikembalikan.`,
-        { title: 'Transaksi Di-Void' }
-      );
-      onClose();
-    } finally {
-      setIsSubmitting(false);
-    }
+    await run({
+      action: () => voidTransaction(transaction.id, trimmedReason),
+      fallbackError: 'Gagal membatalkan transaksi.',
+      errorTitle: 'Void Transaksi Gagal',
+      successTitle: 'Transaksi Di-Void',
+      successMessage: `Faktur ${transaction.invoiceNumber} dibatalkan dan ${totalQty} unit stok dikembalikan.`,
+      onSuccess: onClose,
+    });
   };
 
   return (
-    <div
-      className="fixed inset-0 !mt-0 m-0 z-50 flex items-center justify-center p-4 bg-[#18221E]/65 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="void-modal-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !isSubmitting) onClose();
-      }}
+    <ModalShell
+      isOpen
+      onClose={onClose}
+      isBusy={isSubmitting}
+      titleId="void-modal-title"
+      title="Batalkan Transaksi (Void Faktur)"
+      headerVariant="danger"
+      headerIcon={<Ban className="w-4 h-4 shrink-0" />}
+      closeLabel="Tutup dialog void"
+      maxWidthClass="max-w-md"
+      backdropClassName="bg-[#18221E]/65 p-4"
+      panelClassName="shadow-2xl"
     >
-      <div
-        ref={modalRef}
-        tabIndex={-1}
-        className="bg-white border border-[#E2E8E5] w-full max-w-md shadow-2xl overflow-hidden focus:outline-none"
-      >
-        <div className="px-5 py-4 bg-[#BA1A1A] text-white flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Ban className="w-4 h-4 shrink-0" />
-            <h2 id="void-modal-title" className="text-sm font-bold tracking-tight">
-              Batalkan Transaksi (Void Faktur)
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isSubmitting}
-            aria-label="Tutup dialog void"
-            className="p-1 text-white/80 hover:text-white transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="p-5 space-y-4">
           <div className="p-3 bg-[#FFF5F5] border border-[#BA1A1A]/30 text-[#93000A] text-xs flex items-start gap-2.5">
@@ -203,7 +180,6 @@ export const VoidTransactionModal: React.FC<VoidTransactionModalProps> = ({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalShell>
   );
 };

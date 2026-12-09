@@ -1,11 +1,11 @@
 import React from 'react';
-import { X, Star, MapPin, CheckCircle2, Layers } from 'lucide-react';
+import { Star, MapPin, CheckCircle2, Layers } from 'lucide-react';
 import { NormalizedProduct } from '../../types';
 import { formatIDR, generateWhatsAppUrl } from '../../utils/whatsapp';
 import { WhatsAppIcon } from '../ui/WhatsAppIcon';
-import { useAccessibleModal } from '../../hooks/useAccessibleModal';
 import { PRODUCT_CATEGORY_LABELS } from '../../utils/storeLabels';
 import { getStockHealth } from '../../utils/stockUtils';
+import { ModalShell } from '../ui/ModalShell';
 
 interface ProductDetailModalProps {
   product: NormalizedProduct | null;
@@ -22,12 +22,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   onSelectVariant,
   onClose,
 }) => {
-  const modalRef = useAccessibleModal<HTMLDivElement>({
-    isOpen: Boolean(product),
-    onClose,
-  });
-
-  if (!product) return null;
+  if (!product) {
+    return (
+      <ModalShell isOpen={false} onClose={onClose} titleId="product-detail-title">
+        {null}
+      </ModalShell>
+    );
+  }
 
   const safeIdx =
     selectedVariantIndex >= 0 && selectedVariantIndex < product.variants.length
@@ -49,37 +50,23 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   });
 
   return (
-    <div
-      className="fixed inset-0 !mt-0 m-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#18221E]/65 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="product-detail-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        ref={modalRef}
-        tabIndex={-1}
-        className="bg-white border border-[#E2E8E5] shadow-[0_12px_36px_rgba(24,34,30,0.2)] w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden focus:outline-none"
-      >
-        {/* Header Strip */}
-        <div className="px-4 sm:px-5 py-3 bg-[#F1F5F3] border-b border-[#E2E8E5] flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <Layers className="w-4 h-4 text-[#3A6B5C] shrink-0" />
-            <span className="text-label-caps uppercase text-[#3A6B5C] truncate">
-              {PRODUCT_CATEGORY_LABELS[product.category]} • {product.badgeText || 'Pilihan Toko'}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup detail produk"
-            className="w-8 h-8 flex items-center justify-center bg-white border border-[#E2E8E5] text-[#52605A] hover:text-[#18221E] cursor-pointer shrink-0 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+    <ModalShell
+      isOpen
+      onClose={onClose}
+      titleId="product-detail-title"
+      closeLabel="Tutup detail produk"
+      maxWidthClass="max-w-2xl"
+      backdropClassName="bg-[#18221E]/65"
+      panelClassName="shadow-[0_12px_36px_rgba(24,34,30,0.2)]"
+      headerContent={
+        <div className="flex items-center gap-2 min-w-0">
+          <Layers className="w-4 h-4 text-[#3A6B5C] shrink-0" />
+          <span className="text-label-caps uppercase text-[#3A6B5C] truncate">
+            {PRODUCT_CATEGORY_LABELS[product.category]} • {product.badgeText || 'Pilihan Toko'}
+          </span>
         </div>
+      }
+    >
 
         {/* Scrollable Content */}
         <div className="overflow-y-auto p-4 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-5">
@@ -265,7 +252,6 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             </div>
           </div>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };

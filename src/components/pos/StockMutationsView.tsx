@@ -12,6 +12,7 @@ import { StockAdjustmentType, StockLog } from '../../types';
 import { formatWibDateTime } from '../../utils/dateFormat';
 import { getWibTodayStartMs } from '../../utils/financeAnalytics';
 import { TablePagination } from '../ui/TablePagination';
+import { KpiStatCard } from '../ui/KpiStatCard';
 import { computePaginationSlice } from '../../hooks/usePagination';
 
 export type MutationPeriodFilter = 'all' | 'today' | '7d' | '30d';
@@ -196,103 +197,75 @@ export const StockMutationsView: React.FC<StockMutationsViewProps> = ({
     <>
       {/* 4 Contextual Audit KPI Cards (Option A) */}
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.04)] flex flex-col justify-between">
-          <div className="flex items-start justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
-              Total Log Mutasi
-            </span>
-            <div className="w-8 h-8 bg-[#F1F5F3] flex items-center justify-center text-[#18221E]">
+        <KpiStatCard
+          label="Total Log Mutasi"
+          headerRight={
+            <div className="w-8 h-8 bg-[#F1F5F3] flex items-center justify-center text-[#18221E] shrink-0">
               <Activity className="w-4 h-4" />
             </div>
-          </div>
-          <div className="mt-4">
-            <div className="flex items-baseline gap-2">
-              <span className="font-headline text-2xl font-bold text-[#18221E]">
-                {kpis.filteredTotal}
-              </span>
-              <span className="text-xs text-[#3A6B5C] font-semibold">
-                {hasActiveFilter ? `dari ${allLogs.length} log` : 'Catatan Audit'}
-              </span>
-            </div>
-            <p className="text-[11px] text-[#52605A] mt-1">
-              {hasActiveFilter
-                ? 'Jumlah mutasi sesuai filter aktif'
-                : 'Audit otomatis transaksi POS & penyesuaian stok'}
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.04)] flex flex-col justify-between">
-          <div className="flex items-start justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
-              Total Unit Masuk
+          }
+          value={kpis.filteredTotal}
+          valueExtra={
+            <span className="text-xs text-[#3A6B5C] font-semibold">
+              {hasActiveFilter ? `dari ${allLogs.length} log` : 'Catatan Audit'}
             </span>
-            <div className="w-8 h-8 bg-[#E6EFEA] flex items-center justify-center text-[#3A6B5C]">
+          }
+          subtitle={
+            hasActiveFilter
+              ? 'Jumlah mutasi sesuai filter aktif'
+              : 'Audit otomatis transaksi POS & penyesuaian stok'
+          }
+        />
+
+        <KpiStatCard
+          label="Total Unit Masuk"
+          headerRight={
+            <div className="w-8 h-8 bg-[#E6EFEA] flex items-center justify-center text-[#3A6B5C] shrink-0">
               <ArrowUpRight className="w-4 h-4" />
             </div>
-          </div>
-          <div className="mt-4">
-            <div className="flex items-baseline gap-2">
-              <span className="font-headline text-2xl font-bold text-[#3A6B5C]">
-                +{kpis.unitsIn.toLocaleString('id-ID')}
-              </span>
-              <span className="text-xs text-[#52605A] font-medium">
-                Unit ({kpis.inEvents}x)
-              </span>
-            </div>
-            <p className="text-[11px] text-[#52605A] mt-1">
-              Dari restock masuk, retur &amp; koreksi positif
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.04)] flex flex-col justify-between">
-          <div className="flex items-start justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
-              Total Unit Keluar
+          }
+          value={`+${kpis.unitsIn.toLocaleString('id-ID')}`}
+          valueClassName="text-[#3A6B5C]"
+          valueExtra={
+            <span className="text-xs text-[#52605A] font-medium">
+              Unit ({kpis.inEvents}x)
             </span>
-            <div className="w-8 h-8 bg-[#F5EFE6] flex items-center justify-center text-[#6F5330]">
+          }
+          subtitle="Dari restock masuk, retur & koreksi positif"
+        />
+
+        <KpiStatCard
+          label="Total Unit Keluar"
+          headerRight={
+            <div className="w-8 h-8 bg-[#F5EFE6] flex items-center justify-center text-[#6F5330] shrink-0">
               <ArrowDownRight className="w-4 h-4" />
             </div>
-          </div>
-          <div className="mt-4">
-            <div className="flex items-baseline gap-2">
-              <span className="font-headline text-2xl font-bold text-[#6F5330]">
-                -{kpis.unitsOut.toLocaleString('id-ID')}
-              </span>
-              <span className="text-xs text-[#52605A] font-medium">
-                Unit ({kpis.outEvents}x)
-              </span>
-            </div>
-            <p className="text-[11px] text-[#52605A] mt-1">
-              Penjualan kasir POS, stok rusak &amp; koreksi keluar
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.04)] flex flex-col justify-between">
-          <div className="flex items-start justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
-              Aktivitas Hari Ini
+          }
+          value={`-${kpis.unitsOut.toLocaleString('id-ID')}`}
+          valueClassName="text-[#6F5330]"
+          valueExtra={
+            <span className="text-xs text-[#52605A] font-medium">
+              Unit ({kpis.outEvents}x)
             </span>
-            <div className="w-8 h-8 bg-[#F1F5F3] flex items-center justify-center text-[#3A6B5C]">
+          }
+          subtitle="Penjualan kasir POS, stok rusak & koreksi keluar"
+        />
+
+        <KpiStatCard
+          label="Aktivitas Hari Ini"
+          headerRight={
+            <div className="w-8 h-8 bg-[#F1F5F3] flex items-center justify-center text-[#3A6B5C] shrink-0">
               <CalendarClock className="w-4 h-4" />
             </div>
-          </div>
-          <div className="mt-4">
-            <div className="flex items-baseline gap-2">
-              <span className="font-headline text-2xl font-bold text-[#18221E]">
-                {kpis.todayCount}
-              </span>
-              <span className="text-xs text-[#52605A] font-medium">
-                {kpis.todayPosCount} POS • {kpis.todayWarehouseCount} Penyesuaian
-              </span>
-            </div>
-            <p className="text-[11px] text-[#52605A] mt-1">
-              Total pergerakan stok tercatat hari ini
-            </p>
-          </div>
-        </div>
+          }
+          value={kpis.todayCount}
+          valueExtra={
+            <span className="text-xs text-[#52605A] font-medium">
+              {kpis.todayPosCount} POS • {kpis.todayWarehouseCount} Penyesuaian
+            </span>
+          }
+          subtitle="Total pergerakan stok tercatat hari ini"
+        />
       </section>
 
       {/* Search & Filter Toolbar */}

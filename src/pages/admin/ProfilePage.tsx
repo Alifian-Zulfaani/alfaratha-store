@@ -15,6 +15,7 @@ import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
 import { formatIDR } from '../../utils/whatsapp';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
+import { useAsyncMutation } from '../../hooks/useAsyncMutation';
 
 export const ProfilePage: React.FC = () => {
   const { currentUser, updateProfile, logout, transactions } = useStore();
@@ -24,9 +25,8 @@ export const ProfilePage: React.FC = () => {
   const [name, setName] = useState(currentUser?.name || '');
   const [branch, setBranch] = useState(currentUser?.branch || 'Alfaratha Store');
   const [savedNotice, setSavedNotice] = useState(false);
-  const [saveError, setSaveError] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+  const { error: saveError, isSubmitting: isSaving, run } = useAsyncMutation();
 
   React.useEffect(() => {
     if (currentUser) {
@@ -52,26 +52,18 @@ export const ProfilePage: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSaving) return;
-    setSaveError('');
     setSavedNotice(false);
-    setIsSaving(true);
-    try {
-      const res = await updateProfile({ name, branch });
-      if (!res.ok) {
-        const msg = res.error || 'Gagal menyimpan profil.';
-        setSaveError(msg);
-        toast.error(msg, { title: 'Gagal Simpan Profil' });
-        return;
-      }
-      setSavedNotice(true);
-      toast.success('Perubahan identitas staff berhasil disimpan.', {
-        title: 'Profil Diperbarui',
-      });
-      setTimeout(() => setSavedNotice(false), 3000);
-    } finally {
-      setIsSaving(false);
-    }
+    await run({
+      action: () => updateProfile({ name, branch }),
+      fallbackError: 'Gagal menyimpan profil.',
+      errorTitle: 'Gagal Simpan Profil',
+      successTitle: 'Profil Diperbarui',
+      successMessage: 'Perubahan identitas staff berhasil disimpan.',
+      onSuccess: () => {
+        setSavedNotice(true);
+        setTimeout(() => setSavedNotice(false), 3000);
+      },
+    });
   };
 
   const handleConfirmLogout = async () => {

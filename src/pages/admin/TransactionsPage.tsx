@@ -1,7 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { ReceiptText, Search, FileSpreadsheet, Eye, Banknote, TrendingUp, Calendar, X, Ban } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
-import { useToast } from '../../context/ToastContext';
 import { PaymentMethod, TransactionRecord, TransactionStatus } from '../../types';
 import { formatIDR } from '../../utils/whatsapp';
 import { formatWibDateTime } from '../../utils/dateFormat';
@@ -17,19 +16,20 @@ import { VoidTransactionModal } from '../../components/pos/VoidTransactionModal'
 import { TablePagination } from '../../components/ui/TablePagination';
 import { PAYMENT_METHOD_OPTIONS, PAYMENT_SHORT_LABELS } from '../../utils/storeLabels';
 import { usePagination } from '../../hooks/usePagination';
+import { useExcelExport } from '../../hooks/useExcelExport';
+import { KpiStatCard } from '../../components/ui/KpiStatCard';
 
 export const TransactionsPage: React.FC = () => {
   const { currentUser, transactions, products, siteContent } = useStore();
   const canViewFinancials = getRoleCapabilities(currentUser?.role).canViewFinancials;
   const canVoidTransactions = currentUser?.role === 'Supervisor';
   const variantCostMap = useMemo(() => buildVariantCostMap(products), [products]);
-  const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState('');
   const [paymentFilter, setPaymentFilter] = useState<'all' | PaymentMethod>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | TransactionStatus>('all');
   const [selectedReceipt, setSelectedReceipt] = useState<TransactionRecord | null>(null);
   const [voidTarget, setVoidTarget] = useState<TransactionRecord | null>(null);
-  const [isExporting, setIsExporting] = useState(false);
+  const { isExporting, runExport } = useExcelExport();
 
   const stats = useMemo(() => {
     const todayStr = getWibDateKey(new Date());
@@ -100,29 +100,19 @@ export const TransactionsPage: React.FC = () => {
     resetPage();
   }, [searchQuery, paymentFilter, statusFilter, resetPage]);
 
-  const handleExportExcel = async () => {
-    if (isExporting) return;
-    setIsExporting(true);
-    try {
-      await exportTransactionsToExcel(
-        filteredTransactions,
-        siteContent.general.storeName,
-        products,
-        { includeFinancials: canViewFinancials }
-      );
-      toast.success('Laporan Excel penjualan (.xlsx) berhasil diunduh.', {
-        title: 'Export Excel Berhasil',
-      });
-    } catch (err) {
-      console.error('Gagal mengekspor Excel transaksi:', err);
-      toast.error(
-        err instanceof Error ? err.message : 'Gagal mengekspor Excel transaksi.',
-        { title: 'Export Gagal' }
-      );
-    } finally {
-      setIsExporting(false);
-    }
-  };
+  const handleExportExcel = () =>
+    runExport({
+      task: () =>
+        exportTransactionsToExcel(
+          filteredTransactions,
+          siteContent.general.storeName,
+          products,
+          { includeFinancials: canViewFinancials }
+        ),
+      successMessage: 'Laporan Excel penjualan (.xlsx) berhasil diunduh.',
+      fallbackErrorMessage: 'Gagal mengekspor Excel transaksi.',
+      logLabel: 'Gagal mengekspor Excel transaksi:',
+    });
 
   return (
     <div className="p-4 sm:p-6 space-y-5 flex-1">
@@ -154,59 +144,38 @@ export const TransactionsPage: React.FC = () => {
 
       {/* KPI Summary Row */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.03)]">
-          <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
-            <span>Omzet Hari Ini</span>
-            <Calendar className="w-4 h-4 text-[#3A6B5C]" />
-          </div>
-          <p className="font-headline text-2xl font-bold text-[#18221E] mt-3">
-            {formatIDR(stats.todayRevenue)}
-          </p>
-          <p className="text-[11px] text-[#3A6B5C] font-medium mt-1">
-            {stats.todayCount} transaksi tercatat hari ini
-          </p>
-        </div>
+        <KpiStatCard
+          label="Omzet Hari Ini"
+          headerRight={<Calendar className="w-4 h-4 text-[#3A6B5C]" />}
+          value={formatIDR(stats.todayRevenue)}
+          subtitle={`${stats.todayCount} transaksi tercatat hari ini`}
+          subtitleClassName="text-[#3A6B5C] font-medium"
+        />
 
-        <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.03)]">
-          <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
-            <span>Total Omzet Kumulatif</span>
-            <Banknote className="w-4 h-4 text-[#3A6B5C]" />
-          </div>
-          <p className="font-headline text-2xl font-bold text-[#18221E] mt-3">
-            {formatIDR(stats.totalRevenue)}
-          </p>
-          <p className="text-[11px] text-[#52605A] mt-1">
-            Akumulasi seluruh faktur tersimpan
-          </p>
-        </div>
+        <KpiStatCard
+          label="Total Omzet Kumulatif"
+          headerRight={<Banknote className="w-4 h-4 text-[#3A6B5C]" />}
+          value={formatIDR(stats.totalRevenue)}
+          subtitle="Akumulasi seluruh faktur tersimpan"
+        />
 
-        <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.03)]">
-          <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
-            <span>Total Faktur</span>
-            <ReceiptText className="w-4 h-4 text-[#6F5330]" />
-          </div>
-          <p className="font-headline text-2xl font-bold text-[#18221E] mt-3">
-            {stats.activeCount} Faktur
-          </p>
-          <p className="text-[11px] text-[#52605A] mt-1">
-            {stats.voidedCount > 0
+        <KpiStatCard
+          label="Total Faktur"
+          headerRight={<ReceiptText className="w-4 h-4 text-[#6F5330]" />}
+          value={`${stats.activeCount} Faktur`}
+          subtitle={
+            stats.voidedCount > 0
               ? `Aktif • ${stats.voidedCount} faktur dibatalkan (void)`
-              : 'Eceran & Paket Rombongan Jamaah'}
-          </p>
-        </div>
+              : 'Eceran & Paket Rombongan Jamaah'
+          }
+        />
 
-        <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.03)]">
-          <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
-            <span>Rata-Rata Transaksi</span>
-            <TrendingUp className="w-4 h-4 text-[#3A6B5C]" />
-          </div>
-          <p className="font-headline text-2xl font-bold text-[#18221E] mt-3">
-            {formatIDR(stats.avgOrder)}
-          </p>
-          <p className="text-[11px] text-[#52605A] mt-1">
-            Nilai keranjang rata-rata per faktur
-          </p>
-        </div>
+        <KpiStatCard
+          label="Rata-Rata Transaksi"
+          headerRight={<TrendingUp className="w-4 h-4 text-[#3A6B5C]" />}
+          value={formatIDR(stats.avgOrder)}
+          subtitle="Nilai keranjang rata-rata per faktur"
+        />
       </section>
 
       {/* Search & Filter Bar */}

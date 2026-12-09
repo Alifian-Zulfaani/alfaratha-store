@@ -40,6 +40,8 @@ import {
   filterStockLogs,
 } from '../../components/pos/StockMutationsView';
 import { TablePagination } from '../../components/ui/TablePagination';
+import { KpiStatCard } from '../../components/ui/KpiStatCard';
+import { useExcelExport } from '../../hooks/useExcelExport';
 import {
   FlattenedVariantRow,
   flattenProductVariants,
@@ -69,7 +71,7 @@ export const InventoryPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeView: 'stock' | 'mutations' =
     searchParams.get('tab') === 'mutasi' ? 'mutations' : 'stock';
-  const [isExporting, setIsExporting] = useState(false);
+  const { isExporting, runExport } = useExcelExport();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<ProductCategory>('all');
@@ -215,35 +217,24 @@ export const InventoryPage: React.FC = () => {
     resetPage();
   }, [searchQuery, categoryFilter, statusTab, resetPage]);
 
-  const handleExportExcel = async () => {
-    if (isExporting) return;
-    setIsExporting(true);
-    try {
-      const storeName = siteContent.general.storeName;
-      if (activeView === 'mutations') {
-        await exportMutationsToExcel(filteredMutationLogs, storeName, products, {
-          includeFinancials: roleCaps.canViewFinancials,
-        });
-        toast.success('Laporan Excel riwayat mutasi stok (.xlsx) berhasil diunduh.', {
-          title: 'Export Excel Berhasil',
-        });
-      } else {
-        await exportInventoryToExcel(filteredRows, storeName, {
-          includeFinancials: roleCaps.canViewFinancials,
-        });
-        toast.success('Laporan Excel daftar stok inventori (.xlsx) berhasil diunduh.', {
-          title: 'Export Excel Berhasil',
-        });
-      }
-    } catch (err) {
-      console.error('Gagal mengekspor Excel inventori:', err);
-      toast.error(
-        err instanceof Error ? err.message : 'Gagal mengekspor laporan Excel inventori.',
-        { title: 'Export Gagal' }
-      );
-    } finally {
-      setIsExporting(false);
-    }
+  const handleExportExcel = () => {
+    const storeName = siteContent.general.storeName;
+    const isMutations = activeView === 'mutations';
+    return runExport({
+      task: () =>
+        isMutations
+          ? exportMutationsToExcel(filteredMutationLogs, storeName, products, {
+              includeFinancials: roleCaps.canViewFinancials,
+            })
+          : exportInventoryToExcel(filteredRows, storeName, {
+              includeFinancials: roleCaps.canViewFinancials,
+            }),
+      successMessage: isMutations
+        ? 'Laporan Excel riwayat mutasi stok (.xlsx) berhasil diunduh.'
+        : 'Laporan Excel daftar stok inventori (.xlsx) berhasil diunduh.',
+      fallbackErrorMessage: 'Gagal mengekspor laporan Excel inventori.',
+      logLabel: 'Gagal mengekspor Excel inventori:',
+    });
   };
 
   return (
@@ -350,96 +341,65 @@ export const InventoryPage: React.FC = () => {
           roleCaps.canViewFinancials ? 'xl:grid-cols-4' : 'xl:grid-cols-3'
         } gap-4`}
       >
-        <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.04)] flex flex-col justify-between">
-          <div className="flex items-start justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
-              Total SKU &amp; Unit
-            </span>
-            <div className="w-8 h-8 bg-[#F1F5F3] flex items-center justify-center text-[#18221E]">
+        <KpiStatCard
+          label="Total SKU & Unit"
+          headerRight={
+            <div className="w-8 h-8 bg-[#F1F5F3] flex items-center justify-center text-[#18221E] shrink-0">
               <Package className="w-4 h-4" />
             </div>
-          </div>
-          <div className="mt-4">
-            <div className="flex items-baseline gap-2">
-              <span className="font-headline text-2xl font-bold text-[#18221E]">
-                {kpis.totalSkus}
-              </span>
-              <span className="text-xs text-[#3A6B5C] font-semibold">
-                SKU ({kpis.totalUnits.toLocaleString('id-ID')} Unit)
-              </span>
-            </div>
-            <p className="text-[11px] text-[#52605A] mt-1">
-              Terhubung dengan kasir POS &amp; katalog toko
-            </p>
-          </div>
-        </div>
+          }
+          value={kpis.totalSkus}
+          valueExtra={
+            <span className="text-xs text-[#3A6B5C] font-semibold">
+              SKU ({kpis.totalUnits.toLocaleString('id-ID')} Unit)
+            </span>
+          }
+          subtitle="Terhubung dengan kasir POS & katalog toko"
+        />
 
         {roleCaps.canViewFinancials && (
-          <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.04)] flex flex-col justify-between">
-            <div className="flex items-start justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
-                Nilai Modal Stok
-              </span>
-              <div className="w-8 h-8 bg-[#E6EFEA] flex items-center justify-center text-[#3A6B5C]">
+          <KpiStatCard
+            label="Nilai Modal Stok"
+            headerRight={
+              <div className="w-8 h-8 bg-[#E6EFEA] flex items-center justify-center text-[#3A6B5C] shrink-0">
                 <Wallet className="w-4 h-4" />
               </div>
-            </div>
-            <div className="mt-4">
-              <span className="font-headline text-2xl font-bold text-[#18221E]">
-                {formatIDR(kpis.totalAssetValue)}
-              </span>
-              <p className="text-[11px] text-[#52605A] mt-1">
-                Total nilai pembelian stok aktif saat ini
-              </p>
-            </div>
-          </div>
+            }
+            value={formatIDR(kpis.totalAssetValue)}
+            subtitle="Total nilai pembelian stok aktif saat ini"
+          />
         )}
 
-        <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.04)] flex flex-col justify-between">
-          <div className="flex items-start justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
-              Potensi Nilai Jual
-            </span>
-            <div className="w-8 h-8 bg-[#E6EFEA] flex items-center justify-center text-[#3A6B5C]">
+        <KpiStatCard
+          label="Potensi Nilai Jual"
+          headerRight={
+            <div className="w-8 h-8 bg-[#E6EFEA] flex items-center justify-center text-[#3A6B5C] shrink-0">
               <TrendingUp className="w-4 h-4" />
             </div>
-          </div>
-          <div className="mt-4">
-            <span className="font-headline text-2xl font-bold text-[#3A6B5C]">
-              {formatIDR(kpis.totalRetailValue)}
-            </span>
-            <p className="text-[11px] text-[#52605A] mt-1">
-              Estimasi total omzet retail dari sisa stok
-            </p>
-          </div>
-        </div>
+          }
+          value={formatIDR(kpis.totalRetailValue)}
+          valueClassName="text-[#3A6B5C]"
+          subtitle="Estimasi total omzet retail dari sisa stok"
+        />
 
-        <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.04)] flex flex-col justify-between">
-          <div className="flex items-start justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
-              Peringatan Stok Menipis
-            </span>
-            <span className="px-2 py-0.5 bg-[#F5EFE6] text-[#6F5330] text-[10px] font-semibold uppercase">
+        <KpiStatCard
+          label="Peringatan Stok Menipis"
+          headerRight={
+            <span className="px-2 py-0.5 bg-[#F5EFE6] text-[#6F5330] text-[10px] font-semibold uppercase shrink-0">
               Perlu Restock
             </span>
-          </div>
-          <div className="mt-4">
-            <div className="flex items-baseline gap-2">
-              <span className="font-headline text-2xl font-bold text-[#18221E]">
-                {kpis.lowStockCount + kpis.outOfStockCount} SKU
+          }
+          value={`${kpis.lowStockCount + kpis.outOfStockCount} SKU`}
+          valueExtra={
+            kpis.outOfStockCount > 0 && (
+              <span className="text-xs font-semibold text-[#BA1A1A] flex items-center gap-1">
+                <AlertTriangle className="w-3.5 h-3.5" />
+                {kpis.outOfStockCount} Habis
               </span>
-              {kpis.outOfStockCount > 0 && (
-                <span className="text-xs font-semibold text-[#BA1A1A] flex items-center gap-1">
-                  <AlertTriangle className="w-3.5 h-3.5" />
-                  {kpis.outOfStockCount} Habis
-                </span>
-              )}
-            </div>
-            <p className="text-[11px] text-[#52605A] mt-1">
-              Varian dengan stok &le; batas aman minimum
-            </p>
-          </div>
-        </div>
+            )
+          }
+          subtitle="Varian dengan stok ≤ batas aman minimum"
+        />
       </section>
 
       {/* Filters & Segment Tabs */}

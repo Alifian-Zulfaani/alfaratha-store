@@ -19,6 +19,7 @@ import {
   AnalyticsPeriod,
   buildDashboardAnalytics,
 } from '../../utils/financeAnalytics';
+import { KpiStatCard } from '../../components/ui/KpiStatCard';
 
 const DashboardCharts = lazy(() =>
   import('../../components/pos/DashboardCharts').then((m) => ({ default: m.DashboardCharts }))
@@ -104,89 +105,63 @@ export const DashboardPage: React.FC = () => {
 
       {/* Row 1: 4 Primary Financial KPI Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.04)] flex flex-col justify-between">
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
-              Omzet Penjualan Bersih
-            </span>
+        <KpiStatCard
+          label="Omzet Penjualan Bersih"
+          headerRight={
             <div className="w-8 h-8 bg-[#F1F5F3] flex items-center justify-center text-[#18221E] shrink-0">
               <Banknote className="w-4 h-4" />
             </div>
-          </div>
-          <div className="mt-4">
-            <div className="flex flex-wrap items-baseline gap-2">
-              <span className="font-headline text-2xl font-bold text-[#18221E]">
-                {formatIDR(kpis.revenue)}
-              </span>
-              <span className="px-1.5 py-0.5 bg-[#F1F5F3] text-[10.5px] font-semibold text-[#18221E]">
-                {kpis.invoiceCount} Faktur
-              </span>
-            </div>
-            <p className="text-[11px] text-[#52605A] mt-1">
-              {kpis.totalDiscount > 0
-                ? `Setelah diskon Jamaah -${formatIDR(kpis.totalDiscount)}`
-                : `Rata-rata ${formatIDR(kpis.avgOrder)} / transaksi`}
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.04)] flex flex-col justify-between">
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
-              Keuntungan Kotor
+          }
+          value={formatIDR(kpis.revenue)}
+          valueExtra={
+            <span className="px-1.5 py-0.5 bg-[#F1F5F3] text-[10.5px] font-semibold text-[#18221E]">
+              {kpis.invoiceCount} Faktur
             </span>
+          }
+          subtitle={
+            kpis.totalDiscount > 0
+              ? `Setelah diskon Jamaah -${formatIDR(kpis.totalDiscount)}`
+              : `Rata-rata ${formatIDR(kpis.avgOrder)} / transaksi`
+          }
+        />
+
+        <KpiStatCard
+          label="Keuntungan Kotor"
+          headerRight={
             <div className="w-8 h-8 bg-[#E6EFEA] flex items-center justify-center text-[#3A6B5C] shrink-0">
               <TrendingUp className="w-4 h-4" />
             </div>
-          </div>
-          <div className="mt-4">
-            <div className="flex flex-wrap items-baseline gap-2">
-              <span className="font-headline text-2xl font-bold text-[#3A6B5C]">
-                {formatIDR(kpis.grossProfit)}
-              </span>
-              <span className="px-1.5 py-0.5 bg-[#E6EFEA] text-[10.5px] font-semibold text-[#2C5246]">
-                Margin {kpis.marginPercent}%
-              </span>
-            </div>
-            <p className="text-[11px] text-[#52605A] mt-1">
-              Total HPP (Modal Terjual): {formatIDR(kpis.cogs)}
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.04)] flex flex-col justify-between">
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
-              Kerugian Penyusutan Stok
+          }
+          value={formatIDR(kpis.grossProfit)}
+          valueClassName="text-[#3A6B5C]"
+          valueExtra={
+            <span className="px-1.5 py-0.5 bg-[#E6EFEA] text-[10.5px] font-semibold text-[#2C5246]">
+              Margin {kpis.marginPercent}%
             </span>
+          }
+          subtitle={`Total HPP (Modal Terjual): ${formatIDR(kpis.cogs)}`}
+        />
+
+        <KpiStatCard
+          label="Kerugian Penyusutan Stok"
+          headerRight={
             <div className="w-8 h-8 bg-[#FFF5F5] border border-[#BA1A1A]/20 flex items-center justify-center text-[#BA1A1A] shrink-0">
               <TrendingDown className="w-4 h-4" />
             </div>
-          </div>
-          <div className="mt-4">
-            <div className="flex flex-wrap items-baseline gap-2">
-              <span
-                className={`font-headline text-2xl font-bold ${
-                  kpis.totalLoss > 0 ? 'text-[#BA1A1A]' : 'text-[#18221E]'
-                }`}
-              >
-                {kpis.totalLoss > 0 ? `-${formatIDR(kpis.totalLoss)}` : formatIDR(0)}
-              </span>
-              <span className="px-1.5 py-0.5 bg-[#FFF5F5] text-[10.5px] font-semibold text-[#93000A]">
-                {kpis.damagedUnits + kpis.opnameMinusUnits} Unit
-              </span>
-            </div>
-            <p className="text-[11px] text-[#52605A] mt-1">
-              Rusak: {formatIDR(kpis.damagedLoss)} • Koreksi (-): {formatIDR(kpis.opnameLoss)}
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-white border border-[#E2E8E5] p-4 shadow-[0_4px_20px_-2px_rgba(24,34,30,0.04)] flex flex-col justify-between">
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#52605A]">
-              Laba Bersih Barang
+          }
+          value={kpis.totalLoss > 0 ? `-${formatIDR(kpis.totalLoss)}` : formatIDR(0)}
+          valueClassName={kpis.totalLoss > 0 ? 'text-[#BA1A1A]' : 'text-[#18221E]'}
+          valueExtra={
+            <span className="px-1.5 py-0.5 bg-[#FFF5F5] text-[10.5px] font-semibold text-[#93000A]">
+              {kpis.damagedUnits + kpis.opnameMinusUnits} Unit
             </span>
+          }
+          subtitle={`Rusak: ${formatIDR(kpis.damagedLoss)} • Koreksi (-): ${formatIDR(kpis.opnameLoss)}`}
+        />
+
+        <KpiStatCard
+          label="Laba Bersih Barang"
+          headerRight={
             <div
               className={`w-8 h-8 flex items-center justify-center shrink-0 ${
                 isNetNegative
@@ -196,22 +171,11 @@ export const DashboardPage: React.FC = () => {
             >
               <Wallet className="w-4 h-4" />
             </div>
-          </div>
-          <div className="mt-4">
-            <div className="flex flex-wrap items-baseline gap-2">
-              <span
-                className={`font-headline text-2xl font-bold ${
-                  isNetNegative ? 'text-[#BA1A1A]' : 'text-[#18221E]'
-                }`}
-              >
-                {formatIDR(kpis.netProfit)}
-              </span>
-            </div>
-            <p className="text-[11px] text-[#52605A] mt-1">
-              Laba kotor − penyusutan stok (di luar biaya operasional tetap)
-            </p>
-          </div>
-        </div>
+          }
+          value={formatIDR(kpis.netProfit)}
+          valueClassName={isNetNegative ? 'text-[#BA1A1A]' : 'text-[#18221E]'}
+          subtitle="Laba kotor − penyusutan stok (di luar biaya operasional tetap)"
+        />
       </section>
 
       {/* Row 2: Recharts Analytics Section */}

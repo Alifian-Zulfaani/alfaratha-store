@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Layers, PackagePlus, X, Info } from 'lucide-react';
+import { Layers, PackagePlus, Info } from 'lucide-react';
 import {
   NormalizedProduct,
   NormalizedProductVariant,
@@ -7,13 +7,13 @@ import {
   StorageLocation,
 } from '../../types';
 import { useStore } from '../../context/StoreContext';
-import { useToast } from '../../context/ToastContext';
 import { ImagePickerField } from '../ui/ImagePickerField';
 import { formatIDR } from '../../utils/whatsapp';
 import { formatIndonesianDate } from '../../utils/dateFormat';
 import { getRoleCapabilities } from '../../utils/rbac';
 import { PRODUCT_CATEGORY_OPTIONS } from '../../utils/storeLabels';
-import { useAccessibleModal } from '../../hooks/useAccessibleModal';
+import { useAsyncMutation } from '../../hooks/useAsyncMutation';
+import { ModalShell } from '../ui/ModalShell';
 
 export type ProductFormCreateMode = 'new-product' | 'add-variant';
 
@@ -48,7 +48,6 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const { currentUser, products, addProduct, addProductVariant, updateProductVariant } =
     useStore();
   const canViewFinancials = getRoleCapabilities(currentUser?.role).canViewFinancials;
-  const { toast } = useToast();
 
   const sortedProducts = useMemo(
     () => [...products].sort((a, b) => a.name.localeCompare(b.name, 'id-ID')),
@@ -76,15 +75,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     useState<StorageLocation>('Etalase Toko');
   const [expiredDate, setExpiredDate] = useState('2027-08-31');
   const [isGrosirFixed, setIsGrosirFixed] = useState(false);
-  const [error, setError] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isImageUploading, setIsImageUploading] = useState(false);
-
-  const modalRef = useAccessibleModal<HTMLDivElement>({
-    isOpen,
-    isBusy: isSubmitting || isImageUploading,
-    onClose,
-  });
+  const { error, setError, isSubmitting, resetStatus, failValidation, run } =
+    useAsyncMutation();
 
   const selectedParent = useMemo(
     () => sortedProducts.find((p) => p.id === selectedParentId) || sortedProducts[0],
@@ -105,8 +98,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   };
 
   useEffect(() => {
-    setError('');
-    setIsSubmitting(false);
+    resetStatus();
     setIsImageUploading(false);
 
     if (editTarget) {
@@ -157,9 +149,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         setIsGrosirFixed(false);
       }
     }
-  }, [editTarget, isOpen, presetParentProduct, initialMode]);
-
-  if (!isOpen) return null;
+  }, [editTarget, isOpen, presetParentProduct, initialMode, resetStatus]);
 
   const isAddingVariant = !editTarget && createMode === 'add-variant';
 
@@ -194,8 +184,6 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting || isImageUploading) return;
-    setError('');
 
     const numericPrice = Math.max(0, parseInt(price || '0', 10) || 0);
     const numericCost = canViewFinancials
@@ -207,90 +195,78 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     const numericMin = Math.max(1, parseInt(minStock || '5', 10) || 5);
 
     if (isAddingVariant && !selectedParent) {
-      const msg = 'Pilih produk induk terlebih dahulu.';
-      setError(msg);
-      toast.warning(msg, { title: 'Produk Belum Dipilih' });
+      failValidation('Pilih produk induk terlebih dahulu.', 'Produk Belum Dipilih');
       return;
     }
 
-    setIsSubmitting(true);
-    try {
-      const res = editTarget
-        ? await updateProductVariant(editTarget.product.id, editTarget.variant.id, {
-            name,
-            category,
-            origin,
-            description,
-            badgeText,
-            imageUrl,
-            variantLabel,
-            sku,
-            price: numericPrice,
-            costPrice: numericCost,
-            minStock: numericMin,
-            storageLocation,
-            expiredDate,
-            isGrosirFixed,
-          })
-        : isAddingVariant && selectedParent
-        ? await addProductVariant({
-            productId: selectedParent.id,
-            variantLabel,
-            sku,
-            price: numericPrice,
-            costPrice: numericCost,
-            stock: numericStock,
-            minStock: numericMin,
-            storageLocation,
-            expiredDate,
-            isGrosirFixed,
-          })
-        : await addProduct({
-            name,
-            category,
-            origin,
-            description,
-            badgeText,
-            imageUrl,
-            variantLabel,
-            sku,
-            price: numericPrice,
-            costPrice: numericCost,
-            stock: numericStock,
-            minStock: numericMin,
-            storageLocation,
-            expiredDate,
-            isGrosirFixed,
-          });
+    const cleanSku = sku.trim().toUpperCase();
+    const successTitle = editTarget
+      ? 'Produk Diperbarui'
+      : isAddingVariant && selectedParent
+      ? 'Varian Ditambahkan'
+      : 'Produk Ditambahkan';
+    const successMessage = editTarget
+      ? `Perubahan "${name.trim()}" (${cleanSku}) berhasil disimpan.`
+      : isAddingVariant && selectedParent
+      ? `Varian "${variantLabel.trim()}" (${cleanSku}) ditambahkan ke ${selectedParent.name}.`
+      : `Produk baru "${name.trim()}" (${cleanSku}) berhasil ditambahkan.`;
 
-      if (!res.ok) {
-        const msg = res.error || 'Gagal menyimpan data produk.';
-        setError(msg);
-        toast.error(msg, { title: 'Gagal Simpan Produk' });
-        return;
-      }
-
-      if (editTarget) {
-        toast.success(
-          `Perubahan "${name.trim()}" (${sku.trim().toUpperCase()}) berhasil disimpan.`,
-          { title: 'Produk Diperbarui' }
-        );
-      } else if (isAddingVariant && selectedParent) {
-        toast.success(
-          `Varian "${variantLabel.trim()}" (${sku.trim().toUpperCase()}) ditambahkan ke ${selectedParent.name}.`,
-          { title: 'Varian Ditambahkan' }
-        );
-      } else {
-        toast.success(
-          `Produk baru "${name.trim()}" (${sku.trim().toUpperCase()}) berhasil ditambahkan.`,
-          { title: 'Produk Ditambahkan' }
-        );
-      }
-
-      onClose();
-    } finally {
-      setIsSubmitting(false);
-    }
+    await run({
+      isBlocked: isImageUploading,
+      action: () =>
+        editTarget
+          ? updateProductVariant(editTarget.product.id, editTarget.variant.id, {
+              name,
+              category,
+              origin,
+              description,
+              badgeText,
+              imageUrl,
+              variantLabel,
+              sku,
+              price: numericPrice,
+              costPrice: numericCost,
+              minStock: numericMin,
+              storageLocation,
+              expiredDate,
+              isGrosirFixed,
+            })
+          : isAddingVariant && selectedParent
+          ? addProductVariant({
+              productId: selectedParent.id,
+              variantLabel,
+              sku,
+              price: numericPrice,
+              costPrice: numericCost,
+              stock: numericStock,
+              minStock: numericMin,
+              storageLocation,
+              expiredDate,
+              isGrosirFixed,
+            })
+          : addProduct({
+              name,
+              category,
+              origin,
+              description,
+              badgeText,
+              imageUrl,
+              variantLabel,
+              sku,
+              price: numericPrice,
+              costPrice: numericCost,
+              stock: numericStock,
+              minStock: numericMin,
+              storageLocation,
+              expiredDate,
+              isGrosirFixed,
+            }),
+      fallbackError: 'Gagal menyimpan data produk.',
+      errorTitle: 'Gagal Simpan Produk',
+      successTitle,
+      successMessage,
+      onSuccess: onClose,
+    });
   };
 
   const modalTitle = editTarget
@@ -300,35 +276,48 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     : 'Tambah Produk Baru ke Inventori';
 
   return (
-    <div
-      className="fixed inset-0 !mt-0 m-0 z-50 flex items-center justify-center p-4 bg-[#18221E]/60 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="product-form-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !isSubmitting && !isImageUploading) onClose();
-      }}
-    >
-      <div
-        ref={modalRef}
-        tabIndex={-1}
-        className="bg-white border border-[#E2E8E5] shadow-[0_8px_32px_rgba(24,34,30,0.16)] w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden focus:outline-none"
-      >
-        {/* Fixed Header */}
-        <div className="px-4 sm:px-5 py-3.5 bg-[#F1F5F3] border-b border-[#E2E8E5] flex items-center justify-between gap-2 shrink-0">
-          <h2 id="product-form-title" className="font-headline text-sm sm:text-base font-semibold text-[#18221E] truncate">
-            {modalTitle}
-          </h2>
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      isBusy={isSubmitting || isImageUploading}
+      titleId="product-form-title"
+      title={modalTitle}
+      closeLabel="Tutup form produk"
+      maxWidthClass="max-w-2xl"
+      backdropClassName="p-4"
+      footer={
+        <div className="px-4 sm:px-5 py-3.5 bg-[#F8FAF9] border-t border-[#E2E8E5] flex items-center justify-end gap-2 shrink-0">
           <button
             type="button"
             disabled={isSubmitting || isImageUploading}
             onClick={onClose}
-            aria-label="Tutup form produk"
-            className="w-8 h-8 flex items-center justify-center bg-white border border-[#E2E8E5] text-[#52605A] hover:text-[#18221E] cursor-pointer shrink-0"
+            className="h-10 px-4 border border-[#E2E8E5] bg-white hover:bg-[#F1F5F3] disabled:opacity-50 text-xs font-semibold text-[#52605A] cursor-pointer transition-colors"
           >
-            <X className="w-4 h-4" />
+            Batal
+          </button>
+          <button
+            type="submit"
+            disabled={
+              isSubmitting ||
+              isImageUploading ||
+              (isAddingVariant && sortedProducts.length === 0)
+            }
+            form="product-form"
+            className="h-10 px-4 sm:px-5 bg-[#3A6B5C] hover:bg-[#2E5649] disabled:bg-[#7E8E87] disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
+          >
+            {isImageUploading
+              ? 'Mengunggah Foto...'
+              : isSubmitting
+              ? 'Menyimpan...'
+              : editTarget
+              ? 'Simpan Perubahan'
+              : isAddingVariant
+              ? 'Simpan Varian Baru'
+              : 'Simpan Produk Baru'}
           </button>
         </div>
+      }
+    >
 
         {/* Scrollable Form Body */}
         <form id="product-form" onSubmit={handleSubmit} className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4 text-xs">
@@ -740,39 +729,6 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             </div>
           )}
         </form>
-
-        {/* Fixed Modal Footer */}
-        <div className="px-4 sm:px-5 py-3.5 bg-[#F8FAF9] border-t border-[#E2E8E5] flex items-center justify-end gap-2 shrink-0">
-          <button
-            type="button"
-            disabled={isSubmitting || isImageUploading}
-            onClick={onClose}
-            className="h-10 px-4 border border-[#E2E8E5] bg-white hover:bg-[#F1F5F3] disabled:opacity-50 text-xs font-semibold text-[#52605A] cursor-pointer transition-colors"
-          >
-            Batal
-          </button>
-          <button
-            type="submit"
-            disabled={
-              isSubmitting ||
-              isImageUploading ||
-              (isAddingVariant && sortedProducts.length === 0)
-            }
-            form="product-form"
-            className="h-10 px-4 sm:px-5 bg-[#3A6B5C] hover:bg-[#2E5649] disabled:bg-[#7E8E87] disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
-          >
-            {isImageUploading
-              ? 'Mengunggah Foto...'
-              : isSubmitting
-              ? 'Menyimpan...'
-              : editTarget
-              ? 'Simpan Perubahan'
-              : isAddingVariant
-              ? 'Simpan Varian Baru'
-              : 'Simpan Produk Baru'}
-          </button>
-        </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };
